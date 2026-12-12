@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
 
     private String buildFeasibilityReport() {
         StringBuilder report = new StringBuilder();
-        report.append("ÉVALUATION PRÉLIMINAIRE 3DS\\n");
+        report.append("ÉVALUATION PRÉLIMINAIRE 3DS\n");
 
         boolean supports64Bit = false;
         if (Build.VERSION.SDK_INT >= 21) {
@@ -230,20 +230,20 @@ public class MainActivity extends Activity {
         }
 
         if (!supports64Bit) {
-            report.append("Architecture détectée : 32 bits.\\n");
-            report.append("Avertissement : les moteurs Android qui exigent 64 bits ne sont pas compatibles avec cette configuration.\\n");
+            report.append("Architecture détectée : 32 bits.\n");
+            report.append("Avertissement : les moteurs Android qui exigent 64 bits ne sont pas compatibles avec cette configuration.\n");
         } else {
-            report.append("Architecture 64 bits détectée. Cela ne garantit pas la compatibilité d'un émulateur.\\n");
+            report.append("Architecture 64 bits détectée. Cela ne garantit pas la compatibilité d'un émulateur.\n");
         }
 
         if (totalRam > 0) {
-            report.append(String.format(Locale.US, "RAM totale détectée : %.1f Go.\\n",
+            report.append(String.format(Locale.US, "RAM totale détectée : %.1f Go.\n",
                     totalRam / (1024.0 * 1024.0 * 1024.0)));
             if (totalRam < 4L * 1024L * 1024L * 1024L) {
-                report.append("Marge mémoire potentiellement limitée pour l'émulation 3DS.\\n");
+                report.append("Marge mémoire potentiellement limitée pour l'émulation 3DS.\n");
             }
         } else {
-            report.append("Mémoire totale : information indisponible.\\n");
+            report.append("Mémoire totale : information indisponible.\n");
         }
 
         report.append("Conclusion : compatibilité 3DS non démontrée. Ce diagnostic ne lance aucun jeu et ne mesure pas les performances d'un moteur.");
