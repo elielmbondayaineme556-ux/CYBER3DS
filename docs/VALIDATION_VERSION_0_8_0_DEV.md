@@ -21,8 +21,8 @@ Le décodeur :
 Ce sous-ensemble n'est ni un interpréteur ARM complet, ni une émulation ARM9/ARM11, ni un émulateur Nintendo 3DS. Les instructions Thumb, les décalages par registre, les accès mémoire, les exceptions, les interruptions, le coprocesseur et l'ordonnancement ne sont pas couverts. Les résultats des tests automatisés ne prouvent pas la compatibilité avec des jeux.
 
 ## Porte de validation
-- [ ] CI complète réussie.
-- [ ] Installation sur l'appareil cible.
-- [ ] Démarrage et diagnostics vérifiés.
-- [ ] Aucun ralentissement anormal constaté.
-- [ ] Décision documentée avant toute extension du sous-ensemble.
+- [x] CI complète réussie.
+- [x] Installation sur l'appareil cible.
+- [x] Démarrage et diagnostics vérifiés.
+- [x] Aucun ralentissement anormal constaté.
+- [x] Validation utilisateur reçue ; extension limitée autorisée, sans prétendre à une émulation complète.
