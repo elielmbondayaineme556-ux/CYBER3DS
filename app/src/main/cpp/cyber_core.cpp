@@ -13,8 +13,8 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.15.0-dev",
-        "Noyau initialisé ; backend d'émulation non implémenté"
+        "0.16.0-dev",
+        "Noyau natif initialisé ; exécuteur ARM A32 limité intégré, sans émulation de jeu"
     };
 }
 
