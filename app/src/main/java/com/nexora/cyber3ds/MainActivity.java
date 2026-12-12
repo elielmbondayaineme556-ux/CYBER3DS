@@ -2,6 +2,8 @@ package com.nexora.cyber3ds;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.content.pm.FeatureInfo;
+import android.content.pm.PackageManager;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
@@ -32,13 +34,13 @@ public class MainActivity extends Activity {
         content.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.2.0");
+        title.setText("CYBER3DS 0.3.0");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Diagnostic Android interactif — aucune émulation de jeu pour le moment.");
+        subtitle.setText("Diagnostic matériel avancé — aucune émulation de jeu pour le moment.");
         subtitle.setTextSize(14);
         subtitle.setPadding(0, 12, 0, 20);
         content.addView(subtitle);
@@ -115,6 +117,9 @@ public class MainActivity extends Activity {
             report.append(Build.CPU_ABI);
         }
 
+        report.append("\nCœurs CPU visibles : ")
+                .append(Runtime.getRuntime().availableProcessors());
+
         ActivityManager activityManager =
                 (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
@@ -124,12 +129,37 @@ public class MainActivity extends Activity {
                     memory.totalMem / (1024.0 * 1024.0)));
             report.append(String.format(Locale.US, "\nRAM disponible : %.0f Mo",
                     memory.availMem / (1024.0 * 1024.0)));
+            report.append("\nAppareil déclaré à faible RAM : ")
+                    .append(activityManager.isLowRamDevice() ? "oui" : "non");
         } else {
             report.append("\nInformations RAM indisponibles.");
         }
 
         report.append(String.format(Locale.US, "\nMémoire utilisée par l'app : %.1f Mo",
                 Debug.getPss() / 1024.0));
+
+        report.append("\nFonctionnalités Vulkan déclarées : ")
+                .append(getVulkanFeatureReport());
         return report.toString();
+    }
+
+    private String getVulkanFeatureReport() {
+        try {
+            FeatureInfo[] features = getPackageManager().getSystemAvailableFeatures();
+            StringBuilder vulkan = new StringBuilder();
+            for (FeatureInfo feature : features) {
+                if (feature.name != null && feature.name.startsWith("android.hardware.vulkan")) {
+                    if (vulkan.length() > 0) vulkan.append(", ");
+                    vulkan.append(feature.name);
+                    if (feature.version > 0) vulkan.append(" (version ").append(feature.version).append(")");
+                }
+            }
+            if (vulkan.length() == 0) {
+                return "aucune annoncée par Android (à confirmer par un test natif)";
+            }
+            return vulkan.toString();
+        } catch (RuntimeException exception) {
+            return "lecture indisponible";
+        }
     }
 }
