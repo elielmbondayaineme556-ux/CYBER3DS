@@ -8,6 +8,7 @@ add_library(cyber3ds_core SHARED
     arm_condition.cpp
     arm_cpu_state.cpp
     arm_condition_state.cpp
+    arm_alu.cpp
     memory_manager.cpp
 )
 
