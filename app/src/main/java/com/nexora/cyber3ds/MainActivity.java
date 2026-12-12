@@ -66,7 +66,8 @@ public class MainActivity extends Activity {
             @Override public void onSurfaceChanged(GL10 gl, int width, int height) { }
             @Override public void onDrawFrame(GL10 gl) { }
         });
-        glView.setVisibility(GLSurfaceView.GONE);
+        glView.setLayoutParams(new LinearLayout.LayoutParams(1, 1));
+        glView.setAlpha(0f);
         content.addView(glView);
     }
 
