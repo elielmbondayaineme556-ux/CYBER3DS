@@ -42,7 +42,7 @@ int main() {
     ok &= check(malformedRegister.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "encodage registre réservé rejeté");
 
-    const auto malformedMov = decodeArmA32(0xE2810001U, CpuTarget::kArm11);
+    const auto malformedMov = decodeArmA32(0xE3A11001U, CpuTarget::kArm11);
     ok &= check(malformedMov.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "champ Rn non nul de MOV rejeté");
 
