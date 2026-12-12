@@ -10,13 +10,24 @@ android {
         applicationId 'com.nexora.cyber3ds'
         minSdk 23
         targetSdk 28
-        versionCode 5
-        versionName '0.4.0'
+        versionCode 6
+        versionName '0.5.0'
 
         ndk {
             abiFilters 'armeabi-v7a'
         }
+
+        externalNativeBuild {
+            cmake {
+                cppFlags '-std=c++17 -Wall -Wextra'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            version '3.22.1'
+        }
     }
 }
-
-// Build refresh: ensure CI packages the finalized 0.4.0 version configuration.
