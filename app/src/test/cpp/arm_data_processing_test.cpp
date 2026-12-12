@@ -38,7 +38,7 @@ int main() {
     auto rotated = decodeArmA32(0xE3A05501U, CpuTarget::kArm11);
     result = executeArmDataProcessing(rotated, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
-    assert(result.value == 0x10000000U);
+    assert(result.value == 0x00400000U);
 
     const std::uint32_t preserved = state.registers[5U];
     auto pcDestination = decodeArmA32(0xE3A0F001U, CpuTarget::kArm11);
