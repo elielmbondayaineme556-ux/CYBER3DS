@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22.1)
 project(cyber3ds_core LANGUAGES CXX)
 
 add_library(cyber3ds_core SHARED
-    src/main/cpp/cyber_core.cpp
+    cyber_core.cpp
 )
 
 target_compile_features(cyber3ds_core PRIVATE cxx_std_17)
