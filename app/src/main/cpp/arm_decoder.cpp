@@ -36,7 +36,7 @@ DecodedArmInstruction decodeArmA32(std::uint32_t word,
     const std::uint8_t format = static_cast<std::uint8_t>((word >> 25U) & 0x07U);
     const bool immediate = format == 0x01U;
     const bool register_operand = format == 0x00U &&
-            ((word >> 4U) & 1U) == 0U && ((word >> 7U) & 1U) == 0U;
+            (word & 0x00000FF0U) == 0U;
     if (!immediate && !register_operand) {
         return rejected(ArmDecodeStatus::kUnsupportedEncoding);
     }
