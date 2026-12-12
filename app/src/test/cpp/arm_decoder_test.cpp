@@ -63,5 +63,36 @@ int main() {
                 repeat.rd == mov.rd && repeat.immediate == mov.immediate,
                 "décodage déterministe");
 
+
+    const auto andImmediate = decodeArmA32(0xE2000001U, CpuTarget::kArm11);
+    ok &= check(andImmediate.status == ArmDecodeStatus::kDecoded &&
+                andImmediate.operation == ArmDataOperation::kAnd &&
+                andImmediate.immediate_operand,
+                "AND immédiat reconnu");
+
+    const auto eorImmediate = decodeArmA32(0xE2200001U, CpuTarget::kArm11);
+    ok &= check(eorImmediate.status == ArmDecodeStatus::kDecoded &&
+                eorImmediate.operation == ArmDataOperation::kEor,
+                "EOR immédiat reconnu");
+
+    const auto orrImmediate = decodeArmA32(0xE3800001U, CpuTarget::kArm9);
+    ok &= check(orrImmediate.status == ArmDecodeStatus::kDecoded &&
+                orrImmediate.operation == ArmDataOperation::kOrr,
+                "ORR immédiat reconnu");
+
+    const auto conditionalMov = decodeArmA32(0x03A00001U, CpuTarget::kArm11);
+    ok &= check(conditionalMov.status == ArmDecodeStatus::kDecoded &&
+                conditionalMov.condition == 0,
+                "condition EQ extraite");
+
+    const auto rotatedMov = decodeArmA32(0xE3A00401U, CpuTarget::kArm11);
+    ok &= check(rotatedMov.status == ArmDecodeStatus::kDecoded &&
+                rotatedMov.rotate == 4 && rotatedMov.immediate == 0x401,
+                "champ rotation immédiate extrait");
+
+    const auto unsupportedOpcode = decodeArmA32(0xE0600001U, CpuTarget::kArm11);
+    ok &= check(unsupportedOpcode.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "opcode hors sous-ensemble rejeté");
+
     return ok ? 0 : 1;
 }
