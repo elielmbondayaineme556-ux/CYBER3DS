@@ -33,6 +33,19 @@ int main() {
                 sub.rd == 3 && sub.rm == 5,
                 "SUB registre reconnu");
 
+    const auto cmp = decodeArmA32(0xE3500001U, CpuTarget::kArm11);
+    ok &= check(cmp.status == ArmDecodeStatus::kDecoded &&
+                cmp.operation == ArmDataOperation::kCmp && cmp.set_flags,
+                "CMP immédiat reconnu");
+
+    const auto malformedRegister = decodeArmA32(0xE0000080U, CpuTarget::kArm11);
+    ok &= check(malformedRegister.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "encodage registre réservé rejeté");
+
+    const auto malformedMov = decodeArmA32(0xE2810001U, CpuTarget::kArm11);
+    ok &= check(malformedMov.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "champ Rn non nul de MOV rejeté");
+
     const auto branch = decodeArmA32(0xEA000000U, CpuTarget::kArm11);
     ok &= check(branch.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "branche hors du sous-ensemble rejetée");
