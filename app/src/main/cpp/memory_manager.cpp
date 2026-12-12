@@ -1,7 +1,5 @@
 #include "memory_manager.h"
 
-#include <limits>
-
 namespace cyber3ds {
 
 MemoryBudget::MemoryBudget(std::size_t limitBytes) noexcept
