@@ -3,8 +3,6 @@ package com.nexora.cyber3ds;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.pm.FeatureInfo;
-import android.content.pm.PackageManager;
-import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Debug;
@@ -20,21 +18,26 @@ import java.util.Locale;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
+import android.opengl.GLSurfaceView;
+
 public class MainActivity extends Activity {
     private TextView deviceInfo;
     private TextView graphicsInfo;
     private TextView statusInfo;
+    private Button gpuTestButton;
+    private boolean gpuTestStarted = false;
+    private LinearLayout content;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout content = new LinearLayout(this);
+        content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.3.0");
+        title.setText("CYBER3DS 0.3.1");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
@@ -66,21 +69,40 @@ public class MainActivity extends Activity {
         content.addView(statusInfo);
 
         graphicsInfo = new TextView(this);
-        graphicsInfo.setText("OpenGL : initialisation…");
+        graphicsInfo.setText("Test GPU non lancé. Il peut être démarré à la demande.");
         graphicsInfo.setTextSize(14);
         graphicsInfo.setPadding(0, 18, 0, 0);
         content.addView(graphicsInfo);
+
+        gpuTestButton = new Button(this);
+        gpuTestButton.setText("Tester le GPU");
+        gpuTestButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startGpuTest();
+            }
+        });
+        content.addView(gpuTestButton);
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
         setContentView(scroll);
 
         refreshDiagnostics();
+    }
+
+    private void startGpuTest() {
+        if (gpuTestStarted) return;
+        gpuTestStarted = true;
+        gpuTestButton.setEnabled(false);
+        gpuTestButton.setText("Test GPU en cours…");
+        graphicsInfo.setText("Initialisation du test graphique…");
 
         GLSurfaceView glView = new GLSurfaceView(this);
         glView.setEGLContextClientVersion(2);
         glView.setRenderer(new GLSurfaceView.Renderer() {
-            @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+            @Override
+            public void onSurfaceCreated(GL10 gl, EGLConfig config) {
                 final String version = gl.glGetString(GL10.GL_VERSION);
                 final String renderer = gl.glGetString(GL10.GL_RENDERER);
                 runOnUiThread(new Runnable() {
@@ -88,9 +110,12 @@ public class MainActivity extends Activity {
                     public void run() {
                         graphicsInfo.setText(
                                 "OpenGL ES : " + version + "\nGPU renderer : " + renderer);
+                        gpuTestButton.setText("Test GPU terminé");
+                        gpuTestButton.setEnabled(true);
                     }
                 });
             }
+
             @Override public void onSurfaceChanged(GL10 gl, int width, int height) { }
             @Override public void onDrawFrame(GL10 gl) { }
         });
@@ -151,7 +176,8 @@ public class MainActivity extends Activity {
                 if (feature.name != null && feature.name.startsWith("android.hardware.vulkan")) {
                     if (vulkan.length() > 0) vulkan.append(", ");
                     vulkan.append(feature.name);
-                    if (feature.version > 0) vulkan.append(" (version ").append(feature.version).append(")");
+                    if (feature.version > 0) vulkan.append(" (version ")
+                            .append(feature.version).append(")");
                 }
             }
             if (vulkan.length() == 0) {
