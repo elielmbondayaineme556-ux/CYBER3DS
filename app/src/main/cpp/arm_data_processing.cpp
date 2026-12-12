@@ -1,0 +1,131 @@
+#include "arm_data_processing.h"
+
+#include "arm_alu.h"
+#include "arm_condition_state.h"
+
+#include <cstdint>
+
+namespace cyber3ds {
+namespace {
+
+constexpr std::uint32_t kNegativeMask = 1U << 31U;
+
+std::uint32_t rotateRight(std::uint32_t value, std::uint8_t amount) noexcept {
+    const std::uint32_t shift = static_cast<std::uint32_t>(amount) * 2U;
+    if (shift == 0U) return value;
+    return (value >> shift) | (value << (32U - shift));
+}
+
+void writeNz(ArmCpuState& state, std::uint32_t value) noexcept {
+    writeArmStatusFlag(state, ArmStatusFlag::Negative,
+                       (value & kNegativeMask) != 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, value == 0U);
+}
+
+}  // namespace
+
+ArmExecutionResult executeArmDataProcessing(
+        const DecodedArmInstruction& instruction,
+        ArmCpuState& state) noexcept {
+    if (instruction.status != ArmDecodeStatus::kDecoded ||
+        instruction.condition > 0x0EU) {
+        return {ArmExecutionStatus::kInvalidInstruction, 0U};
+    }
+
+    if (instruction.rd >= kArmProgramCounter ||
+        instruction.rn >= kArmProgramCounter ||
+        instruction.rm >= kArmProgramCounter) {
+        return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    }
+
+    if (instruction.operation != ArmDataOperation::kMov &&
+        instruction.operation != ArmDataOperation::kCmp &&
+        instruction.rn >= kArmProgramCounter) {
+        return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    }
+
+    if (!evaluateArmConditionForState(instruction.condition, state)) {
+        return {ArmExecutionStatus::kConditionFailed, 0U};
+    }
+
+    std::uint32_t operand2 = 0U;
+    bool shifterCarry = readArmStatusFlag(state, ArmStatusFlag::Carry);
+    if (instruction.immediate_operand) {
+        if (instruction.rotate > 0x0FU) {
+            return {ArmExecutionStatus::kInvalidInstruction, 0U};
+        }
+        const std::uint32_t immediate =
+                static_cast<std::uint32_t>(instruction.immediate & 0x00FFU);
+        operand2 = rotateRight(immediate, instruction.rotate);
+        if (instruction.rotate != 0U) {
+            shifterCarry = (operand2 & kNegativeMask) != 0U;
+        }
+    } else {
+        if (instruction.rotate != 0U || instruction.immediate != 0U) {
+            return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        }
+        if (!readArmRegister(state, instruction.rm, operand2)) {
+            return {ArmExecutionStatus::kInvalidInstruction, 0U};
+        }
+    }
+
+    std::uint32_t left = 0U;
+    if (instruction.operation != ArmDataOperation::kMov) {
+        if (!readArmRegister(state, instruction.rn, left)) {
+            return {ArmExecutionStatus::kInvalidInstruction, 0U};
+        }
+    }
+
+    std::uint32_t result = 0U;
+    bool arithmetic = false;
+    ArmAluResult alu{};
+    switch (instruction.operation) {
+        case ArmDataOperation::kAnd:
+            result = left & operand2;
+            break;
+        case ArmDataOperation::kEor:
+            result = left ^ operand2;
+            break;
+        case ArmDataOperation::kOrr:
+            result = left | operand2;
+            break;
+        case ArmDataOperation::kMov:
+            result = operand2;
+            break;
+        case ArmDataOperation::kAdd:
+            alu = armAddWithCarry(left, operand2, false);
+            result = alu.value;
+            arithmetic = true;
+            break;
+        case ArmDataOperation::kSub:
+        case ArmDataOperation::kCmp:
+            alu = armSubtractWithCarry(left, operand2, true);
+            result = alu.value;
+            arithmetic = true;
+            break;
+        default:
+            return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    }
+
+    const bool writesResult = instruction.operation != ArmDataOperation::kCmp;
+    const bool writesFlags = instruction.set_flags ||
+            instruction.operation == ArmDataOperation::kCmp;
+
+    if (writesResult && !writeArmRegister(state, instruction.rd, result)) {
+        return {ArmExecutionStatus::kInvalidInstruction, 0U};
+    }
+
+    if (writesFlags) {
+        writeNz(state, result);
+        if (arithmetic) {
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, alu.carry);
+            writeArmStatusFlag(state, ArmStatusFlag::Overflow, alu.overflow);
+        } else {
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, shifterCarry);
+        }
+    }
+
+    return {ArmExecutionStatus::kExecuted, result};
+}
+
+}  // namespace cyber3ds
