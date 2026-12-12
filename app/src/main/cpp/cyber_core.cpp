@@ -12,8 +12,8 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.19.0-dev",
-        "Noyau natif prêt ; transfert ARM A32 LDR/STR limité sur mémoire bornée, sans émulation de jeu"
+        "0.20.0-dev",
+        "Noyau natif prêt ; répartiteur ARM A32 limité pour opérations arithmétiques et LDR/STR sur mémoire bornée, sans émulation de jeu"
     };
 }
 
