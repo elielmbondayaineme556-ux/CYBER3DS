@@ -1,0 +1,54 @@
+#include "arm_decoder.h"
+
+#include <iostream>
+
+namespace {
+bool check(bool condition, const char* label) {
+    if (!condition) std::cerr << "ÉCHEC : " << label << '\n';
+    else std::cout << "OK : " << label << '\n';
+    return condition;
+}
+}
+
+int main() {
+    using namespace cyber3ds;
+    bool ok = true;
+
+    const auto mov = decodeArmA32(0xE3A00001U, CpuTarget::kArm11);
+    ok &= check(mov.status == ArmDecodeStatus::kDecoded, "MOV immédiat reconnu");
+    ok &= check(mov.operation == ArmDataOperation::kMov && mov.rd == 0 &&
+                mov.immediate_operand && mov.immediate == 1,
+                "champs MOV immédiat extraits");
+
+    const auto add = decodeArmA32(0xE2821003U, CpuTarget::kArm9);
+    ok &= check(add.status == ArmDecodeStatus::kDecoded &&
+                add.operation == ArmDataOperation::kAdd &&
+                add.rn == 2 && add.rd == 1 && add.immediate == 3,
+                "ADD immédiat reconnu et champs extraits");
+
+    const auto sub = decodeArmA32(0xE0443005U, CpuTarget::kArm11);
+    ok &= check(sub.status == ArmDecodeStatus::kDecoded &&
+                sub.operation == ArmDataOperation::kSub &&
+                !sub.immediate_operand && sub.rn == 4 &&
+                sub.rd == 3 && sub.rm == 5,
+                "SUB registre reconnu");
+
+    const auto branch = decodeArmA32(0xEA000000U, CpuTarget::kArm11);
+    ok &= check(branch.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "branche hors du sous-ensemble rejetée");
+
+    const auto invalidCondition = decodeArmA32(0xF3A00001U, CpuTarget::kArm11);
+    ok &= check(invalidCondition.status == ArmDecodeStatus::kInvalidCondition,
+                "condition réservée rejetée");
+
+    const auto invalidTarget = decodeArmA32(0xE3A00001U, CpuTarget::kUnknown);
+    ok &= check(invalidTarget.status == ArmDecodeStatus::kUnsupportedTarget,
+                "cible inconnue rejetée");
+
+    const auto repeat = decodeArmA32(0xE3A00001U, CpuTarget::kArm11);
+    ok &= check(repeat.status == mov.status && repeat.operation == mov.operation &&
+                repeat.rd == mov.rd && repeat.immediate == mov.immediate,
+                "décodage déterministe");
+
+    return ok ? 0 : 1;
+}
