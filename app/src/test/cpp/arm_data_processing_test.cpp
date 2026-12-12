@@ -1,0 +1,56 @@
+#include "arm_data_processing.h"
+
+#include <cassert>
+#include <cstdint>
+#include <iostream>
+
+int main() {
+    using namespace cyber3ds;
+    ArmCpuState state{};
+    writeArmRegister(state, 1U, 7U);
+    writeArmRegister(state, 2U, 5U);
+
+    auto add = decodeArmA32(0xE0810002U, CpuTarget::kArm11);
+    auto result = executeArmDataProcessing(add, state);
+    assert(result.status == ArmExecutionStatus::kExecuted);
+    assert(result.value == 12U);
+    std::uint32_t value = 0U;
+    assert(readArmRegister(state, 0U, value) && value == 12U);
+
+    auto cmp = decodeArmA32(0xE350000CU, CpuTarget::kArm11);
+    result = executeArmDataProcessing(cmp, state);
+    assert(result.status == ArmExecutionStatus::kExecuted);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    auto conditionalMov = decodeArmA32(0x03A03009U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(conditionalMov, state);
+    assert(result.status == ArmExecutionStatus::kExecuted);
+    assert(readArmRegister(state, 3U, value) && value == 9U);
+
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const std::uint32_t before = state.registers[4U];
+    auto skipped = decodeArmA32(0x03A04009U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(skipped, state);
+    assert(result.status == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers[4U] == before);
+
+    auto rotated = decodeArmA32(0xE3A05501U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(rotated, state);
+    assert(result.status == ArmExecutionStatus::kExecuted);
+    assert(result.value == 0x10000000U);
+
+    const std::uint32_t preserved = state.registers[5U];
+    auto pcDestination = decodeArmA32(0xE3A0F001U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(pcDestination, state);
+    assert(result.status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers[5U] == preserved);
+
+    auto invalid = add;
+    invalid.status = ArmDecodeStatus::kUnsupportedEncoding;
+    result = executeArmDataProcessing(invalid, state);
+    assert(result.status == ArmExecutionStatus::kInvalidInstruction);
+
+    std::cout << "ARM bounded data-processing tests passed\n";
+    return 0;
+}
