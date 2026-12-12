@@ -100,16 +100,16 @@ jobs:
 
       - name: Test native bounded ARM data-processing step
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \\
-            -Iapp/src/main/cpp \\
-            app/src/main/cpp/cpu_module.cpp \\
-            app/src/main/cpp/arm_decoder.cpp \\
-            app/src/main/cpp/arm_condition.cpp \\
-            app/src/main/cpp/arm_cpu_state.cpp \\
-            app/src/main/cpp/arm_condition_state.cpp \\
-            app/src/main/cpp/arm_alu.cpp \\
-            app/src/main/cpp/arm_data_processing.cpp \\
-            app/src/test/cpp/arm_data_processing_test.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/cpu_module.cpp \
+            app/src/main/cpp/arm_decoder.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_alu.cpp \
+            app/src/main/cpp/arm_data_processing.cpp \
+            app/src/test/cpp/arm_data_processing_test.cpp \
             -o /tmp/cyber3ds-arm-data-processing-test
           /tmp/cyber3ds-arm-data-processing-test
 
