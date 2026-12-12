@@ -3,6 +3,7 @@ project(cyber3ds_core LANGUAGES CXX)
 
 add_library(cyber3ds_core SHARED
     cyber_core.cpp
+    cpu_module.cpp
     memory_manager.cpp
 )
 
