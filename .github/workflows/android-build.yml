@@ -35,10 +35,10 @@ jobs:
 
       - name: Test native memory budget
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \\
-            -Iapp/src/main/cpp \\
-            app/src/main/cpp/memory_manager.cpp \\
-            app/src/test/cpp/memory_manager_test.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/memory_manager.cpp \
+            app/src/test/cpp/memory_manager_test.cpp \
             -o /tmp/cyber3ds-memory-test
           /tmp/cyber3ds-memory-test
 
