@@ -2,7 +2,7 @@ name: Android prototype build
 
 on:
   push:
-    branches: [ "main", "cyber3ds-0.6.0-core-foundation" ]
+    branches: [ "main", "cyber3ds-0.6.0-core-foundation", "cyber3ds-0.8.2-startup-optimization" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
