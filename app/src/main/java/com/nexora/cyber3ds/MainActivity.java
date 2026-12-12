@@ -21,6 +21,8 @@ import javax.microedition.khronos.opengles.GL10;
 import android.opengl.GLSurfaceView;
 
 public class MainActivity extends Activity {
+    static { System.loadLibrary("cyber3ds_core"); }
+    private native String nativeGetEngineVersion();
     private TextView deviceInfo;
     private TextView graphicsInfo;
     private TextView statusInfo;
@@ -71,7 +73,7 @@ public class MainActivity extends Activity {
         statusInfo = new TextView(this);
         statusInfo.setTextSize(13);
         statusInfo.setPadding(0, 8, 0, 8);
-        statusInfo.setText("Diagnostic prêt.");
+        statusInfo.setText("Diagnostic prêt.\\nNoyau natif : " + getNativeEngineVersion());
         content.addView(statusInfo);
 
         graphicsInfo = new TextView(this);
@@ -133,7 +135,12 @@ public class MainActivity extends Activity {
     private void refreshDiagnostics() {
         deviceInfo.setText(buildDeviceReport());
         feasibilityInfo.setText(buildFeasibilityReport());
-        statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.");
+        statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.\\nNoyau natif : " + getNativeEngineVersion());
+    }
+
+    private String getNativeEngineVersion() {
+        try { return nativeGetEngineVersion(); }
+        catch (UnsatisfiedLinkError error) { return "indisponible (bibliothèque native non chargée)"; }
     }
 
     private String buildDeviceReport() {
