@@ -62,10 +62,10 @@ jobs:
 
       - name: Test native ARM condition evaluator
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \\
-            -Iapp/src/main/cpp \\
-            app/src/main/cpp/arm_condition.cpp \\
-            app/src/test/cpp/arm_condition_test.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/test/cpp/arm_condition_test.cpp \
             -o /tmp/cyber3ds-arm-condition-test
           /tmp/cyber3ds-arm-condition-test
 
