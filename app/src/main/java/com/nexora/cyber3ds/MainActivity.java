@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
         NATIVE_LIBRARY_LOADED = loaded;
     }
     private native String nativeGetEngineVersion();
+    private native String nativeGetCoreStatus();
     private TextView deviceInfo;
     private TextView graphicsInfo;
     private TextView statusInfo;
@@ -50,7 +51,7 @@ public class MainActivity extends Activity {
         content.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.5.0");
+        title.setText("CYBER3DS 0.6.0-dev");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
@@ -83,7 +84,7 @@ public class MainActivity extends Activity {
         statusInfo = new TextView(this);
         statusInfo.setTextSize(13);
         statusInfo.setPadding(0, 8, 0, 8);
-        statusInfo.setText("Diagnostic prêt.\\nNoyau natif : " + getNativeEngineVersion());
+        statusInfo.setText("Diagnostic prêt.\nNoyau natif : " + getNativeEngineVersion() + "\nÉtat : " + getNativeCoreStatus());
         content.addView(statusInfo);
 
         graphicsInfo = new TextView(this);
@@ -145,7 +146,7 @@ public class MainActivity extends Activity {
     private void refreshDiagnostics() {
         deviceInfo.setText(buildDeviceReport());
         feasibilityInfo.setText(buildFeasibilityReport());
-        statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.\\nNoyau natif : " + getNativeEngineVersion());
+        statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.\nNoyau natif : " + getNativeEngineVersion() + "\nÉtat : " + getNativeCoreStatus());
     }
 
     private String getNativeEngineVersion() {
@@ -154,6 +155,16 @@ public class MainActivity extends Activity {
         }
         try { return nativeGetEngineVersion(); }
         catch (UnsatisfiedLinkError error) { return "indisponible (bibliothèque native non chargée)"; }
+    }
+
+    private String getNativeCoreStatus() {
+        if (!NATIVE_LIBRARY_LOADED) {
+            return "indisponible (bibliothèque native non chargée)";
+        }
+        try { return nativeGetCoreStatus(); }
+        catch (UnsatisfiedLinkError error) {
+            return "indisponible (fonction native absente)";
+        }
     }
 
     private String buildDeviceReport() {
