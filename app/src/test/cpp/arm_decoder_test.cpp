@@ -46,6 +46,10 @@ int main() {
     ok &= check(malformedMov.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "champ Rn non nul de MOV rejeté");
 
+    const auto shiftedRegister = decodeArmA32(0xE0810102U, CpuTarget::kArm11);
+    ok &= check(shiftedRegister.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "registre avec décalage non pris en charge rejeté");
+
     const auto branch = decodeArmA32(0xEA000000U, CpuTarget::kArm11);
     ok &= check(branch.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "branche hors du sous-ensemble rejetée");
