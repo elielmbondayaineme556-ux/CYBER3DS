@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         content.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.7.0-dev");
+        title.setText("CYBER3DS 0.8.0-dev");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
