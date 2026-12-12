@@ -21,7 +21,17 @@ import javax.microedition.khronos.opengles.GL10;
 import android.opengl.GLSurfaceView;
 
 public class MainActivity extends Activity {
-    static { System.loadLibrary("cyber3ds_core"); }
+    private static final boolean NATIVE_LIBRARY_LOADED;
+    static {
+        boolean loaded;
+        try {
+            System.loadLibrary("cyber3ds_core");
+            loaded = true;
+        } catch (UnsatisfiedLinkError error) {
+            loaded = false;
+        }
+        NATIVE_LIBRARY_LOADED = loaded;
+    }
     private native String nativeGetEngineVersion();
     private TextView deviceInfo;
     private TextView graphicsInfo;
@@ -40,7 +50,7 @@ public class MainActivity extends Activity {
         content.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.4.0");
+        title.setText("CYBER3DS 0.5.0");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
@@ -139,6 +149,9 @@ public class MainActivity extends Activity {
     }
 
     private String getNativeEngineVersion() {
+        if (!NATIVE_LIBRARY_LOADED) {
+            return "indisponible (bibliothèque native non chargée)";
+        }
         try { return nativeGetEngineVersion(); }
         catch (UnsatisfiedLinkError error) { return "indisponible (bibliothèque native non chargée)"; }
     }
