@@ -12,6 +12,7 @@ add_library(cyber3ds_core SHARED
     arm_data_processing.cpp
     arm_instruction_step.cpp
     arm_memory_bus.cpp
+    arm_memory_transfer.cpp
     memory_manager.cpp
 )
 
