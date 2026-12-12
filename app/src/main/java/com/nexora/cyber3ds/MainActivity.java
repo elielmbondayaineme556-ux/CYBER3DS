@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
     private TextView deviceInfo;
     private TextView graphicsInfo;
     private TextView statusInfo;
+    private TextView feasibilityInfo;
     private Button gpuTestButton;
     private boolean gpuTestStarted = false;
     private LinearLayout content;
@@ -37,7 +38,7 @@ public class MainActivity extends Activity {
         content.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.3.1");
+        title.setText("CYBER3DS 0.4.0");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
@@ -51,6 +52,11 @@ public class MainActivity extends Activity {
         deviceInfo = new TextView(this);
         deviceInfo.setTextSize(14);
         content.addView(deviceInfo);
+
+        feasibilityInfo = new TextView(this);
+        feasibilityInfo.setTextSize(14);
+        feasibilityInfo.setPadding(0, 18, 0, 12);
+        content.addView(feasibilityInfo);
 
         Button refreshButton = new Button(this);
         refreshButton.setText("Actualiser le diagnostic");
@@ -126,6 +132,7 @@ public class MainActivity extends Activity {
 
     private void refreshDiagnostics() {
         deviceInfo.setText(buildDeviceReport());
+        feasibilityInfo.setText(buildFeasibilityReport());
         statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.");
     }
 
@@ -165,6 +172,50 @@ public class MainActivity extends Activity {
 
         report.append("\nFonctionnalités Vulkan déclarées : ")
                 .append(getVulkanFeatureReport());
+        return report.toString();
+    }
+
+    private String buildFeasibilityReport() {
+        StringBuilder report = new StringBuilder();
+        report.append("ÉVALUATION PRÉLIMINAIRE 3DS\\n");
+
+        boolean supports64Bit = false;
+        if (Build.VERSION.SDK_INT >= 21) {
+            for (String abi : Build.SUPPORTED_ABIS) {
+                if (abi.contains("64")) {
+                    supports64Bit = true;
+                    break;
+                }
+            }
+        }
+
+        ActivityManager manager =
+                (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        long totalRam = 0;
+        if (manager != null) {
+            manager.getMemoryInfo(memory);
+            totalRam = memory.totalMem;
+        }
+
+        if (!supports64Bit) {
+            report.append("Architecture détectée : 32 bits.\\n");
+            report.append("Avertissement : les moteurs Android qui exigent 64 bits ne sont pas compatibles avec cette configuration.\\n");
+        } else {
+            report.append("Architecture 64 bits détectée. Cela ne garantit pas la compatibilité d'un émulateur.\\n");
+        }
+
+        if (totalRam > 0) {
+            report.append(String.format(Locale.US, "RAM totale détectée : %.1f Go.\\n",
+                    totalRam / (1024.0 * 1024.0 * 1024.0)));
+            if (totalRam < 4L * 1024L * 1024L * 1024L) {
+                report.append("Marge mémoire potentiellement limitée pour l'émulation 3DS.\\n");
+            }
+        } else {
+            report.append("Mémoire totale : information indisponible.\\n");
+        }
+
+        report.append("Conclusion : compatibilité 3DS non démontrée. Ce diagnostic ne lance aucun jeu et ne mesure pas les performances d'un moteur.");
         return report.toString();
     }
 
