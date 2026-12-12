@@ -9,6 +9,7 @@ struct CoreStatus {
 };
 
 // Lightweight, allocation-free status query for the native core.
-CoreStatus getCoreStatus() noexcept;\nconst char* getMemoryManagerStatus() noexcept;
+CoreStatus getCoreStatus() noexcept;
+const char* getMemoryManagerStatus() noexcept;
 
 }  // namespace cyber3ds
