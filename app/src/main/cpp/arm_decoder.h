@@ -1,0 +1,38 @@
+#pragma once
+
+#include "cpu_module.h"
+
+#include <cstdint>
+
+namespace cyber3ds {
+
+enum class ArmDecodeStatus : std::uint8_t {
+    kDecoded = 0,
+    kUnsupportedTarget = 1,
+    kInvalidCondition = 2,
+    kUnsupportedEncoding = 3,
+};
+
+enum class ArmDataOperation : std::uint8_t {
+    kAnd, kEor, kSub, kAdd, kOrr, kMov, kCmp
+};
+
+struct DecodedArmInstruction {
+    ArmDecodeStatus status;
+    ArmDataOperation operation;
+    std::uint8_t condition;
+    std::uint8_t rn;
+    std::uint8_t rd;
+    std::uint8_t rm;
+    std::uint8_t rotate;
+    std::uint16_t immediate;
+    bool immediate_operand;
+    bool set_flags;
+};
+
+// Decodes a deliberately small ARM A32 data-processing subset.
+// It never executes instructions or changes CPU state.
+DecodedArmInstruction decodeArmA32(std::uint32_t word,
+                                   CpuTarget target) noexcept;
+
+}  // namespace cyber3ds
