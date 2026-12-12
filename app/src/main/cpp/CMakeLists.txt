@@ -5,6 +5,7 @@ add_library(cyber3ds_core SHARED
     cyber_core.cpp
     cpu_module.cpp
     arm_decoder.cpp
+    arm_condition.cpp
     memory_manager.cpp
 )
 
