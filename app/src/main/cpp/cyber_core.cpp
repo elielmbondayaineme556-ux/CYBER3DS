@@ -13,7 +13,7 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.8.2-dev",
+        "0.9.0-dev",
         "Noyau initialisé ; backend d'émulation non implémenté"
     };
 }
