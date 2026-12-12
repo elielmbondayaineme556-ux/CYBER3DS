@@ -2,7 +2,7 @@ name: Android prototype build
 
 on:
   push:
-    branches: [ "main", "cyber3ds-0.6.0-core-foundation", "cyber3ds-0.8.2-startup-optimization", "cyber3ds-0.9.0-decoder-validation", "cyber3ds-0.10.0-execution-design" ]
+    branches: [ "main", "cyber3ds-0.6.0-core-foundation", "cyber3ds-0.8.2-startup-optimization", "cyber3ds-0.9.0-decoder-validation", "cyber3ds-0.10.0-execution-design", "cyber3ds-0.11.0-condition-evaluator" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -59,6 +59,15 @@ jobs:
             app/src/test/cpp/arm_decoder_test.cpp \
             -o /tmp/cyber3ds-arm-decoder-test
           /tmp/cyber3ds-arm-decoder-test
+
+      - name: Test native ARM condition evaluator
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \\
+            -Iapp/src/main/cpp \\
+            app/src/main/cpp/arm_condition.cpp \\
+            app/src/test/cpp/arm_condition_test.cpp \\
+            -o /tmp/cyber3ds-arm-condition-test
+          /tmp/cyber3ds-arm-condition-test
 
       - name: Build debug APK
         run: gradle assembleDebug
