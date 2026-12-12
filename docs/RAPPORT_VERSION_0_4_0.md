@@ -25,5 +25,5 @@ Après installation de l'APK 0.4.0, vérifier :
 
 - [x] Code de l'évaluation préliminaire ajouté.
 - [x] Version Android définie à 0.4.0 (versionCode 5).
-- [ ] Compilation GitHub Actions réussie sur le commit de version 0.4.0.
+- [x] Compilation GitHub Actions réussie avec versionCode 5 et versionName 0.4.0 (run 48993712895 ; artefact 16625286070).
 - [ ] Installation et test utilisateur sur le téléphone.
