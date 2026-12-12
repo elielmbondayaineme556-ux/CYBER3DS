@@ -35,7 +35,8 @@ DecodedArmInstruction decodeArmA32(std::uint32_t word,
 
     const std::uint8_t format = static_cast<std::uint8_t>((word >> 25U) & 0x07U);
     const bool immediate = format == 0x01U;
-    const bool register_operand = format == 0x00U && ((word >> 4U) & 1U) == 0U;
+    const bool register_operand = format == 0x00U &&
+            ((word >> 4U) & 1U) == 0U && ((word >> 7U) & 1U) == 0U;
     if (!immediate && !register_operand) {
         return rejected(ArmDecodeStatus::kUnsupportedEncoding);
     }
@@ -47,7 +48,10 @@ DecodedArmInstruction decodeArmA32(std::uint32_t word,
     }
 
     const bool setFlags = ((word >> 20U) & 1U) != 0U;
-    if (operation == ArmDataOperation::kCmp && !setFlags) {
+    if (operation == ArmDataOperation::kCmp && (!setFlags || ((word >> 12U) & 0x0FU) != 0U)) {
+        return rejected(ArmDecodeStatus::kUnsupportedEncoding);
+    }
+    if (operation == ArmDataOperation::kMov && ((word >> 16U) & 0x0FU) != 0U) {
         return rejected(ArmDecodeStatus::kUnsupportedEncoding);
     }
 
