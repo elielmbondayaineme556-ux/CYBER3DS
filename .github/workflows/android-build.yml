@@ -51,6 +51,15 @@ jobs:
             -o /tmp/cyber3ds-cpu-test
           /tmp/cyber3ds-cpu-test
 
+      - name: Test native ARM A32 decoder subset
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_decoder.cpp \
+            app/src/test/cpp/arm_decoder_test.cpp \
+            -o /tmp/cyber3ds-arm-decoder-test
+          /tmp/cyber3ds-arm-decoder-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
