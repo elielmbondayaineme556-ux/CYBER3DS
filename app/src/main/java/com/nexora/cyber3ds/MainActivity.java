@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         NATIVE_LIBRARY_LOADED = loaded;
     }
     private native String nativeGetEngineVersion();
-    private native String nativeGetCoreStatus();
+    private native String nativeGetCoreStatus();\n    private native String nativeGetMemoryStatus();
     private TextView deviceInfo;
     private TextView graphicsInfo;
     private TextView statusInfo;
@@ -162,6 +162,17 @@ public class MainActivity extends Activity {
             return "indisponible (bibliothèque native non chargée)";
         }
         try { return nativeGetCoreStatus(); }
+        catch (UnsatisfiedLinkError error) {
+            return "indisponible (fonction native absente)";
+        }
+    }
+
+
+    private String getNativeMemoryStatus() {
+        if (!NATIVE_LIBRARY_LOADED) {
+            return "indisponible (bibliothèque native non chargée)";
+        }
+        try { return nativeGetMemoryStatus(); }
         catch (UnsatisfiedLinkError error) {
             return "indisponible (fonction native absente)";
         }
