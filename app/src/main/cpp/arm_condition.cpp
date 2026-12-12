@@ -4,7 +4,8 @@ namespace cyber3ds {
 
 bool evaluateArmCondition(std::uint8_t condition,
                           const ArmConditionFlags& flags) noexcept {
-    switch (condition & 0x0FU) {
+    if (condition > 0x0FU) return false;
+    switch (condition) {
         case 0x0U: return flags.zero;                                      // EQ
         case 0x1U: return !flags.zero;                                     // NE
         case 0x2U: return flags.carry;                                     // CS/HS
