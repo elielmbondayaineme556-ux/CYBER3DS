@@ -41,6 +41,14 @@ Comparaison avec le téléphone cible :
 
 **Décision pour ce candidat : Azahar n'est pas compatible avec la configuration cible selon les exigences Android officielles publiées.** Ne pas tenter de l'intégrer comme moteur CYBER3DS sur cet appareil. Cette conclusion concerne ce candidat et ne prouve pas qu'aucune autre approche technique ne puisse exister.
 
+## Vérification complémentaire : Citra
+
+La FAQ archivée du site officiel de Citra indique que son support Android vise un système 64 bits et qu'aucun support officiel des systèmes 32 bits n'était prévu. Elle mentionne également OpenGL ES 3.2 ou Vulkan 1.1 pour Android.
+
+Référence : https://citra.azahar-emu.org/wiki/faq/
+
+Cela confirme que Citra officiel n'est pas une solution adaptée à l'architecture 32 bits relevée sur le téléphone. Les versions non officielles ou anciennes ne doivent pas être considérées comme compatibles sans preuve technique fiable, maintenance active et vérification des licences.
+
 ## Vérifications nécessaires avant tout moteur
 
 1. Confirmer les ABI réellement prises en charge par Android et la disponibilité d'un environnement natif compatible 32 bits.
@@ -69,6 +77,6 @@ Le passage à un prototype d'émulation ne sera envisagé que si un moteur candi
 - [x] Informations matérielles de départ rassemblées.
 - [x] Risques principaux documentés.
 - [x] Exigences officielles d'Azahar vérifiées : le téléphone ne satisfait pas les exigences Android publiées.
-- [ ] Exigences officielles d'un autre candidat éventuel vérifiées.
+- [x] Citra officiel vérifié : sa FAQ archivée indique Android 64 bits et l'absence de projet de support officiel 32 bits.
 - [ ] Compatibilité native 32 bits démontrée.
 - [ ] Prototype d'émulation évalué sur l'appareil cible.
