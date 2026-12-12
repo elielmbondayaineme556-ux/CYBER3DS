@@ -18,3 +18,5 @@ android {
         }
     }
 }
+
+// Build refresh: ensure CI packages the finalized 0.4.0 version configuration.
