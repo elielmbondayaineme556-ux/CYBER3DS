@@ -62,7 +62,7 @@ ArmExecutionResult executeArmDataProcessing(
             shifterCarry = (operand2 & kNegativeMask) != 0U;
         }
     } else {
-        if (instruction.rotate != 0U || instruction.immediate != 0U) {
+        if (instruction.rotate != 0U) {
             return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
         }
         if (!readArmRegister(state, instruction.rm, operand2)) {
