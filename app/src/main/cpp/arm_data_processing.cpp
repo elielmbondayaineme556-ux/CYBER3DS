@@ -32,15 +32,16 @@ ArmExecutionResult executeArmDataProcessing(
         return {ArmExecutionStatus::kInvalidInstruction, 0U};
     }
 
-    if (instruction.rd >= kArmProgramCounter ||
-        instruction.rn >= kArmProgramCounter ||
-        instruction.rm >= kArmProgramCounter) {
+    if (instruction.operation != ArmDataOperation::kCmp &&
+        instruction.rd >= kArmProgramCounter) {
         return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
     }
-
     if (instruction.operation != ArmDataOperation::kMov &&
-        instruction.operation != ArmDataOperation::kCmp &&
         instruction.rn >= kArmProgramCounter) {
+        return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    }
+    if (!instruction.immediate_operand &&
+        instruction.rm >= kArmProgramCounter) {
         return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
     }
 
