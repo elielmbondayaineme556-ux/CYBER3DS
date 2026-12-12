@@ -1,44 +1,40 @@
 # CYBER3DS
 
-**CYBER3DS** est un projet expérimental visant à étudier la faisabilité d'une application Android indépendante d'émulation Nintendo 3DS.
+**CYBER3DS** est un projet expérimental visant à développer une application Android et, à terme, un moteur d'émulation Nintendo 3DS original.
 
-> **État du projet :** version 0.3.1 — diagnostic matériel fonctionnel. L'étude de faisabilité 3DS de la version 0.4 est en cours. La compatibilité et les performances sur chaque appareil ne sont pas garanties.
+> **État du projet :** version 0.4.0 — application de diagnostic et étude de faisabilité. La version 0.5 prépare l'architecture du futur moteur ; aucun jeu 3DS n'est encore exécuté.
 
 ## Objectif
 
-Construire progressivement une application Android avec :
-- une interface propre à CYBER3DS ;
-- une détection des capacités matérielles de l'appareil ;
-- une base technique permettant d'évaluer l'émulation 3DS ;
-- une bibliothèque pour organiser les fichiers de jeux fournis légalement par l'utilisateur.
+Construire progressivement :
+- une interface Android propre à CYBER3DS ;
+- des diagnostics matériels fiables ;
+- une bibliothèque native originale, développée et testée séparément ;
+- à terme, des composants d'émulation 3DS, uniquement si la faisabilité est démontrée.
 
-## Contraintes à vérifier
+## Contraintes matérielles
 
-Avant de développer un moteur d'émulation, il faut identifier précisément :
-- l'architecture Android disponible (ABI 32 ou 64 bits) ;
-- le processeur et le GPU ;
-- les API graphiques prises en charge ;
-- la mémoire disponible et les performances réelles.
-
-Les appareils avec peu de mémoire ou une architecture 32 bits peuvent être fortement limités. Aucun résultat de compatibilité ne doit être annoncé avant les tests.
+Le téléphone cible relevé est un itel A669W avec Android 14, ARMv7 / `armeabi-v7a` (32 bits), UNISOC SC7731E / Cortex-A7 et 2 Go de RAM. Ces caractéristiques rendent le projet particulièrement difficile. Le développement d'un moteur original ne garantit pas que le téléphone pourra exécuter des jeux 3DS.
 
 ## Feuille de route
 
-1. **Diagnostic matériel** — relever l'ABI, le SoC, le GPU et les API graphiques.
-2. **Prototype Android** — créer une application minimale qui s'installe et démarre.
-3. **Tests de stabilité** — mesurer mémoire, affichage et performances.
-4. **Étude de faisabilité 3DS** — examiner les contraintes du téléphone cible, les exigences des moteurs candidats et leurs licences.
-5. **Prototype d'émulation** — uniquement si la compatibilité technique est démontrée.
-6. **Intégration progressive** — ajouter les fonctions seulement si les tests le permettent.
+1. **Diagnostic matériel** — ABI, processeur, GPU, mémoire et API graphiques.
+2. **Prototype Android** — application minimale et tests de stabilité.
+3. **Étude de faisabilité** — contraintes du téléphone et exigences des moteurs existants.
+4. **Fondations du moteur original (0.5)** — vérifier la compilation NDK 32 bits et créer un noyau natif minimal.
+5. **Composants isolés (0.6+)** — interfaces CPU, mémoire et GPU, avec tests unitaires.
+6. **Prototype de machine abstraite** — tester le cycle d'exécution sans jeux Nintendo.
+7. **Étude des composants spécifiques 3DS** — seulement après validation des fondations, des spécifications et des licences.
 
 ## Documents techniques
 
 - [Étude préalable de faisabilité 3DS — version 0.4](docs/ETUDE_FAISABILITE_3DS_0_4.md)
+- [Architecture initiale du moteur CYBER3DS — version 0.5](docs/ARCHITECTURE_MOTEUR_CYBER3DS_0_5.md)
 
 ## Utilisation légale
 
-CYBER3DS ne doit pas distribuer de jeux, micrologiciels, clés ou données système protégés. L'utilisateur doit fournir uniquement les fichiers qu'il est légalement autorisé à utiliser. Les composants tiers doivent respecter leurs licences.
+Le projet ne distribuera pas de jeux, micrologiciels, clés ou données système protégés. L'utilisateur devra fournir uniquement les fichiers qu'il est légalement autorisé à utiliser. Les composants tiers devront respecter leurs licences.
 
 ## Principe de développement
 
-La priorité est de prouver la faisabilité sur le matériel cible avant de promettre une expérience de jeu complète.
+La priorité est de prouver chaque étape sur le matériel cible avant d'annoncer une fonction d'émulation. La version 0.5 est une étape d'architecture et de preuve de compilation, pas une version jouable.
