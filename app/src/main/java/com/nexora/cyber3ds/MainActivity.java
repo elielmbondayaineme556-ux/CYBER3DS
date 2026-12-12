@@ -6,6 +6,8 @@ import android.content.pm.FeatureInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Debug;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -14,6 +16,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
@@ -21,6 +25,8 @@ import javax.microedition.khronos.opengles.GL10;
 import android.opengl.GLSurfaceView;
 
 public class MainActivity extends Activity {
+    private final ExecutorService diagnosticsExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final boolean NATIVE_LIBRARY_LOADED;
     static {
         boolean loaded;
@@ -54,7 +60,7 @@ public class MainActivity extends Activity {
         content.setPadding(24, 28, 24, 24);
 
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.8.1-dev");
+        title.setText("CYBER3DS 0.8.2-dev");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
@@ -109,7 +115,13 @@ public class MainActivity extends Activity {
         scroll.addView(content);
         setContentView(scroll);
 
-        refreshDiagnostics();
+        statusInfo.setText("Prêt. Les diagnostics seront chargés après l’affichage de cet écran.");
+        content.post(new Runnable() {
+            @Override
+            public void run() {
+                refreshDiagnostics();
+            }
+        });
     }
 
     private void startGpuTest() {
@@ -146,12 +158,33 @@ public class MainActivity extends Activity {
     }
 
     private void refreshDiagnostics() {
-        deviceInfo.setText(buildDeviceReport());
-        feasibilityInfo.setText(buildFeasibilityReport());
-        statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.\n"
-                + "Noyau natif : " + getNativeEngineVersion() + "\n"
-                + "État : " + getNativeCoreStatus() + "\n"
-                + "Mémoire native : " + getNativeMemoryStatus());
+        statusInfo.setText("Diagnostic en cours…");
+        diagnosticsExecutor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final String deviceReport = buildDeviceReport();
+                final String feasibilityReport = buildFeasibilityReport();
+                final String nativeReport = "Diagnostic actualisé avec les données actuelles du téléphone.\\n"
+                        + "Noyau natif : " + getNativeEngineVersion() + "\\n"
+                        + "État : " + getNativeCoreStatus() + "\\n"
+                        + "Mémoire native : " + getNativeMemoryStatus();
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                        deviceInfo.setText(deviceReport);
+                        feasibilityInfo.setText(feasibilityReport);
+                        statusInfo.setText(nativeReport);
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        diagnosticsExecutor.shutdownNow();
+        super.onDestroy();
     }
 
     private String getNativeEngineVersion() {
