@@ -4,8 +4,8 @@
 
 namespace {
 bool check(bool condition, const char* label) {
-    if (!condition) std::cerr << "ÉCHEC : " << label << '\\n';
-    else std::cout << "OK : " << label << '\\n';
+    if (!condition) std::cerr << "ÉCHEC : " << label << '\n';
+    else std::cout << "OK : " << label << '\n';
     return condition;
 }
 }
