@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
         statusInfo = new TextView(this);
         statusInfo.setTextSize(13);
         statusInfo.setPadding(0, 8, 0, 8);
-        statusInfo.setText("Diagnostic prêt.\nNoyau natif : " + getNativeEngineVersion() + "\nÉtat : " + getNativeCoreStatus());
+        statusInfo.setText("Diagnostic prêt.\nNoyau natif : " + getNativeEngineVersion() + "\nÉtat : " + getNativeCoreStatus() + "\nMémoire native : " + getNativeMemoryStatus());
         content.addView(statusInfo);
 
         graphicsInfo = new TextView(this);
