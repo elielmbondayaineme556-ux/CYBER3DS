@@ -42,6 +42,15 @@ jobs:
             -o /tmp/cyber3ds-memory-test
           /tmp/cyber3ds-memory-test
 
+      - name: Test native CPU module lifecycle
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/cpu_module.cpp \
+            app/src/test/cpp/cpu_module_test.cpp \
+            -o /tmp/cyber3ds-cpu-test
+          /tmp/cyber3ds-cpu-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
