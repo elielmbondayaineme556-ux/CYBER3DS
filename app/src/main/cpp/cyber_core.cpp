@@ -13,8 +13,8 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.17.0-dev",
-        "Noyau natif prêt ; pipeline ARM A32 limité pour un pas isolé, sans émulation de jeu"
+        "0.18.0-dev",
+        "Noyau natif prêt ; pipeline ARM A32 limité et bus mémoire borné isolé, sans émulation de jeu"
     };
 }
 
