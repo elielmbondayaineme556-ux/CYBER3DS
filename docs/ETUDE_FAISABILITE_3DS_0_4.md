@@ -27,6 +27,20 @@ Le test GPU actuellement présent dans l'application récupère les informations
 
 **Conclusion provisoire : faisabilité à risque élevé.** Il faut effectuer des vérifications techniques avant de choisir ou d'intégrer un moteur. Il serait prématuré d'annoncer que CYBER3DS pourra exécuter des jeux 3DS sur ce téléphone.
 
+## Vérification d'un moteur candidat : Azahar
+
+La documentation officielle du projet Azahar indique pour Android : Android 10 ou supérieur en 64 bits, un SoC Snapdragon 835 ou supérieur, OpenGL ES 3.2 ou Vulkan 1.1, et 2 Go de RAM minimum (4 Go recommandés).
+
+Référence officielle : https://github.com/azahar-emu/azahar
+
+Comparaison avec le téléphone cible :
+- Architecture : le téléphone diagnostiqué utilise ARMv7 / `armeabi-v7a` (32 bits), alors que l'exigence Android publiée par Azahar est 64 bits.
+- Processeur : le SC7731E relevé ne correspond pas au Snapdragon 835 ou supérieur demandé.
+- Graphismes : OpenGL ES 3.2 a été relevé, mais cela ne compense pas les écarts d'architecture et de processeur.
+- Mémoire : 2 Go installés atteignent seulement le minimum annoncé, sans marge confortable ; 4 Go sont recommandés.
+
+**Décision pour ce candidat : Azahar n'est pas compatible avec la configuration cible selon les exigences Android officielles publiées.** Ne pas tenter de l'intégrer comme moteur CYBER3DS sur cet appareil. Cette conclusion concerne ce candidat et ne prouve pas qu'aucune autre approche technique ne puisse exister.
+
 ## Vérifications nécessaires avant tout moteur
 
 1. Confirmer les ABI réellement prises en charge par Android et la disponibilité d'un environnement natif compatible 32 bits.
@@ -54,6 +68,7 @@ Le passage à un prototype d'émulation ne sera envisagé que si un moteur candi
 
 - [x] Informations matérielles de départ rassemblées.
 - [x] Risques principaux documentés.
-- [ ] Exigences officielles d'un moteur candidat vérifiées.
+- [x] Exigences officielles d'Azahar vérifiées : le téléphone ne satisfait pas les exigences Android publiées.
+- [ ] Exigences officielles d'un autre candidat éventuel vérifiées.
 - [ ] Compatibilité native 32 bits démontrée.
 - [ ] Prototype d'émulation évalué sur l'appareil cible.
