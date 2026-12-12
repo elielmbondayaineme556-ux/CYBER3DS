@@ -10,6 +10,7 @@ add_library(cyber3ds_core SHARED
     arm_condition_state.cpp
     arm_alu.cpp
     arm_data_processing.cpp
+    arm_instruction_step.cpp
     memory_manager.cpp
 )
 
