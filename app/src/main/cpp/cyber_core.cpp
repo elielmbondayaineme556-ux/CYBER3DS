@@ -4,7 +4,6 @@
 #include <jni.h>
 
 namespace cyber3ds {
-
 namespace {
 constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
@@ -13,8 +12,8 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.18.0-dev",
-        "Noyau natif prêt ; pipeline ARM A32 limité et bus mémoire borné isolé, sans émulation de jeu"
+        "0.19.0-dev",
+        "Noyau natif prêt ; transfert ARM A32 LDR/STR limité sur mémoire bornée, sans émulation de jeu"
     };
 }
 
@@ -23,7 +22,6 @@ const char* getMemoryManagerStatus() noexcept {
             ? "Gestionnaire mémoire prêt ; aucune réservation active"
             : "Gestionnaire mémoire prêt ; réservations suivies";
 }
-
 }  // namespace cyber3ds
 
 extern "C"
