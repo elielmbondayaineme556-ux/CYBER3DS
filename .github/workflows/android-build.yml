@@ -2,7 +2,7 @@ name: Android prototype build
 
 on:
   push:
-    branches: [ "main", "cyber3ds-0.6.0-core-foundation", "cyber3ds-0.8.2-startup-optimization", "cyber3ds-0.9.0-decoder-validation", "cyber3ds-0.10.0-execution-design", "cyber3ds-0.11.0-condition-evaluator" ]
+    branches: [ "main", "cyber3ds-0.6.0-core-foundation", "cyber3ds-0.8.2-startup-optimization", "cyber3ds-0.9.0-decoder-validation", "cyber3ds-0.10.0-execution-design", "cyber3ds-0.11.0-condition-evaluator", "cyber3ds-0.12.0-arm-register-state" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -68,6 +68,15 @@ jobs:
             app/src/test/cpp/arm_condition_test.cpp \
             -o /tmp/cyber3ds-arm-condition-test
           /tmp/cyber3ds-arm-condition-test
+
+      - name: Test native ARM CPU state
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/test/cpp/arm_cpu_state_test.cpp \
+            -o /tmp/cyber3ds-arm-cpu-state-test
+          /tmp/cyber3ds-arm-cpu-state-test
 
       - name: Build debug APK
         run: gradle assembleDebug
