@@ -32,8 +32,11 @@ public class MainActivity extends Activity {
         }
         NATIVE_LIBRARY_LOADED = loaded;
     }
+
     private native String nativeGetEngineVersion();
-    private native String nativeGetCoreStatus();\n    private native String nativeGetMemoryStatus();
+    private native String nativeGetCoreStatus();
+    private native String nativeGetMemoryStatus();
+
     private TextView deviceInfo;
     private TextView graphicsInfo;
     private TextView statusInfo;
@@ -84,7 +87,6 @@ public class MainActivity extends Activity {
         statusInfo = new TextView(this);
         statusInfo.setTextSize(13);
         statusInfo.setPadding(0, 8, 0, 8);
-        statusInfo.setText("Diagnostic prêt.\nNoyau natif : " + getNativeEngineVersion() + "\nÉtat : " + getNativeCoreStatus() + "\nMémoire native : " + getNativeMemoryStatus());
         content.addView(statusInfo);
 
         graphicsInfo = new TextView(this);
@@ -146,7 +148,10 @@ public class MainActivity extends Activity {
     private void refreshDiagnostics() {
         deviceInfo.setText(buildDeviceReport());
         feasibilityInfo.setText(buildFeasibilityReport());
-        statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.\nNoyau natif : " + getNativeEngineVersion() + "\nÉtat : " + getNativeCoreStatus());
+        statusInfo.setText("Diagnostic actualisé avec les données actuelles du téléphone.\n"
+                + "Noyau natif : " + getNativeEngineVersion() + "\n"
+                + "État : " + getNativeCoreStatus() + "\n"
+                + "Mémoire native : " + getNativeMemoryStatus());
     }
 
     private String getNativeEngineVersion() {
@@ -154,7 +159,9 @@ public class MainActivity extends Activity {
             return "indisponible (bibliothèque native non chargée)";
         }
         try { return nativeGetEngineVersion(); }
-        catch (UnsatisfiedLinkError error) { return "indisponible (bibliothèque native non chargée)"; }
+        catch (UnsatisfiedLinkError error) {
+            return "indisponible (fonction native absente)";
+        }
     }
 
     private String getNativeCoreStatus() {
@@ -166,7 +173,6 @@ public class MainActivity extends Activity {
             return "indisponible (fonction native absente)";
         }
     }
-
 
     private String getNativeMemoryStatus() {
         if (!NATIVE_LIBRARY_LOADED) {
