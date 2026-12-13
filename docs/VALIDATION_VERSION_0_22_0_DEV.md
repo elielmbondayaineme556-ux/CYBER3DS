@@ -1,5 +1,8 @@
 # CYBER3DS 0.22.0-dev — validation
 
+## Package identity
+- Development package ID: `com.nexora.cyber3ds.dev` (separate from stable `com.nexora.cyber3ds`).
+
 ## Automated validation
 - [ ] PC-controlled step native regression test passes.
 - [ ] Existing native regression tests pass.
