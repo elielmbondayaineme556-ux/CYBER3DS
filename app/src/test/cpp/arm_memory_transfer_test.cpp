@@ -39,6 +39,33 @@ int main() {
     assert(unsupported.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
     const auto pcAccess = executeArmA32MemoryTransfer(0xE591F004U, CpuTarget::kArm11, state, memory);
     assert(pcAccess.status == ArmMemoryTransferStatus::kInvalidRegister);
+    // Unshifted register-offset STR/LDR: [R1, R3].
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 2U, 0xA1B2C3D4U));
+    assert(writeArmRegister(state, 3U, 4U));
+    const auto registerStore = executeArmA32MemoryTransfer(
+            0xE7812003U, CpuTarget::kArm11, state, memory);
+    assert(registerStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(registerStore.address == 20U && !registerStore.load);
+    const auto registerLoad = executeArmA32MemoryTransfer(
+            0xE7914003U, CpuTarget::kArm11, state, memory);
+    assert(registerLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(registerLoad.address == 20U && registerLoad.load);
+    assert(readArmRegister(state, 4U, value) && value == 0xA1B2C3D4U);
+
+    // Subtracting an unshifted register offset is supported.
+    const auto subtractStore = executeArmA32MemoryTransfer(
+            0xE7012003U, CpuTarget::kArm11, state, memory);
+    assert(subtractStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(subtractStore.address == 12U);
+
+    // Shifted register offsets and PC as Rm remain explicitly unsupported.
+    const auto shiftedOffset = executeArmA32MemoryTransfer(
+            0xE7812083U, CpuTarget::kArm11, state, memory);
+    assert(shiftedOffset.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    const auto pcOffset = executeArmA32MemoryTransfer(
+            0xE781200FU, CpuTarget::kArm11, state, memory);
+    assert(pcOffset.status == ArmMemoryTransferStatus::kInvalidRegister);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
