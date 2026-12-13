@@ -52,17 +52,30 @@ int main() {
     assert(registerLoad.status == ArmMemoryTransferStatus::kExecuted);
     assert(registerLoad.address == 20U && registerLoad.load);
     assert(readArmRegister(state, 4U, value) && value == 0xA1B2C3D4U);
-
-    // Subtracting an unshifted register offset is supported.
     const auto subtractStore = executeArmA32MemoryTransfer(
             0xE7012003U, CpuTarget::kArm11, state, memory);
     assert(subtractStore.status == ArmMemoryTransferStatus::kExecuted);
     assert(subtractStore.address == 12U);
-
-    // Shifted register offsets and PC as Rm remain explicitly unsupported.
-    const auto shiftedOffset = executeArmA32MemoryTransfer(
-            0xE7812083U, CpuTarget::kArm11, state, memory);
-    assert(shiftedOffset.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    // LSL #2 register offset: R3=4, so the effective offset is 16.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 3U, 4U));
+    assert(writeArmRegister(state, 2U, 0x0BADF00DU));
+    const auto shiftedStore = executeArmA32MemoryTransfer(
+            0xE7812103U, CpuTarget::kArm11, state, memory);
+    assert(shiftedStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(shiftedStore.address == 32U && !shiftedStore.load);
+    const auto shiftedLoad = executeArmA32MemoryTransfer(
+            0xE7915103U, CpuTarget::kArm11, state, memory);
+    assert(shiftedLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(shiftedLoad.address == 32U && shiftedLoad.load);
+    assert(readArmRegister(state, 5U, value) && value == 0x0BADF00DU);
+    // Other shift types and register-specified shifts are rejected.
+    const auto unsupportedShift = executeArmA32MemoryTransfer(
+            0xE7812143U, CpuTarget::kArm11, state, memory);
+    assert(unsupportedShift.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    const auto registerShift = executeArmA32MemoryTransfer(
+            0xE7812113U, CpuTarget::kArm11, state, memory);
+    assert(registerShift.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
     const auto pcOffset = executeArmA32MemoryTransfer(
             0xE781200FU, CpuTarget::kArm11, state, memory);
     assert(pcOffset.status == ArmMemoryTransferStatus::kInvalidRegister);
