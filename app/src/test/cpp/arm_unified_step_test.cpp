@@ -39,7 +39,8 @@ int main() {
             CpuTarget::kArm11, state, memory);
     assert(branch.kind == ArmUnifiedStepKind::kBranch);
     assert(branch.executionStatus == ArmExecutionStatus::kExecuted);
-    assert(branch.value == 8U);
+    // A32 B uses PC+8 plus the signed immediate shifted left by two.
+    assert(branch.value == 16U);
 
     const auto skippedBranch = executeArmA32UnifiedStep(0x0A000002U,
             CpuTarget::kArm11, state, memory);
