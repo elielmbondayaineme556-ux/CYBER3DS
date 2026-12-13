@@ -35,4 +35,20 @@ void writeArmStatusFlag(ArmCpuState& state, ArmStatusFlag flag,
     }
 }
 
+ArmInstructionSetState readArmInstructionSetState(
+        const ArmCpuState& state) noexcept {
+    return (state.cpsr & kArmCpsrThumbStateMask) != 0U
+            ? ArmInstructionSetState::kThumb
+            : ArmInstructionSetState::kA32;
+}
+
+void writeArmInstructionSetState(ArmCpuState& state,
+                                 ArmInstructionSetState instructionSet) noexcept {
+    if (instructionSet == ArmInstructionSetState::kThumb) {
+        state.cpsr |= kArmCpsrThumbStateMask;
+    } else {
+        state.cpsr &= ~kArmCpsrThumbStateMask;
+    }
+}
+
 }  // namespace cyber3ds
