@@ -112,6 +112,24 @@ int main() {
     assert(loopRun.completedSteps == 4U);
     assert(readArmRegister(loopState, kArmProgramCounter, value) && value == 8U);
 
+    // A backward B returns to an earlier instruction, which the next
+    // bounded step must fetch using the updated PC.
+    std::array<std::uint8_t, 64U> backwardBytes{};
+    ArmMemoryBus backwardMemory(backwardBytes.data(), backwardBytes.size());
+    ArmCpuState backwardState{};
+    assert(backwardMemory.write32(8U, 0xE0810002U)); // ADD R0, R1, R2
+    assert(backwardMemory.write32(12U, 0xEAFFFFFDU)); // B from 12 back to 8
+    assert(writeArmRegister(backwardState, kArmProgramCounter, 12U));
+    assert(writeArmRegister(backwardState, 1U, 9U));
+    assert(writeArmRegister(backwardState, 2U, 4U));
+    const auto backwardRun = runArmA32Program(
+            CpuTarget::kArm11, backwardState, backwardMemory, 2U);
+    assert(backwardRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(backwardRun.completedSteps == 2U);
+    assert(backwardRun.lastStep.pcBefore == 8U);
+    assert(readArmRegister(backwardState, 0U, value) && value == 13U);
+    assert(readArmRegister(backwardState, kArmProgramCounter, value) && value == 12U);
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
