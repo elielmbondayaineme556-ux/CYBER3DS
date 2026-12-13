@@ -1,0 +1,58 @@
+name: CYBER3DS 0.28 conditional branch-link validation
+
+on:
+  push:
+    branches: [ "cyber3ds-0.28.0-conditional-link-branch-tests" ]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Test conditional ARM BL integration
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/cpu_module.cpp \
+            app/src/main/cpp/arm_decoder.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_alu.cpp \
+            app/src/main/cpp/arm_data_processing.cpp \
+            app/src/main/cpp/arm_instruction_step.cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_branch.cpp \
+            app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_instruction_fetch.cpp \
+            app/src/main/cpp/arm_program_step.cpp \
+            app/src/main/cpp/arm_program_run.cpp \
+            app/src/test/cpp/arm_conditional_link_test.cpp \
+            -o /tmp/cyber3ds-arm-conditional-link-test
+          /tmp/cyber3ds-arm-conditional-link-test
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CYBER3DS-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
