@@ -74,7 +74,7 @@ int main() {
     std::array<std::uint8_t, 64U> branchBytes{};
     ArmMemoryBus branchMemory(branchBytes.data(), branchBytes.size());
     ArmCpuState branchState{};
-    assert(branchMemory.write32(8U, 0xEA000002U));  // B from 8 to 16
+    assert(branchMemory.write32(8U, 0xEA000000U));  // B from 8 to 16
     assert(branchMemory.write32(16U, 0xE0810002U)); // ADD R0, R1, R2
     assert(writeArmRegister(branchState, kArmProgramCounter, 8U));
     assert(writeArmRegister(branchState, 1U, 4U));
