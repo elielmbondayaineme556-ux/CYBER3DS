@@ -15,7 +15,7 @@ int main() {
     assert(executeArmThumbInstruction(state, 0x23A5U) ==
            ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[3] == 0xA5U);
-    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Negative));
     assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
