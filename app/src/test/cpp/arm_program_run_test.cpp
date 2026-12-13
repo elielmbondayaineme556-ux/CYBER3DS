@@ -130,6 +130,49 @@ int main() {
     assert(readArmRegister(backwardState, 0U, value) && value == 13U);
     assert(readArmRegister(backwardState, kArmProgramCounter, value) && value == 12U);
 
+
+    // EQ B is taken when the Zero flag is set; the next step fetches target.
+    std::array<std::uint8_t, 64U> conditionalBranchBytes{};
+    ArmMemoryBus conditionalBranchMemory(
+            conditionalBranchBytes.data(), conditionalBranchBytes.size());
+    ArmCpuState conditionalBranchState{};
+    assert(conditionalBranchMemory.write32(8U, 0x0A000000U)); // BEQ from 8 to 16
+    assert(conditionalBranchMemory.write32(16U, 0xE0810002U)); // ADD at target
+    assert(writeArmRegister(conditionalBranchState, kArmProgramCounter, 8U));
+    assert(writeArmRegister(conditionalBranchState, 1U, 6U));
+    assert(writeArmRegister(conditionalBranchState, 2U, 7U));
+    writeArmStatusFlag(conditionalBranchState, ArmStatusFlag::Zero, true);
+    const auto takenConditionalBranchRun = runArmA32Program(
+            CpuTarget::kArm11, conditionalBranchState,
+            conditionalBranchMemory, 2U);
+    assert(takenConditionalBranchRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(takenConditionalBranchRun.completedSteps == 2U);
+    assert(takenConditionalBranchRun.lastStep.pcBefore == 16U);
+    assert(readArmRegister(conditionalBranchState, 0U, value) && value == 13U);
+    assert(readArmRegister(
+            conditionalBranchState, kArmProgramCounter, value) && value == 20U);
+
+    // EQ B is skipped when Zero is clear; execution continues sequentially.
+    std::array<std::uint8_t, 64U> skippedBranchBytes{};
+    ArmMemoryBus skippedBranchMemory(
+            skippedBranchBytes.data(), skippedBranchBytes.size());
+    ArmCpuState skippedBranchState{};
+    assert(skippedBranchMemory.write32(8U, 0x0A000001U)); // BEQ would target 20
+    assert(skippedBranchMemory.write32(12U, 0xE0810002U)); // sequential ADD
+    assert(writeArmRegister(skippedBranchState, kArmProgramCounter, 8U));
+    assert(writeArmRegister(skippedBranchState, 1U, 3U));
+    assert(writeArmRegister(skippedBranchState, 2U, 8U));
+    writeArmStatusFlag(skippedBranchState, ArmStatusFlag::Zero, false);
+    const auto skippedConditionalBranchRun = runArmA32Program(
+            CpuTarget::kArm11, skippedBranchState,
+            skippedBranchMemory, 2U);
+    assert(skippedConditionalBranchRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(skippedConditionalBranchRun.completedSteps == 2U);
+    assert(skippedConditionalBranchRun.lastStep.pcBefore == 12U);
+    assert(readArmRegister(skippedBranchState, 0U, value) && value == 11U);
+    assert(readArmRegister(
+            skippedBranchState, kArmProgramCounter, value) && value == 16U);
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
