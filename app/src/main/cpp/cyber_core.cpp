@@ -12,8 +12,8 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.24.0-dev",
-        "Noyau natif prêt ; exécution A32 bornée avec branchements immédiats B/BL, sans émulation complète de jeu"
+        "0.25.0-dev",
+        "Noyau natif prêt ; exécution A32 bornée avec suivi des branchements B/BL, sans émulation complète de jeu"
     };
 }
 
