@@ -1,0 +1,29 @@
+#pragma once
+
+#include "arm_cpu_state.h"
+#include "arm_memory_bus.h"
+
+#include <cstdint>
+
+namespace cyber3ds {
+
+enum class ArmThumbFetchStatus : std::uint8_t {
+    kReady = 0,
+    kWrongInstructionSetState = 1,
+    kUnalignedAddress = 2,
+    kMemoryOutOfRange = 3
+};
+
+struct ArmThumbFetchedInstruction {
+    ArmThumbFetchStatus status;
+    std::uint32_t instructionAddress;
+    std::uint16_t instructionHalfword;
+};
+
+// Reads exactly one 16-bit Thumb instruction from a bounded test-memory view.
+// Requires CPSR.T=1 and a halfword-aligned address. Does not decode or execute it.
+ArmThumbFetchedInstruction fetchArmThumbInstruction(
+        std::uint32_t instructionAddress, const ArmCpuState& state,
+        const ArmMemoryBus& memory) noexcept;
+
+}  // namespace cyber3ds
