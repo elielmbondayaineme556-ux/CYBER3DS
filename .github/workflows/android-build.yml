@@ -212,23 +212,23 @@ jobs:
 
       - name: Test native bounded ARM program runner
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \\
-            -Iapp/src/main/cpp \\
-            app/src/main/cpp/cpu_module.cpp \\
-            app/src/main/cpp/arm_decoder.cpp \\
-            app/src/main/cpp/arm_condition.cpp \\
-            app/src/main/cpp/arm_cpu_state.cpp \\
-            app/src/main/cpp/arm_condition_state.cpp \\
-            app/src/main/cpp/arm_alu.cpp \\
-            app/src/main/cpp/arm_data_processing.cpp \\
-            app/src/main/cpp/arm_instruction_step.cpp \\
-            app/src/main/cpp/arm_memory_bus.cpp \\
-            app/src/main/cpp/arm_memory_transfer.cpp \\
-            app/src/main/cpp/arm_unified_step.cpp \\
-            app/src/main/cpp/arm_instruction_fetch.cpp \\
-            app/src/main/cpp/arm_program_step.cpp \\
-            app/src/main/cpp/arm_program_run.cpp \\
-            app/src/test/cpp/arm_program_run_test.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/cpu_module.cpp \
+            app/src/main/cpp/arm_decoder.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_alu.cpp \
+            app/src/main/cpp/arm_data_processing.cpp \
+            app/src/main/cpp/arm_instruction_step.cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_instruction_fetch.cpp \
+            app/src/main/cpp/arm_program_step.cpp \
+            app/src/main/cpp/arm_program_run.cpp \
+            app/src/test/cpp/arm_program_run_test.cpp \
             -o /tmp/cyber3ds-arm-program-run-test
           /tmp/cyber3ds-arm-program-run-test
 
