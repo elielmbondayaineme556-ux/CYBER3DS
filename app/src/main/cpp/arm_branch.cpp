@@ -29,10 +29,10 @@ ArmBranchResult executeArmA32Branch(
             ? static_cast<std::int64_t>(immediate) - 0x01000000LL
             : static_cast<std::int64_t>(immediate);
     const std::int64_t offset = signedImmediate * 4LL;
-    const std::int64_t target =
+    const std::int64_t targetAddress =
             static_cast<std::int64_t>(instructionAddress) + 8LL + offset;
-    if (target < 0LL || target > 0xFFFFFFFFLL ||
-        (target & 0x03LL) != 0LL)
+    if (targetAddress < 0LL || targetAddress > 0xFFFFFFFFLL ||
+        (targetAddress & 0x03LL) != 0LL)
         return {ArmBranchStatus::kAddressOutOfRange, 0U};
 
     const bool link = ((word >> 24U) & 1U) != 0U;
@@ -44,7 +44,7 @@ ArmBranchResult executeArmA32Branch(
     }
 
     return {ArmBranchStatus::kExecuted,
-            static_cast<std::uint32_t>(target)};
+            static_cast<std::uint32_t>(targetAddress)};
 }
 
 }  // namespace cyber3ds
