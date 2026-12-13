@@ -37,16 +37,20 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
 
     std::uint32_t offset = word & 0x0FFFU;
     if (registerOffset) {
-        // Initial register-offset subset: Rm with LSL #0 only.
-        // Shifted register offsets are rejected until their shifter is implemented.
-        if ((word & 0x00000FF0U) != 0U)
-            return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+        // Supported register offset: Rm optionally shifted left by an immediate.
+        // Other shift types and register-specified shifts remain unsupported.
         const std::uint8_t rm = static_cast<std::uint8_t>(word & 0x0FU);
+        const std::uint8_t shiftType = static_cast<std::uint8_t>((word >> 5U) & 0x03U);
+        const std::uint8_t shiftAmount = static_cast<std::uint8_t>((word >> 7U) & 0x1FU);
+        const bool registerSpecifiedShift = ((word >> 4U) & 1U) != 0U;
+        if (shiftType != 0U || registerSpecifiedShift)
+            return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
         if (rm == kArmProgramCounter ||
             !readArmRegister(state, rm, offset))
             return rejected(ArmMemoryTransferStatus::kInvalidRegister);
+        if (shiftAmount != 0U)
+            offset <<= shiftAmount;
     }
-
     const bool addOffset = ((word >> 23U) & 1U) != 0U;
     std::uint32_t address = 0U;
     if (addOffset) {
