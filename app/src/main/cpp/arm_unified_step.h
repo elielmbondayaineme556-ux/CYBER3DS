@@ -10,7 +10,8 @@ namespace cyber3ds {
 enum class ArmUnifiedStepKind : std::uint8_t {
     kDataProcessing = 0,
     kMemoryTransfer = 1,
-    kUnsupportedClass = 2
+    kBranch = 2,
+    kUnsupportedClass = 3
 };
 
 struct ArmUnifiedStepResult {
@@ -22,8 +23,8 @@ struct ArmUnifiedStepResult {
     std::uint32_t value;
 };
 
-// Dispatches exactly one supported A32 data-processing or immediate word
-// LDR/STR operation. No fetch loop, MMU, exceptions, or game emulation.
+// Dispatches one supported A32 data-processing, immediate word LDR/STR,
+// or immediate B/BL operation. No fetch loop, MMU, or game emulation.
 ArmUnifiedStepResult executeArmA32UnifiedStep(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
