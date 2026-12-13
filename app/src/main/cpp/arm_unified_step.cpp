@@ -1,5 +1,7 @@
 #include "arm_unified_step.h"
 
+#include "arm_branch.h"
+
 namespace cyber3ds {
 namespace {
 ArmUnifiedStepResult unsupported() noexcept {
@@ -13,6 +15,24 @@ ArmUnifiedStepResult unsupported() noexcept {
 ArmUnifiedStepResult executeArmA32UnifiedStep(
         std::uint32_t word, CpuTarget target, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept {
+    if ((word & 0x0E000000U) == 0x0A000000U) {
+        const ArmBranchResult result =
+                executeArmA32Branch(state.registers[kArmProgramCounter],
+                                    word, target, state);
+        const ArmExecutionStatus status =
+                result.status == ArmBranchStatus::kExecuted
+                ? ArmExecutionStatus::kExecuted
+                : result.status == ArmBranchStatus::kConditionFailed
+                ? ArmExecutionStatus::kConditionFailed
+                : ArmExecutionStatus::kInvalidInstruction;
+        return {ArmUnifiedStepKind::kBranch,
+                result.status == ArmBranchStatus::kInvalidEncoding
+                        ? ArmDecodeStatus::kUnsupportedEncoding
+                        : ArmDecodeStatus::kDecoded,
+                status, ArmMemoryTransferStatus::kUnsupportedEncoding,
+                0U, result.targetAddress};
+    }
+
     const std::uint32_t instructionClass = (word >> 26U) & 0x03U;
     if (instructionClass == 0x00U) {
         const ArmInstructionStepResult result =
