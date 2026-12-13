@@ -173,6 +173,30 @@ int main() {
     assert(readArmRegister(
             skippedBranchState, kArmProgramCounter, value) && value == 16U);
 
+    // Register-offset LDR is dispatched through the bounded program runner.
+    std::array<std::uint8_t, 128U> registerOffsetBytes{};
+    ArmMemoryBus registerOffsetMemory(
+            registerOffsetBytes.data(), registerOffsetBytes.size());
+    ArmCpuState registerOffsetState{};
+    assert(registerOffsetMemory.write32(8U, 0xE7914003U));  // LDR R4, [R1, R3]
+    assert(registerOffsetMemory.write32(12U, 0xE0840002U)); // ADD R0, R4, R2
+    assert(registerOffsetMemory.write32(40U, 0x13579BDFU));
+    assert(writeArmRegister(registerOffsetState, kArmProgramCounter, 8U));
+    assert(writeArmRegister(registerOffsetState, 1U, 32U));
+    assert(writeArmRegister(registerOffsetState, 2U, 1U));
+    assert(writeArmRegister(registerOffsetState, 3U, 8U));
+    const auto registerOffsetRun = runArmA32Program(
+            CpuTarget::kArm11, registerOffsetState, registerOffsetMemory, 2U);
+    assert(registerOffsetRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(registerOffsetRun.completedSteps == 2U);
+    assert(registerOffsetRun.lastStep.pcBefore == 12U);
+    assert(readArmRegister(registerOffsetState, 4U, value) &&
+           value == 0x13579BDFU);
+    assert(readArmRegister(registerOffsetState, 0U, value) &&
+           value == 0x13579BE0U);
+    assert(readArmRegister(registerOffsetState, kArmProgramCounter, value) &&
+           value == 16U);
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
