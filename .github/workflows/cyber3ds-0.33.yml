@@ -1,7 +1,7 @@
-name: CYBER3DS 0.34 Thumb ALU validation
+name: CYBER3DS 0.35 Thumb immediate shifts validation
 on:
   push:
-    branches: [ "cyber3ds-0.34.0-thumb-alu" ]
+    branches: [ "cyber3ds-0.35.0-thumb-shifts" ]
   workflow_dispatch:
 jobs:
   validate:
