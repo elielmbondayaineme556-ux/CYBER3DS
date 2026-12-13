@@ -16,8 +16,7 @@ void setAddFlags(ArmCpuState& state, std::uint32_t lhs,
     const std::uint64_t wide = static_cast<std::uint64_t>(lhs)
             + static_cast<std::uint64_t>(rhs);
     setNz(state, result);
-    writeArmStatusFlag(state, ArmStatusFlag::Carry,
-                       (wide >> 32U) != 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, (wide >> 32U) != 0U);
     const bool overflow = ((~(lhs ^ rhs) & (lhs ^ result)) & 0x80000000U) != 0U;
     writeArmStatusFlag(state, ArmStatusFlag::Overflow, overflow);
 }
@@ -62,6 +61,36 @@ ArmThumbExecuteStatus executeArmThumbInstruction(
                         ((source >> (32U - amount)) & 1U) != 0U);
                 result = source << amount;
             }
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
+        }
+        case ArmThumbOperation::kLsrImmediate: {
+            const std::uint32_t source = state.registers[decoded.rs];
+            const std::uint32_t amount = decoded.immediate == 0U
+                    ? 32U : decoded.immediate;
+            const bool carry = ((source >> (amount - 1U)) & 1U) != 0U;
+            result = amount == 32U ? 0U : source >> amount;
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
+        }
+        case ArmThumbOperation::kAsrImmediate: {
+            const std::uint32_t source = state.registers[decoded.rs];
+            const std::uint32_t amount = decoded.immediate == 0U
+                    ? 32U : decoded.immediate;
+            const bool negative = (source & 0x80000000U) != 0U;
+            const bool carry = ((source >> (amount - 1U)) & 1U) != 0U;
+            if (amount == 32U) {
+                result = negative ? 0xFFFFFFFFU : 0U;
+            } else {
+                result = source >> amount;
+                if (negative) {
+                    result |= 0xFFFFFFFFU << (32U - amount);
+                }
+            }
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
             state.registers[decoded.rd] = result;
             setNz(state, result);
             return ArmThumbExecuteStatus::kExecuted;
