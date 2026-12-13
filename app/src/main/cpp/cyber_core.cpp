@@ -12,8 +12,8 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.23.0-dev",
-        "Noyau natif prêt ; exécuteur séquentiel A32 à budget borné de 4 096 étapes maximum, sans branches ni émulation de jeu"
+        "0.24.0-dev",
+        "Noyau natif prêt ; exécution A32 bornée avec branchements immédiats B/BL, sans émulation complète de jeu"
     };
 }
 
