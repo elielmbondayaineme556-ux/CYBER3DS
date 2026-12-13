@@ -44,11 +44,12 @@ int main() {
     assert(state.registers == beforeOutOfRange.registers);
     assert(state.cpsr == beforeOutOfRange.cpsr);
 
-    // The fetch layer rejects bad alignment before reading the word.
-    const auto nearEnd = executeArmA32FetchedStep(
+    // The final aligned word is valid: bytes 60..63 fit exactly.
+    const auto finalWord = executeArmA32FetchedStep(
             60U, CpuTarget::kArm11, state, memory);
-    assert(nearEnd.fetchStatus ==
-            ArmInstructionFetchStatus::kMemoryOutOfRange);
+    assert(finalWord.fetchStatus == ArmInstructionFetchStatus::kReady);
+    assert(finalWord.instructionAddress == 60U);
+    assert(finalWord.instructionWord == 0U);
 
     std::cout << "ARM bounded instruction fetch tests passed\n";
     return 0;
