@@ -70,6 +70,48 @@ int main() {
     assert(readArmRegister(
             conditionalState, kArmProgramCounter, value) && value == 16U);
 
+    // B updates PC; the next bounded step fetches at the branch target.
+    std::array<std::uint8_t, 64U> branchBytes{};
+    ArmMemoryBus branchMemory(branchBytes.data(), branchBytes.size());
+    ArmCpuState branchState{};
+    assert(branchMemory.write32(8U, 0xEA000002U));  // B from 8 to 16
+    assert(branchMemory.write32(16U, 0xE0810002U)); // ADD R0, R1, R2
+    assert(writeArmRegister(branchState, kArmProgramCounter, 8U));
+    assert(writeArmRegister(branchState, 1U, 4U));
+    assert(writeArmRegister(branchState, 2U, 6U));
+    const auto branchRun = runArmA32Program(CpuTarget::kArm11, branchState, branchMemory, 2U);
+    assert(branchRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(branchRun.completedSteps == 2U);
+    assert(branchRun.lastStep.pcBefore == 16U);
+    assert(readArmRegister(branchState, 0U, value) && value == 10U);
+    assert(readArmRegister(branchState, kArmProgramCounter, value) && value == 20U);
+
+    // BL writes the return address to LR and continues at its target.
+    std::array<std::uint8_t, 64U> linkBytes{};
+    ArmMemoryBus linkMemory(linkBytes.data(), linkBytes.size());
+    ArmCpuState linkState{};
+    assert(linkMemory.write32(8U, 0xEB000002U));
+    assert(linkMemory.write32(16U, 0xE0810002U));
+    assert(writeArmRegister(linkState, kArmProgramCounter, 8U));
+    assert(writeArmRegister(linkState, 1U, 2U));
+    assert(writeArmRegister(linkState, 2U, 3U));
+    const auto linkRun = runArmA32Program(CpuTarget::kArm11, linkState, linkMemory, 2U);
+    assert(linkRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(linkRun.completedSteps == 2U);
+    assert(readArmRegister(linkState, 14U, value) && value == 12U);
+    assert(readArmRegister(linkState, 0U, value) && value == 5U);
+
+    // A branch-to-self remains bounded by the requested number of steps.
+    std::array<std::uint8_t, 32U> loopBytes{};
+    ArmMemoryBus loopMemory(loopBytes.data(), loopBytes.size());
+    ArmCpuState loopState{};
+    assert(loopMemory.write32(8U, 0xEAFFFFFEU));
+    assert(writeArmRegister(loopState, kArmProgramCounter, 8U));
+    const auto loopRun = runArmA32Program(CpuTarget::kArm11, loopState, loopMemory, 4U);
+    assert(loopRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(loopRun.completedSteps == 4U);
+    assert(readArmRegister(loopState, kArmProgramCounter, value) && value == 8U);
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
