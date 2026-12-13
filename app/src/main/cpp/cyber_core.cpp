@@ -7,8 +7,8 @@ constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 }
 CoreStatus getCoreStatus() noexcept {
-    return {true, "0.32.0-dev",
-        "Noyau natif prêt ; lecture Thumb 16 bits bornée en préparation, sans exécution Thumb ni émulation complète"};
+    return {true, "0.33.0-dev",
+        "Noyau natif prêt ; décodage limité de cinq formats Thumb 16 bits ; aucune exécution Thumb ni émulation complète"};
 }
 const char* getMemoryManagerStatus() noexcept {
     return gMemoryBudget.limitBytes() == gMemoryBudget.availableBytes()
