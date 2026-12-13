@@ -20,19 +20,33 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
     const bool preIndexed = ((word >> 24U) & 1U) != 0U;
     const bool byteTransfer = ((word >> 22U) & 1U) != 0U;
     const bool writeBack = ((word >> 21U) & 1U) != 0U;
-    if (!singleTransfer || registerOffset || !preIndexed || byteTransfer || writeBack)
+    if (!singleTransfer || !preIndexed || byteTransfer || writeBack)
         return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+
     const std::uint8_t rn = static_cast<std::uint8_t>((word >> 16U) & 0x0FU);
     const std::uint8_t rd = static_cast<std::uint8_t>((word >> 12U) & 0x0FU);
     if (rn == kArmProgramCounter || rd == kArmProgramCounter)
         return rejected(ArmMemoryTransferStatus::kInvalidRegister);
     if (!evaluateArmConditionForState(condition, state))
         return rejected(ArmMemoryTransferStatus::kConditionFailed);
+
     std::uint32_t base = 0U;
     std::uint32_t transferValue = 0U;
     if (!readArmRegister(state, rn, base))
         return rejected(ArmMemoryTransferStatus::kInvalidRegister);
-    const std::uint32_t offset = word & 0x0FFFU;
+
+    std::uint32_t offset = word & 0x0FFFU;
+    if (registerOffset) {
+        // Initial register-offset subset: Rm with LSL #0 only.
+        // Shifted register offsets are rejected until their shifter is implemented.
+        if ((word & 0x00000FF0U) != 0U)
+            return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+        const std::uint8_t rm = static_cast<std::uint8_t>(word & 0x0FU);
+        if (rm == kArmProgramCounter ||
+            !readArmRegister(state, rm, offset))
+            return rejected(ArmMemoryTransferStatus::kInvalidRegister);
+    }
+
     const bool addOffset = ((word >> 23U) & 1U) != 0U;
     std::uint32_t address = 0U;
     if (addOffset) {
