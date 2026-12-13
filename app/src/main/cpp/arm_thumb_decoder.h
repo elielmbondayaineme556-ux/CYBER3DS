@@ -16,7 +16,11 @@ enum class ArmThumbOperation : std::uint8_t {
     kMovImmediate = 3,
     kCmpImmediate = 4,
     kAddImmediate = 5,
-    kSubImmediate = 6
+    kSubImmediate = 6,
+    kAndRegister = 7,
+    kEorRegister = 8,
+    kAddRegister = 9,
+    kSubRegister = 10
 };
 
 struct DecodedArmThumbInstruction {
@@ -28,7 +32,6 @@ struct DecodedArmThumbInstruction {
 };
 
 // Recognizes a deliberately limited subset of Thumb-1 16-bit formats.
-// This function decodes only; it does not execute code.
 DecodedArmThumbInstruction decodeArmThumbInstruction(
         std::uint16_t instruction) noexcept;
 
