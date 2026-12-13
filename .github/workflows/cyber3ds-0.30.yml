@@ -1,7 +1,7 @@
-name: CYBER3DS 0.31 Thumb-state foundation validation
+name: CYBER3DS 0.32 bounded Thumb fetch validation
 on:
   push:
-    branches: [ "cyber3ds-0.31.0-thumb-state-foundation" ]
+    branches: [ "cyber3ds-0.32.0-thumb-fetch" ]
   workflow_dispatch:
 jobs:
   validate:
@@ -46,6 +46,7 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp $SOURCES app/src/test/cpp/arm_program_run_test.cpp -o /tmp/cyber3ds-tests/program-run
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/arm_cpu_state.cpp app/src/test/cpp/arm_cpu_state_test.cpp -o /tmp/cyber3ds-tests/cpu-state
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/arm_cpu_state.cpp app/src/test/cpp/arm_execution_state_test.cpp -o /tmp/cyber3ds-tests/execution-state
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/arm_cpu_state.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/arm_thumb_fetch.cpp app/src/test/cpp/arm_thumb_fetch_test.cpp -o /tmp/cyber3ds-tests/thumb-fetch
       - name: Run memory transfer tests
         run: /tmp/cyber3ds-tests/memory-transfer
       - name: Run bounded program runner regression tests
@@ -54,6 +55,8 @@ jobs:
         run: /tmp/cyber3ds-tests/cpu-state
       - name: Run ARM A32/Thumb state tests
         run: /tmp/cyber3ds-tests/execution-state
+      - name: Run bounded Thumb fetch tests
+        run: /tmp/cyber3ds-tests/thumb-fetch
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload debug APK
