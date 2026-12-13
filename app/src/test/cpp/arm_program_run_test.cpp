@@ -90,7 +90,7 @@ int main() {
     std::array<std::uint8_t, 64U> linkBytes{};
     ArmMemoryBus linkMemory(linkBytes.data(), linkBytes.size());
     ArmCpuState linkState{};
-    assert(linkMemory.write32(8U, 0xEB000002U));
+    assert(linkMemory.write32(8U, 0xEB000000U));
     assert(linkMemory.write32(16U, 0xE0810002U));
     assert(writeArmRegister(linkState, kArmProgramCounter, 8U));
     assert(writeArmRegister(linkState, 1U, 2U));
