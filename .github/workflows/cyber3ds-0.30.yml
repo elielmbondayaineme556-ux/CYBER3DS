@@ -1,7 +1,7 @@
-name: CYBER3DS 0.30 LSL register-offset validation
+name: CYBER3DS 0.31 Thumb-state foundation validation
 on:
   push:
-    branches: [ "cyber3ds-0.30.0-lsl-register-offset" ]
+    branches: [ "cyber3ds-0.31.0-thumb-state-foundation" ]
   workflow_dispatch:
 jobs:
   validate:
@@ -44,10 +44,16 @@ jobs:
           app/src/main/cpp/arm_program_run.cpp"
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp $SOURCES app/src/test/cpp/arm_memory_transfer_test.cpp -o /tmp/cyber3ds-tests/memory-transfer
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp $SOURCES app/src/test/cpp/arm_program_run_test.cpp -o /tmp/cyber3ds-tests/program-run
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/arm_cpu_state.cpp app/src/test/cpp/arm_cpu_state_test.cpp -o /tmp/cyber3ds-tests/cpu-state
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/arm_cpu_state.cpp app/src/test/cpp/arm_execution_state_test.cpp -o /tmp/cyber3ds-tests/execution-state
       - name: Run memory transfer tests
         run: /tmp/cyber3ds-tests/memory-transfer
       - name: Run bounded program runner regression tests
         run: /tmp/cyber3ds-tests/program-run
+      - name: Run ARM CPU state tests
+        run: /tmp/cyber3ds-tests/cpu-state
+      - name: Run ARM A32/Thumb state tests
+        run: /tmp/cyber3ds-tests/execution-state
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload debug APK
