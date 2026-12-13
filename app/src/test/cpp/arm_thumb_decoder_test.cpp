@@ -25,7 +25,7 @@ int main() {
     assert(d.status == ArmThumbDecodeStatus::kDecoded && d.operation == ArmThumbOperation::kAddRegister);
     d = decodeArmThumbInstruction(0x4348U);
     assert(d.status == ArmThumbDecodeStatus::kDecoded && d.operation == ArmThumbOperation::kSubRegister);
-    d = decodeArmThumbInstruction(0x4048U);
+    d = decodeArmThumbInstruction(0x4088U);
     assert(d.status == ArmThumbDecodeStatus::kUnsupported);
     assert(decodeArmThumbInstruction(0xE000U).status == ArmThumbDecodeStatus::kUnsupported);
     assert(decodeArmThumbInstruction(0x4800U).status == ArmThumbDecodeStatus::kUnsupported);
