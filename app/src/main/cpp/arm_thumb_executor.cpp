@@ -1,122 +1,78 @@
 #include "arm_thumb_executor.h"
 #include "arm_thumb_decoder.h"
-
 #include <cstdint>
-
 namespace cyber3ds {
 namespace {
-
 void setNz(ArmCpuState& state, std::uint32_t value) noexcept {
     writeArmStatusFlag(state, ArmStatusFlag::Negative, (value & 0x80000000U) != 0U);
     writeArmStatusFlag(state, ArmStatusFlag::Zero, value == 0U);
 }
-
-void setAddFlags(ArmCpuState& state, std::uint32_t lhs,
-                 std::uint32_t rhs, std::uint32_t result) noexcept {
-    const std::uint64_t wide = static_cast<std::uint64_t>(lhs)
-            + static_cast<std::uint64_t>(rhs);
+void setAddFlags(ArmCpuState& state, std::uint32_t lhs, std::uint32_t rhs, std::uint32_t result) noexcept {
+    const std::uint64_t wide = static_cast<std::uint64_t>(lhs) + static_cast<std::uint64_t>(rhs);
     setNz(state, result);
     writeArmStatusFlag(state, ArmStatusFlag::Carry, (wide >> 32U) != 0U);
-    const bool overflow = ((~(lhs ^ rhs) & (lhs ^ result)) & 0x80000000U) != 0U;
-    writeArmStatusFlag(state, ArmStatusFlag::Overflow, overflow);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow,
+            ((~(lhs ^ rhs) & (lhs ^ result)) & 0x80000000U) != 0U);
 }
-
-void setSubFlags(ArmCpuState& state, std::uint32_t lhs,
-                 std::uint32_t rhs, std::uint32_t result) noexcept {
+void setSubFlags(ArmCpuState& state, std::uint32_t lhs, std::uint32_t rhs, std::uint32_t result) noexcept {
     setNz(state, result);
     writeArmStatusFlag(state, ArmStatusFlag::Carry, lhs >= rhs);
-    const bool overflow = (((lhs ^ rhs) & (lhs ^ result)) & 0x80000000U) != 0U;
-    writeArmStatusFlag(state, ArmStatusFlag::Overflow, overflow);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow,
+            (((lhs ^ rhs) & (lhs ^ result)) & 0x80000000U) != 0U);
 }
-
-}  // namespace
-
-ArmThumbExecuteStatus executeArmThumbInstruction(
-        ArmCpuState& state, std::uint16_t instruction) noexcept {
-    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb) {
-        return ArmThumbExecuteStatus::kInvalidState;
-    }
-
-    const DecodedArmThumbInstruction decoded =
-            decodeArmThumbInstruction(instruction);
-    if (decoded.status != ArmThumbDecodeStatus::kDecoded) {
+}
+ArmThumbExecuteStatus executeArmThumbInstruction(ArmCpuState& state, std::uint16_t instruction) noexcept {
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb) return ArmThumbExecuteStatus::kInvalidState;
+    const auto decoded = decodeArmThumbInstruction(instruction);
+    if (decoded.status != ArmThumbDecodeStatus::kDecoded || decoded.rd >= 8U || decoded.rs >= 8U)
         return ArmThumbExecuteStatus::kUnsupported;
-    }
-    if (decoded.rd >= 8U || decoded.rs >= 8U) {
-        return ArmThumbExecuteStatus::kUnsupported;
-    }
-
     const std::uint32_t lhs = state.registers[decoded.rd];
+    const std::uint32_t rhs = state.registers[decoded.rs];
     const std::uint32_t immediate = decoded.immediate;
     std::uint32_t result = 0U;
-
     switch (decoded.operation) {
         case ArmThumbOperation::kLslImmediate: {
-            const std::uint8_t amount = decoded.immediate;
-            const std::uint32_t source = state.registers[decoded.rs];
-            if (amount == 0U) {
-                result = source;
-            } else {
-                writeArmStatusFlag(state, ArmStatusFlag::Carry,
-                        ((source >> (32U - amount)) & 1U) != 0U);
-                result = source << amount;
+            const auto amount = decoded.immediate;
+            if (amount == 0U) result = rhs;
+            else {
+                writeArmStatusFlag(state, ArmStatusFlag::Carry, ((rhs >> (32U - amount)) & 1U) != 0U);
+                result = rhs << amount;
             }
-            state.registers[decoded.rd] = result;
-            setNz(state, result);
-            return ArmThumbExecuteStatus::kExecuted;
+            state.registers[decoded.rd] = result; setNz(state, result); return ArmThumbExecuteStatus::kExecuted;
         }
         case ArmThumbOperation::kLsrImmediate: {
-            const std::uint32_t source = state.registers[decoded.rs];
-            const std::uint32_t amount = decoded.immediate == 0U
-                    ? 32U : decoded.immediate;
-            const bool carry = ((source >> (amount - 1U)) & 1U) != 0U;
-            result = amount == 32U ? 0U : source >> amount;
+            const std::uint32_t amount = decoded.immediate == 0U ? 32U : decoded.immediate;
+            const bool carry = ((rhs >> (amount - 1U)) & 1U) != 0U;
+            result = amount == 32U ? 0U : rhs >> amount;
             writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
-            state.registers[decoded.rd] = result;
-            setNz(state, result);
-            return ArmThumbExecuteStatus::kExecuted;
+            state.registers[decoded.rd] = result; setNz(state, result); return ArmThumbExecuteStatus::kExecuted;
         }
         case ArmThumbOperation::kAsrImmediate: {
-            const std::uint32_t source = state.registers[decoded.rs];
-            const std::uint32_t amount = decoded.immediate == 0U
-                    ? 32U : decoded.immediate;
-            const bool negative = (source & 0x80000000U) != 0U;
-            const bool carry = ((source >> (amount - 1U)) & 1U) != 0U;
-            if (amount == 32U) {
-                result = negative ? 0xFFFFFFFFU : 0U;
-            } else {
-                result = source >> amount;
-                if (negative) {
-                    result |= 0xFFFFFFFFU << (32U - amount);
-                }
-            }
+            const std::uint32_t amount = decoded.immediate == 0U ? 32U : decoded.immediate;
+            const bool negative = (rhs & 0x80000000U) != 0U;
+            const bool carry = ((rhs >> (amount - 1U)) & 1U) != 0U;
+            if (amount == 32U) result = negative ? 0xFFFFFFFFU : 0U;
+            else { result = rhs >> amount; if (negative) result |= 0xFFFFFFFFU << (32U - amount); }
             writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
-            state.registers[decoded.rd] = result;
-            setNz(state, result);
-            return ArmThumbExecuteStatus::kExecuted;
+            state.registers[decoded.rd] = result; setNz(state, result); return ArmThumbExecuteStatus::kExecuted;
         }
         case ArmThumbOperation::kMovImmediate:
-            result = immediate;
-            state.registers[decoded.rd] = result;
-            setNz(state, result);
-            return ArmThumbExecuteStatus::kExecuted;
+            result = immediate; state.registers[decoded.rd] = result; setNz(state, result); return ArmThumbExecuteStatus::kExecuted;
         case ArmThumbOperation::kCmpImmediate:
-            result = lhs - immediate;
-            setSubFlags(state, lhs, immediate, result);
-            return ArmThumbExecuteStatus::kExecuted;
+            result = lhs - immediate; setSubFlags(state, lhs, immediate, result); return ArmThumbExecuteStatus::kExecuted;
         case ArmThumbOperation::kAddImmediate:
-            result = lhs + immediate;
-            setAddFlags(state, lhs, immediate, result);
-            state.registers[decoded.rd] = result;
-            return ArmThumbExecuteStatus::kExecuted;
+            result = lhs + immediate; setAddFlags(state, lhs, immediate, result); state.registers[decoded.rd] = result; return ArmThumbExecuteStatus::kExecuted;
         case ArmThumbOperation::kSubImmediate:
-            result = lhs - immediate;
-            setSubFlags(state, lhs, immediate, result);
-            state.registers[decoded.rd] = result;
-            return ArmThumbExecuteStatus::kExecuted;
+            result = lhs - immediate; setSubFlags(state, lhs, immediate, result); state.registers[decoded.rd] = result; return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kAndRegister:
+            result = lhs & rhs; state.registers[decoded.rd] = result; setNz(state, result); return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kEorRegister:
+            result = lhs ^ rhs; state.registers[decoded.rd] = result; setNz(state, result); return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kAddRegister:
+            result = lhs + rhs; setAddFlags(state, lhs, rhs, result); state.registers[decoded.rd] = result; return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kSubRegister:
+            result = lhs - rhs; setSubFlags(state, lhs, rhs, result); state.registers[decoded.rd] = result; return ArmThumbExecuteStatus::kExecuted;
     }
-
     return ArmThumbExecuteStatus::kUnsupported;
 }
-
 }  // namespace cyber3ds
