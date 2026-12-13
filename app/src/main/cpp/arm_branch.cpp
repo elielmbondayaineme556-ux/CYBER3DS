@@ -24,12 +24,11 @@ ArmBranchResult executeArmA32Branch(
         return {ArmBranchStatus::kConditionFailed, 0U};
 
     const std::uint32_t immediate = word & 0x00FFFFFFU;
-    const std::int32_t signedImmediate =
+    const std::int64_t signedImmediate =
             (immediate & 0x00800000U) != 0U
-            ? static_cast<std::int32_t>(immediate | 0xFF000000U)
-            : static_cast<std::int32_t>(immediate);
-    const std::int64_t offset =
-            static_cast<std::int64_t>(signedImmediate) * 4LL;
+            ? static_cast<std::int64_t>(immediate) - 0x01000000LL
+            : static_cast<std::int64_t>(immediate);
+    const std::int64_t offset = signedImmediate * 4LL;
     const std::int64_t target =
             static_cast<std::int64_t>(instructionAddress) + 8LL + offset;
     if (target < 0LL || target > 0xFFFFFFFFLL ||
