@@ -18,6 +18,7 @@ add_library(cyber3ds_core SHARED
     arm_instruction_fetch.cpp
     arm_thumb_fetch.cpp
     arm_thumb_decoder.cpp
+    arm_thumb_executor.cpp
     arm_program_step.cpp
     arm_program_run.cpp
     memory_manager.cpp
