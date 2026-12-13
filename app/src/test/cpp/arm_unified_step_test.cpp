@@ -35,6 +35,17 @@ int main() {
     assert(load.memoryStatus == ArmMemoryTransferStatus::kExecuted);
     assert(readArmRegister(state, 3U, value) && value == 0x12345678U);
 
+    const auto branch = executeArmA32UnifiedStep(0xEA000002U,
+            CpuTarget::kArm11, state, memory);
+    assert(branch.kind == ArmUnifiedStepKind::kBranch);
+    assert(branch.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(branch.value == 8U);
+
+    const auto skippedBranch = executeArmA32UnifiedStep(0x0A000002U,
+            CpuTarget::kArm11, state, memory);
+    assert(skippedBranch.kind == ArmUnifiedStepKind::kBranch);
+    assert(skippedBranch.executionStatus == ArmExecutionStatus::kConditionFailed);
+
     const auto unsupported = executeArmA32UnifiedStep(0xE8000000U,
             CpuTarget::kArm11, state, memory);
     assert(unsupported.kind == ArmUnifiedStepKind::kUnsupportedClass);
