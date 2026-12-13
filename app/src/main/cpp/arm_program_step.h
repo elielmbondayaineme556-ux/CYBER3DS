@@ -1,0 +1,31 @@
+#pragma once
+
+#include "arm_instruction_fetch.h"
+
+#include <cstdint>
+
+namespace cyber3ds {
+
+enum class ArmProgramStepStatus : std::uint8_t {
+    kExecuted = 0,
+    kConditionFailed = 1,
+    kFetchUnaligned = 2,
+    kFetchOutOfRange = 3,
+    kProgramCounterOverflow = 4,
+    kUnsupportedInstruction = 5
+};
+
+struct ArmProgramStepResult {
+    ArmProgramStepStatus status;
+    std::uint32_t pcBefore;
+    std::uint32_t pcAfter;
+    ArmFetchedStepResult fetched;
+};
+
+// Executes at most one supported A32 instruction at the current PC.
+// Advances PC by four only after execution or a failed condition check.
+// This is not a continuous CPU loop, branch engine, MMU, or game emulator.
+ArmProgramStepResult executeArmA32ProgramStep(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept;
+
+}  // namespace cyber3ds
