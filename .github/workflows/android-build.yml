@@ -165,6 +165,7 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
             app/src/test/cpp/arm_unified_step_test.cpp \
             -o /tmp/cyber3ds-arm-unified-step-test
@@ -184,6 +185,7 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/test/cpp/arm_instruction_fetch_test.cpp \
@@ -203,6 +205,7 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
@@ -224,6 +227,7 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
