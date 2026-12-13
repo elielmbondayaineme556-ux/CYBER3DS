@@ -14,7 +14,8 @@ ArmFetchedStepResult emptyFetch(std::uint32_t address) noexcept {
 bool instructionCompleted(const ArmFetchedStepResult& fetched,
                           bool& conditionFailed) noexcept {
     conditionFailed = false;
-    if (fetched.step.kind == ArmUnifiedStepKind::kDataProcessing) {
+    if (fetched.step.kind == ArmUnifiedStepKind::kDataProcessing ||
+        fetched.step.kind == ArmUnifiedStepKind::kBranch) {
         if (fetched.step.executionStatus == ArmExecutionStatus::kExecuted)
             return true;
         if (fetched.step.executionStatus == ArmExecutionStatus::kConditionFailed) {
@@ -65,8 +66,9 @@ ArmProgramStepResult executeArmA32ProgramStep(
     if (!instructionCompleted(fetched, conditionFailed))
         return {ArmProgramStepStatus::kUnsupportedInstruction, pc, pc, fetched};
 
-    const std::uint32_t nextPc = pc + 4U;
-    // R15 is a valid architectural register index; this write cannot fail.
+    const std::uint32_t nextPc =
+            fetched.step.kind == ArmUnifiedStepKind::kBranch && !conditionFailed
+            ? fetched.step.value : pc + 4U;
     if (!writeArmRegister(state, kArmProgramCounter, nextPc))
         return {ArmProgramStepStatus::kUnsupportedInstruction, pc, pc, fetched};
 
