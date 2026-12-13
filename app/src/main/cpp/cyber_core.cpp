@@ -7,8 +7,8 @@ constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 }
 CoreStatus getCoreStatus() noexcept {
-    return {true, "0.30.0-dev",
-        "Noyau natif prêt ; transferts mémoire A32 avec décalage registre LSL immédiat borné, sans émulation complète de jeu"};
+    return {true, "0.31.0-dev",
+        "Noyau natif prêt ; représentation CPSR.T pour l’état A32/Thumb, sans exécution Thumb ni émulation complète"};
 }
 const char* getMemoryManagerStatus() noexcept {
     return gMemoryBudget.limitBytes() == gMemoryBudget.availableBytes()
