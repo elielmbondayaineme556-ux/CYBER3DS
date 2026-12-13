@@ -12,8 +12,8 @@ MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 CoreStatus getCoreStatus() noexcept {
     return {
         true,
-        "0.21.0-dev",
-        "Noyau natif prêt ; récupération bornée d’un mot d’instruction A32 puis dispatch limité, sans boucle CPU ni émulation de jeu"
+        "0.22.0-dev",
+        "Noyau natif prêt ; exécution séquentielle bornée d’une seule étape A32 pilotée par le PC, sans boucle CPU ni émulation de jeu"
     };
 }
 
