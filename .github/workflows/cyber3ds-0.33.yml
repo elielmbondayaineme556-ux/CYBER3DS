@@ -36,7 +36,7 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -I$BASE $BASE/arm_cpu_state.cpp $BASE/arm_memory_bus.cpp $BASE/arm_thumb_fetch.cpp app/src/test/cpp/arm_thumb_fetch_test.cpp -o /tmp/cyber3ds-tests/thumb-fetch
           g++ -std=c++17 -Wall -Wextra -Werror -I$BASE $BASE/arm_thumb_decoder.cpp app/src/test/cpp/arm_thumb_decoder_test.cpp -o /tmp/cyber3ds-tests/thumb-decoder
           g++ -std=c++17 -Wall -Wextra -Werror -I$BASE $BASE/arm_cpu_state.cpp $BASE/arm_thumb_decoder.cpp $BASE/arm_thumb_executor.cpp app/src/test/cpp/arm_thumb_executor_test.cpp -o /tmp/cyber3ds-tests/thumb-executor
-      - name: Run regression and Thumb decoder tests
+      - name: Run regression, decoder, and executor tests
         run: |
           /tmp/cyber3ds-tests/memory-transfer
           /tmp/cyber3ds-tests/program-run
