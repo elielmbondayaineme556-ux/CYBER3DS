@@ -11,10 +11,15 @@ int main() {
     assert(decoded.operation == ArmThumbOperation::kLslImmediate);
     assert(decoded.rd == 0U && decoded.rs == 0U && decoded.immediate == 0U);
 
-    decoded = decodeArmThumbInstruction(0x07C9U);
+    decoded = decodeArmThumbInstruction(0x08CAU);
     assert(decoded.status == ArmThumbDecodeStatus::kDecoded);
-    assert(decoded.operation == ArmThumbOperation::kLslImmediate);
-    assert(decoded.rd == 1U && decoded.rs == 1U && decoded.immediate == 31U);
+    assert(decoded.operation == ArmThumbOperation::kLsrImmediate);
+    assert(decoded.rd == 2U && decoded.rs == 1U && decoded.immediate == 3U);
+
+    decoded = decodeArmThumbInstruction(0x1008U);
+    assert(decoded.status == ArmThumbDecodeStatus::kDecoded);
+    assert(decoded.operation == ArmThumbOperation::kAsrImmediate);
+    assert(decoded.rd == 0U && decoded.rs == 1U && decoded.immediate == 0U);
 
     decoded = decodeArmThumbInstruction(0x23A5U);
     assert(decoded.status == ArmThumbDecodeStatus::kDecoded);
