@@ -41,6 +41,30 @@ int main() {
     assert(unsupported.status == ArmProgramStepStatus::kUnsupportedInstruction);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 16U);
 
+    // B changes PC to its checked relative target.
+    assert(memory.write32(20U, 0xEA000001U));
+    assert(writeArmRegister(state, kArmProgramCounter, 20U));
+    const auto branched = executeArmA32ProgramStep(
+            CpuTarget::kArm11, state, memory);
+    assert(branched.status == ArmProgramStepStatus::kExecuted);
+    assert(branched.pcBefore == 20U && branched.pcAfter == 32U);
+    assert(readArmRegister(state, kArmProgramCounter, value) && value == 32U);
+
+    // BL writes the return address to LR and branches.
+    assert(memory.write32(32U, 0xEBFFFFFFU));
+    const auto linked = executeArmA32ProgramStep(
+            CpuTarget::kArm11, state, memory);
+    assert(linked.status == ArmProgramStepStatus::kExecuted);
+    assert(linked.pcBefore == 32U && linked.pcAfter == 36U);
+    assert(readArmRegister(state, 14U, value) && value == 36U);
+
+    // A failed conditional branch remains sequential.
+    assert(memory.write32(36U, 0x0A000001U));
+    const auto branchSkipped = executeArmA32ProgramStep(
+            CpuTarget::kArm11, state, memory);
+    assert(branchSkipped.status == ArmProgramStepStatus::kConditionFailed);
+    assert(branchSkipped.pcBefore == 36U && branchSkipped.pcAfter == 40U);
+
     // Fetch outside the bounded buffer leaves PC unchanged.
     assert(writeArmRegister(state, kArmProgramCounter, 64U));
     const auto outOfRange = executeArmA32ProgramStep(
