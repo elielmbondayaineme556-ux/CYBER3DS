@@ -10,4 +10,4 @@ Le programme démarre à l'adresse 12, exécute un B vers l'adresse 8, puis doit
 - Le PC final vaut 12.
 
 ## Validation CI
-À compléter après exécution du workflow GitHub Actions. L'APK ne doit être distribuée qu'après réussite de tous les tests natifs et de la compilation Android.
+Déclenchement du workflow GitHub Actions demandé après intégration de la configuration de branche. L'APK ne doit être distribuée qu'après réussite de tous les tests natifs et de la compilation Android.
