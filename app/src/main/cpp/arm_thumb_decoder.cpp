@@ -26,7 +26,7 @@ DecodedArmThumbInstruction decodeArmThumbInstruction(
     }
 
     if (format >= 4U && format <= 7U) {
-        const auto operation = static_cast<ArmThumbOperation>(format);
+        const auto operation = static_cast<ArmThumbOperation>(format - 1U);
         return {ArmThumbDecodeStatus::kDecoded, operation,
                 static_cast<std::uint8_t>((instruction >> 8U) & 0x07U),
                 0U, static_cast<std::uint8_t>(instruction & 0xFFU)};
