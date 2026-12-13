@@ -53,7 +53,7 @@ int main() {
     // Link overflow is rejected without changing LR.
     assert(writeArmRegister(state, 14U, 0x55U));
     branch = executeArmA32Branch(
-            0xFFFFFFFCU, 0xEB000000U, CpuTarget::kArm11, state);
+            0xFFFFFFFCU, 0xEBFFFFFEU, CpuTarget::kArm11, state);
     assert(branch.status == ArmBranchStatus::kLinkAddressOutOfRange);
     assert(readArmRegister(state, 14U, value) && value == 0x55U);
 
