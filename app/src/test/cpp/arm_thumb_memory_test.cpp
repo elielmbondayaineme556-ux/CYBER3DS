@@ -24,5 +24,22 @@ int main() {
     s.registers[1]=32;
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[15]==4);
+    // STRB r0,[r1,#3]; LDRB r2,[r1,#3], including zero extension.
+    s.registers[1]=16;
+    s.registers[0]=0x123456ABU;
+    assert(mem.write16(0,0x70C8));
+    assert(mem.write16(2,0x78CA));
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+    std::uint8_t byte=0;
+    assert(mem.read8(19,byte) && byte==0xAB);
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[2]==0xAB && s.registers[15]==4);
+    s.registers[1]=30;
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[2]==0xAB && s.registers[15]==4);
+    s.registers[1]=0xFFFFFFFFU;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[15]==4);
     return 0;
 }
