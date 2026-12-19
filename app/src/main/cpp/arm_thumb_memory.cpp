@@ -17,7 +17,7 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         state.registers[rd] = value;
         return ArmThumbExecuteStatus::kExecuted;
     }
- load/store, including signed byte/halfword loads.
+    // Thumb-1 register-offset load/store, including signed byte/halfword loads.
     if ((instruction & 0xF000U) == 0x5000U) {
         const unsigned rd = instruction & 7U;
         const unsigned rb = (instruction >> 3U) & 7U;
