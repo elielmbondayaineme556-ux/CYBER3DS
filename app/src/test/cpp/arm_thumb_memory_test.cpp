@@ -99,5 +99,15 @@ int main() {
     s.registers[1]=0xFFFFFFFFU; s.registers[2]=1;
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
+    // PC-relative literal: PC is aligned after adding 4.
+    assert(mem.write16(2,0x4902)); // LDR r1,[PC,#8], literal at 12
+    assert(mem.write32(12,0x1234ABCDU));
+    s.registers[15]=2; s.registers[1]=0;
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[1]==0x1234ABCDU && s.registers[15]==4);
+    assert(mem.write16(2,0x49FF)); // literal outside memory
+    s.registers[15]=2;
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==0x1234ABCDU && s.registers[15]==2);
     return 0;
 }
