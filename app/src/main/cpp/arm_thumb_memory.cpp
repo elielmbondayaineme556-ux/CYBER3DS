@@ -4,6 +4,23 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         std::uint16_t instruction, ArmMemoryBus& memory) noexcept {
     if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
         return ArmThumbExecuteStatus::kInvalidState;
+    // Thumb-1 SP-relative word load/store (LDR/STR Rd, [SP, #imm8*4]).
+    if ((instruction & 0xF000U) == 0x9000U) {
+        const unsigned rd = (instruction >> 8U) & 7U;
+        const std::uint32_t offset = (instruction & 0xFFU) * 4U;
+        const std::uint32_t sp = state.registers[13];
+        const std::uint32_t address = sp + offset;
+        if (address < sp || (address & 3U) != 0U)
+            return ArmThumbExecuteStatus::kUnsupported;
+        if ((instruction & 0x0800U) != 0U) {
+            std::uint32_t value = 0U;
+            if (!memory.read32(address, value)) return ArmThumbExecuteStatus::kUnsupported;
+            state.registers[rd] = value;
+        } else if (!memory.write32(address, state.registers[rd])) {
+            return ArmThumbExecuteStatus::kUnsupported;
+        }
+        return ArmThumbExecuteStatus::kExecuted;
+    }
     if ((instruction & 0xF000U) == 0x7000U) {
         const unsigned rd = instruction & 7U;
         const unsigned rb = (instruction >> 3U) & 7U;
