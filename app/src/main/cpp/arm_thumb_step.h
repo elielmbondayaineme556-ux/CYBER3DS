@@ -19,6 +19,6 @@ struct ArmThumbStepResult {
 // Thumb CPU, does not implement branches, and is not a 3DS memory map.
 ArmThumbStepResult executeArmThumbFetchedStep(
         std::uint32_t instructionAddress, ArmCpuState& state,
-        const ArmMemoryBus& memory) noexcept;
+        ArmMemoryBus& memory) noexcept;
 
 }  // namespace cyber3ds
