@@ -4,7 +4,20 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         std::uint16_t instruction, ArmMemoryBus& memory) noexcept {
     if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
         return ArmThumbExecuteStatus::kInvalidState;
-    // Thumb-1 register-offset load/store, including signed byte/halfword loads.
+    // Thumb-1 PC-relative literal load: align (instruction address + 4) to 4.
+    if ((instruction & 0xF800U) == 0x4800U) {
+        const unsigned rd = (instruction >> 8U) & 7U;
+        const std::uint32_t pc = state.registers[15];
+        if (pc > 0xFFFFFFFBU) return ArmThumbExecuteStatus::kUnsupported;
+        const std::uint32_t base = (pc + 4U) & ~3U;
+        const std::uint32_t address = base + ((instruction & 0xFFU) * 4U);
+        if (address < base) return ArmThumbExecuteStatus::kUnsupported;
+        std::uint32_t value = 0U;
+        if (!memory.read32(address, value)) return ArmThumbExecuteStatus::kUnsupported;
+        state.registers[rd] = value;
+        return ArmThumbExecuteStatus::kExecuted;
+    }
+ load/store, including signed byte/halfword loads.
     if ((instruction & 0xF000U) == 0x5000U) {
         const unsigned rd = instruction & 7U;
         const unsigned rb = (instruction >> 3U) & 7U;
