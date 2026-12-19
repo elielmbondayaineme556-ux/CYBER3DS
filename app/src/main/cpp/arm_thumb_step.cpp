@@ -16,7 +16,15 @@ ArmThumbStepResult executeArmThumbFetchedStep(
     ArmThumbExecuteStatus execution =
             executeArmThumbInstruction(state, fetched.instructionHalfword);
     if (execution == ArmThumbExecuteStatus::kUnsupported) {
-        execution = executeArmThumbMemory(state, fetched.instructionHalfword, memory);
+        // Literal loads use the address of the fetched instruction, not a stale PC.
+        if ((fetched.instructionHalfword & 0xF800U) == 0x4800U) {
+            ArmCpuState next = state;
+            next.registers[kArmProgramCounter] = instructionAddress;
+            execution = executeArmThumbMemory(next, fetched.instructionHalfword, memory);
+            if (execution == ArmThumbExecuteStatus::kExecuted) state = next;
+        } else {
+            execution = executeArmThumbMemory(state, fetched.instructionHalfword, memory);
+        }
     }
     if (execution == ArmThumbExecuteStatus::kExecuted) {
         state.registers[kArmProgramCounter] = instructionAddress + 2U;
