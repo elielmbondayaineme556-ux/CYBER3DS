@@ -1,10 +1,11 @@
 #include "arm_thumb_step.h"
+#include "arm_thumb_memory.h"
 
 namespace cyber3ds {
 
 ArmThumbStepResult executeArmThumbFetchedStep(
         std::uint32_t instructionAddress, ArmCpuState& state,
-        const ArmMemoryBus& memory) noexcept {
+        ArmMemoryBus& memory) noexcept {
     const ArmThumbFetchedInstruction fetched =
             fetchArmThumbInstruction(instructionAddress, state, memory);
     if (fetched.status != ArmThumbFetchStatus::kReady) {
@@ -12,8 +13,11 @@ ArmThumbStepResult executeArmThumbFetchedStep(
                 instructionAddress, 0U};
     }
 
-    const ArmThumbExecuteStatus execution =
+    ArmThumbExecuteStatus execution =
             executeArmThumbInstruction(state, fetched.instructionHalfword);
+    if (execution == ArmThumbExecuteStatus::kUnsupported) {
+        execution = executeArmThumbMemory(state, fetched.instructionHalfword, memory);
+    }
     if (execution == ArmThumbExecuteStatus::kExecuted) {
         state.registers[kArmProgramCounter] = instructionAddress + 2U;
     }
