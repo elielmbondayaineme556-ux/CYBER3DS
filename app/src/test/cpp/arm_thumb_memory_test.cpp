@@ -58,5 +58,24 @@ int main() {
     s.registers[1]=30;
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
+    // STR r3,[SP,#4]; LDR r4,[SP,#4].
+    s.registers[13]=16;
+    s.registers[3]=0xCAFEBABEU;
+    assert(mem.write16(0,0x9301));
+    assert(mem.write16(2,0x9C01));
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+    assert(mem.read32(20,value) && value==0xCAFEBABEU);
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[4]==value);
+    s.registers[13]=17;
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[4]==value);
+    s.registers[13]=0xFFFFFFFCU;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
+    s.registers[13]=28;
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[4]==value);
     return 0;
 }
