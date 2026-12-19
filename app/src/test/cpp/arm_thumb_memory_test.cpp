@@ -77,5 +77,27 @@ int main() {
     s.registers[13]=28;
     a=executeArmThumbFetchedStep(2,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[4]==value);
+    // Register-offset STR/LDR, STRH/LDRH, STRB/LDRB and signed loads.
+    s.registers[1]=16; s.registers[2]=4; s.registers[0]=0x89ABCDEFU;
+    for (unsigned op=0; op<8; ++op) {
+        assert(mem.write16(0,static_cast<std::uint16_t>(0x5088U | (op<<9U))));
+        assert(mem.write32(20,0x89ABCDEFU));
+        s.registers[0]=0x89ABCDEFU;
+        a=executeArmThumbFetchedStep(0,s,mem);
+        assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+        const std::uint32_t expected[]={0x89ABCDEFU,0x89ABCDEFU,0x89ABCDEFU,0xFFFFFFEFU,0x89ABCDEFU,0xCDEFU,0xEFU,0xFFFFCDEFU};
+        assert(s.registers[0]==expected[op]);
+    }
+    // Unaligned and out-of-range accesses must not modify destination or PC.
+    assert(mem.write16(0,0x5888));
+    s.registers[2]=1; s.registers[0]=123; s.registers[15]=4;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[0]==123 && s.registers[15]==4);
+    s.registers[2]=16;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[0]==123);
+    s.registers[1]=0xFFFFFFFFU; s.registers[2]=1;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
     return 0;
 }
