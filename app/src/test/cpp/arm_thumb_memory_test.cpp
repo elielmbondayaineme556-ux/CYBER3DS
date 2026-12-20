@@ -218,5 +218,35 @@ int main() {
     s.registers[13]=32; s.registers[15]=0;
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[13]==32U);
+    // STMIA r1!, {r0, r2}: ascending register order and base writeback.
+    s.registers[1]=8; s.registers[0]=0x11112222U; s.registers[2]=0x33334444U;
+    assert(mem.write16(0,0xC105)); // STMIA r1!, {r0, r2}
+    s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[1]==16U);
+    assert(mem.read32(8,value) && value==0x11112222U);
+    assert(mem.read32(12,value) && value==0x33334444U);
+    // LDMIA r1!, {r0, r2}: restore both values and write back base.
+    assert(mem.write32(8,0xAAAABBBBU)); assert(mem.write32(12,0xCCCCDDDDU));
+    assert(mem.write16(0,0xC905)); // LDMIA r1!, {r0, r2}
+    s.registers[1]=8; s.registers[0]=0; s.registers[2]=0; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[0]==0xAAAABBBBU && s.registers[2]==0xCCCCDDDDU);
+    assert(s.registers[1]==16U && s.registers[15]==2U);
+    // Empty list, base-in-list, unaligned base and out-of-range spans are rejected.
+    assert(mem.write16(0,0xC100)); s.registers[1]=8; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==8U && s.registers[15]==0U);
+    assert(mem.write16(0,0xC102)); s.registers[1]=8; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==8U);
+    assert(mem.write16(0,0xC105)); s.registers[1]=9; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==9U);
+    s.registers[1]=28; s.registers[0]=0x55556666U; s.registers[2]=0x77778888U;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==28U);
+    assert(mem.read32(28,value) && value!=0x55556666U);
     return 0;
 }
