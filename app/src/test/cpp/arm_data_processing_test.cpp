@@ -157,7 +157,7 @@ int main() {
     // Register-controlled shifts: low eight bits, zero and boundary counts.
     writeArmRegister(state, 2U, 0x80000001U);
     writeArmRegister(state, 3U, 1U);
-    auto regLsl = decodeArmA32(0xE1B00412U, CpuTarget::kArm11);
+    auto regLsl = decodeArmA32(0xE1B00312U, CpuTarget::kArm11);
     result = executeArmDataProcessing(regLsl, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 2U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
@@ -169,16 +169,16 @@ int main() {
     result = executeArmDataProcessing(regLsl, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
-    auto regLsr = decodeArmA32(0xE1B00432U, CpuTarget::kArm11);
+    auto regLsr = decodeArmA32(0xE1B00332U, CpuTarget::kArm11);
     writeArmRegister(state, 3U, 32U);
     result = executeArmDataProcessing(regLsr, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
-    auto regAsr = decodeArmA32(0xE1B00452U, CpuTarget::kArm11);
+    auto regAsr = decodeArmA32(0xE1B00352U, CpuTarget::kArm11);
     result = executeArmDataProcessing(regAsr, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFFU);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
-    auto regRor = decodeArmA32(0xE1B00472U, CpuTarget::kArm11);
+    auto regRor = decodeArmA32(0xE1B00372U, CpuTarget::kArm11);
     result = executeArmDataProcessing(regRor, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
