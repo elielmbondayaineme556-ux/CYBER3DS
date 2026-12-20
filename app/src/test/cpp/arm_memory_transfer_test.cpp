@@ -174,6 +174,23 @@ int main() {
     const auto overlap = executeArmA32MemoryTransfer(
             0xE4911004U, CpuTarget::kArm11, state, memory);
     assert(overlap.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    // ARM9 and ARM11 share this bounded transfer subset.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 2U, 0x89ABCDEFU));
+    const auto arm9Store = executeArmA32MemoryTransfer(
+            0xE5812004U, CpuTarget::kArm9, state, memory);
+    assert(arm9Store.status == ArmMemoryTransferStatus::kExecuted);
+    assert(arm9Store.address == 20U && !arm9Store.load);
+    const auto arm9Load = executeArmA32MemoryTransfer(
+            0xE5914004U, CpuTarget::kArm9, state, memory);
+    assert(arm9Load.status == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(state, 4U, value) && value == 0x89ABCDEFU);
+    // A failed condition must not perform post-index writeback.
+    const auto skippedPost = executeArmA32MemoryTransfer(
+            0x04914004U, CpuTarget::kArm9, state, memory);
+    assert(skippedPost.status == ArmMemoryTransferStatus::kConditionFailed);
+    assert(readArmRegister(state, 1U, value) && value == 16U);
+    assert(readArmRegister(state, 4U, value) && value == 0x89ABCDEFU);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
