@@ -255,6 +255,41 @@ ArmProgramStepStatus executeArmThumbProgramStep(
             if (rd == 15U) next = result & ~1U;
             else state.registers[rd] = result;
         }
+    } else if ((op & 0xE000U) == 0x6000U ||
+               (op & 0xF000U) == 0x8000U ||
+               (op & 0xF000U) == 0x9000U ||
+               (op & 0xF800U) == 0x4800U) {
+        // Thumb immediate memory transfers in the bounded test bus.
+        const bool literal = (op & 0xF800U) == 0x4800U;
+        const bool spRelative = (op & 0xF000U) == 0x9000U;
+        const bool half = (op & 0xF000U) == 0x8000U;
+        const bool byte = (op & 0xF000U) == 0x7000U;
+        const bool load = literal || (op & 0x0800U) != 0U;
+        const unsigned rd = (literal || spRelative) ? ((op >> 8U) & 7U) : (op & 7U);
+        const unsigned width = half ? 2U : byte ? 1U : 4U;
+        const std::uint32_t base = literal ? ((pc + 4U) & ~3U) :
+                spRelative ? state.registers[13] : state.registers[(op >> 3U) & 7U];
+        const std::uint32_t imm = (literal || spRelative) ? ((op & 255U) * 4U) :
+                (((op >> 6U) & 31U) * width);
+        const std::uint64_t wide = static_cast<std::uint64_t>(base) + imm;
+        if (wide > 0xFFFFFFFFULL) return ArmProgramStepStatus::kUnsupportedInstruction;
+        const auto address = static_cast<std::uint32_t>(wide);
+        if ((address & (width - 1U)) != 0U)
+            return ArmProgramStepStatus::kUnsupportedInstruction;
+        bool ok = false;
+        if (load) {
+            std::uint32_t value = 0U;
+            if (width == 1U) { std::uint8_t v = 0U; ok = memory.read8(address, v); value = v; }
+            else if (width == 2U) { std::uint16_t v = 0U; ok = memory.read16(address, v); value = v; }
+            else ok = memory.read32(address, value);
+            if (ok) state.registers[rd] = value;
+        } else {
+            const auto value = state.registers[rd];
+            if (width == 1U) ok = memory.write8(address, static_cast<std::uint8_t>(value));
+            else if (width == 2U) ok = memory.write16(address, static_cast<std::uint16_t>(value));
+            else ok = memory.write32(address, value);
+        }
+        if (!ok) return ArmProgramStepStatus::kFetchOutOfRange;
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
