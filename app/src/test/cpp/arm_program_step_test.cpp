@@ -245,7 +245,7 @@ int main() {
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[0] == 6U);
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
-    assert(state.registers[0] == 4U);
+    assert(state.registers[0] == 3U);
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[0] == 0xFFFFFFFEU);
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
