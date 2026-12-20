@@ -15,9 +15,10 @@ struct ArmMemoryTransferResult {
     std::uint32_t value;
     bool load;
 };
-// Executes a bounded A32 pre-indexed LDR/STR subset: word or byte transfers,
-// immediate offsets, or register offsets with optional immediate LSL.
-// Post-indexing, writeback, other shift types, PC access, and full MMU are unsupported.
+// Executes a bounded A32 LDR/STR subset: word or byte transfers, pre-indexed
+// or post-indexed addressing, immediate/register offsets, and optional immediate LSL.
+// Supports pre-indexed writeback; rejects unprivileged transfers, base/destination
+// overlap when updating the base, other shift types, PC access, and full MMU.
 ArmMemoryTransferResult executeArmA32MemoryTransfer(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
