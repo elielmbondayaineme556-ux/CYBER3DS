@@ -58,7 +58,11 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(24, 28, 24, 24);
         TextView title = new TextView(this);
-        title.setText("CYBER3DS 0.47.0-dev");
+        String appVersion = "version inconnue";
+        try {
+            appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        title.setText("CYBER3DS " + appVersion);
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
