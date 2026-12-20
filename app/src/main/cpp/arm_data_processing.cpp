@@ -33,6 +33,8 @@ ArmExecutionResult executeArmDataProcessing(
     }
 
     if (instruction.operation != ArmDataOperation::kCmp &&
+        instruction.operation != ArmDataOperation::kTst &&
+        instruction.operation != ArmDataOperation::kTeq &&
         instruction.rd >= kArmProgramCounter) {
         return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
     }
@@ -85,7 +87,11 @@ ArmExecutionResult executeArmDataProcessing(
             result = left & operand2;
             break;
         case ArmDataOperation::kEor:
+        case ArmDataOperation::kTeq:
             result = left ^ operand2;
+            break;
+        case ArmDataOperation::kTst:
+            result = left & operand2;
             break;
         case ArmDataOperation::kOrr:
             result = left | operand2;
@@ -108,9 +114,12 @@ ArmExecutionResult executeArmDataProcessing(
             return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
     }
 
-    const bool writesResult = instruction.operation != ArmDataOperation::kCmp;
+    const bool testOperation = instruction.operation == ArmDataOperation::kTst ||
+            instruction.operation == ArmDataOperation::kTeq;
+    const bool writesResult = instruction.operation != ArmDataOperation::kCmp &&
+            !testOperation;
     const bool writesFlags = instruction.set_flags ||
-            instruction.operation == ArmDataOperation::kCmp;
+            instruction.operation == ArmDataOperation::kCmp || testOperation;
 
     if (writesResult && !writeArmRegister(state, instruction.rd, result)) {
         return {ArmExecutionStatus::kInvalidInstruction, 0U};
