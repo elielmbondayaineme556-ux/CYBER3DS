@@ -51,6 +51,15 @@ int main() {
         assert(ctx.banks.banks[n].lr == banksBefore.banks.banks[n].lr);
         assert(ctx.banks.banks[n].spsr == banksBefore.banks.banks[n].spsr);
     }
+    // Restore Thumb and ARM PCs with the appropriate alignment.
+    exceptionBank(ctx.banks, 0x11U)->spsr = 0x30U;
+    assert(returnFromArmException(cpu, ctx, 0x907U));
+    assert(cpu.registers[15] == 0x906U && (cpu.cpsr & 0x20U));
+    cpu.cpsr = 0x11U;
+    exceptionBank(ctx.banks, 0x11U)->spsr = 0x1FU;
+    assert(returnFromArmException(cpu, ctx, 0x90BU));
+    assert(cpu.registers[15] == 0x908U && !(cpu.cpsr & 0x20U));
+    cpu.cpsr = 0x11U;
     // A same-mode return keeps the active SP and LR.
     exceptionBank(ctx.banks, 0x11U)->spsr = 0x11U;
     assert(returnFromArmException(cpu, ctx, 0x904U));
