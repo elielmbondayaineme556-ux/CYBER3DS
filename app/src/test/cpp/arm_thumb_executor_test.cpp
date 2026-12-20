@@ -123,6 +123,57 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
 
+
+    // Extended register ALU operations: ADC/SBC, TST, NEG, CMP, CMN and MUL.
+    state.registers[0] = 0xFFFFFFFFU;
+    state.registers[1] = 0U;
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    assert(executeArmThumbInstruction(state, 0x4088U) ==
+           ArmThumbExecuteStatus::kExecuted); // ADC r0, r1
+    assert(state.registers[0] == 0U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+
+    state.registers[0] = 5U;
+    state.registers[1] = 2U;
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
+    assert(executeArmThumbInstruction(state, 0x40C8U) ==
+           ArmThumbExecuteStatus::kExecuted); // SBC r0, r1
+    assert(state.registers[0] == 2U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    state.registers[0] = 0xF0U;
+    state.registers[1] = 0x0FU;
+    assert(executeArmThumbInstruction(state, 0x4208U) ==
+           ArmThumbExecuteStatus::kExecuted); // TST r0, r1
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(state.registers[0] == 0xF0U);
+
+    state.registers[1] = 7U;
+    assert(executeArmThumbInstruction(state, 0x4248U) ==
+           ArmThumbExecuteStatus::kExecuted); // NEG r0, r1
+    assert(state.registers[0] == 0xFFFFFFF9U);
+
+    state.registers[0] = 9U;
+    state.registers[1] = 9U;
+    assert(executeArmThumbInstruction(state, 0x4288U) ==
+           ArmThumbExecuteStatus::kExecuted); // CMP r0, r1
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(state.registers[0] == 9U);
+
+    state.registers[0] = 0x7FFFFFFFU;
+    state.registers[1] = 1U;
+    assert(executeArmThumbInstruction(state, 0x42C8U) ==
+           ArmThumbExecuteStatus::kExecuted); // CMN r0, r1
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    state.registers[0] = 7U;
+    state.registers[1] = 6U;
+    assert(executeArmThumbInstruction(state, 0x4348U) ==
+           ArmThumbExecuteStatus::kExecuted); // MUL r0, r1
+    assert(state.registers[0] == 42U);
+
     // No execution outside Thumb state; unsupported formats remain rejected.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     assert(executeArmThumbInstruction(state, 0x2001U) ==
