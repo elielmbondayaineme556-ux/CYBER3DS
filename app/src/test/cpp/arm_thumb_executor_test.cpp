@@ -87,11 +87,11 @@ int main() {
     writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
     writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
 
-    state.registers[1] = 0xF0U;
-    state.registers[0] = 0xCCU;
+    state.registers[1] = 0xF0000000U;
+    state.registers[0] = 0xCC000000U;
     assert(executeArmThumbInstruction(state, 0x4008U) ==
            ArmThumbExecuteStatus::kExecuted); // AND r0, r1
-    assert(state.registers[0] == 0xC0U);
+    assert(state.registers[0] == 0xC0000000U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
     assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
@@ -111,7 +111,7 @@ int main() {
 
     state.registers[7] = 0x0FU;
     state.registers[6] = 0xFFU;
-    assert(executeArmThumbInstruction(state, 0x47BEU) ==
+    assert(executeArmThumbInstruction(state, 0x43BEU) ==
            ArmThumbExecuteStatus::kExecuted); // BIC r6, r7
     assert(state.registers[6] == 0xF0U);
 
