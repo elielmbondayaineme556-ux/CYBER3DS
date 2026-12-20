@@ -155,6 +155,67 @@ ArmThumbExecuteStatus executeArmThumbInstruction(
             state.registers[decoded.rd] = result;
             setNz(state, result);
             return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kLslRegister:
+        case ArmThumbOperation::kLsrRegister:
+        case ArmThumbOperation::kAsrRegister:
+        case ArmThumbOperation::kRorRegister: {
+            const std::uint32_t source = lhs;
+            const std::uint32_t amount = state.registers[decoded.rs] & 0xFFU;
+            if (amount == 0U) {
+                result = source;
+            } else if (decoded.operation == ArmThumbOperation::kLslRegister) {
+                if (amount < 32U) {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                            ((source >> (32U - amount)) & 1U) != 0U);
+                    result = source << amount;
+                } else if (amount == 32U) {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                            (source & 1U) != 0U);
+                    result = 0U;
+                } else {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
+                    result = 0U;
+                }
+            } else if (decoded.operation == ArmThumbOperation::kLsrRegister) {
+                if (amount < 32U) {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                            ((source >> (amount - 1U)) & 1U) != 0U);
+                    result = source >> amount;
+                } else if (amount == 32U) {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                            (source >> 31U) != 0U);
+                    result = 0U;
+                } else {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
+                    result = 0U;
+                }
+            } else if (decoded.operation == ArmThumbOperation::kAsrRegister) {
+                const bool negative = (source & 0x80000000U) != 0U;
+                if (amount < 32U) {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                            ((source >> (amount - 1U)) & 1U) != 0U);
+                    result = source >> amount;
+                    if (negative) result |= 0xFFFFFFFFU << (32U - amount);
+                } else {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry, negative);
+                    result = negative ? 0xFFFFFFFFU : 0U;
+                }
+            } else {
+                const std::uint32_t rotate = amount & 31U;
+                if (rotate == 0U) {
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                            (source >> 31U) != 0U);
+                    result = source;
+                } else {
+                    result = (source >> rotate) | (source << (32U - rotate));
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                            (result >> 31U) != 0U);
+                }
+            }
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
+        }
         case ArmThumbOperation::kAdcRegister: {
             const bool carryIn = readArmStatusFlag(state, ArmStatusFlag::Carry);
             const std::uint64_t wide = static_cast<std::uint64_t>(lhs)
