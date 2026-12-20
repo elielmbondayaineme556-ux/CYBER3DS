@@ -48,7 +48,7 @@ ArmThumbStepResult executeArmThumbFetchedStep(
     }
     // Thumb-1 ADR / ADD Rd, SP, #imm8*4. The PC base is aligned
     // to a word after applying the Thumb pipeline offset.
-    if ((fetched.instructionHalfword & 0xF000U) == 0xA000U) {
+    else if ((fetched.instructionHalfword & 0xF000U) == 0xA000U) {
         const unsigned rd = (fetched.instructionHalfword >> 8U) & 7U;
         const std::uint32_t offset = (fetched.instructionHalfword & 0xFFU) * 4U;
         const bool useSp = (fetched.instructionHalfword & 0x0800U) != 0U;
