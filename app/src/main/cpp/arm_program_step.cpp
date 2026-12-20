@@ -243,11 +243,13 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         const unsigned kind = (op >> 8U) & 3U;
         const unsigned rd = (op & 7U) | ((op >> 4U) & 8U);
         const unsigned rs = (op >> 3U) & 15U;
-        if (kind == 3U && (op & 0x0087U) != 0U)
+        if (kind == 3U && (op & 0x0007U) != 0U)
             return ArmProgramStepStatus::kUnsupportedInstruction;
         const std::uint32_t lhs = rd == 15U ? pc + 4U : state.registers[rd];
         const std::uint32_t rhs = rs == 15U ? pc + 4U : state.registers[rs];
         if (kind == 3U) {
+            // BLX register saves the Thumb return address before interworking.
+            if (op & 0x0080U) state.registers[14] = (pc + 2U) | 1U;
             next = rhs & ~1U;
             writeArmInstructionSetState(state, (rhs & 1U) ?
                     ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
