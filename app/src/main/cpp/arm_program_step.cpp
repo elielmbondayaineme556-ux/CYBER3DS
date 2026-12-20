@@ -109,6 +109,30 @@ ArmProgramStepStatus executeArmThumbProgramStep(
                 return ArmProgramStepStatus::kProgramCounterOverflow;
             next = static_cast<std::uint32_t>(dest);
         }
+    } else if ((op & 0xE000U) == 0U && ((op >> 11U) & 3U) < 3U) {
+        // Thumb format 1: immediate LSL, LSR and ASR.
+        const unsigned kind = (op >> 11U) & 3U;
+        const unsigned amount = (op >> 6U) & 31U;
+        const unsigned rd = op & 7U;
+        const std::uint32_t value = state.registers[(op >> 3U) & 7U];
+        std::uint32_t result = value;
+        bool carry = readArmStatusFlag(state, ArmStatusFlag::Carry);
+        if (kind == 0U && amount != 0U) {
+            carry = ((value >> (32U - amount)) & 1U) != 0U;
+            result = value << amount;
+        } else if (kind == 1U) {
+            carry = ((value >> (amount == 0U ? 31U : amount - 1U)) & 1U) != 0U;
+            result = amount == 0U ? 0U : value >> amount;
+        } else if (kind == 2U) {
+            const bool sign = (value & 0x80000000U) != 0U;
+            carry = ((value >> (amount == 0U ? 31U : amount - 1U)) & 1U) != 0U;
+            result = amount == 0U ? (sign ? 0xFFFFFFFFU : 0U) :
+                    ((value >> amount) | (sign ? (0xFFFFFFFFU << (32U - amount)) : 0U));
+        }
+        state.registers[rd] = result;
+        writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
     } else if ((op & 0xF800U) == 0x1800U) {
         // Thumb format 2: ADD/SUB register or 3-bit immediate.
         const unsigned rd = op & 7U;
