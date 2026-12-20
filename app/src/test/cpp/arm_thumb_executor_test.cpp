@@ -175,28 +175,28 @@ int main() {
     assert(state.registers[0] == 42U);
 
     // Register shifts and rotate use the low byte of Rs as shift amount.
-    state.registers[1] = 0x80000001U;
-    state.registers[2] = 1U;
+    state.registers[1] = 1U;
+    state.registers[2] = 0x80000001U;
     assert(executeArmThumbInstruction(state, 0x408AU) ==
            ArmThumbExecuteStatus::kExecuted); // LSLS r2, r1
     assert(state.registers[2] == 2U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    state.registers[1] = 0x80000001U;
-    state.registers[2] = 32U;
+    state.registers[1] = 32U;
+    state.registers[2] = 0x80000001U;
     assert(executeArmThumbInstruction(state, 0x40CAU) ==
            ArmThumbExecuteStatus::kExecuted); // LSRS r2, r1, #32
     assert(state.registers[2] == 0U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    state.registers[1] = 0x80000000U;
-    state.registers[2] = 4U;
+    state.registers[1] = 4U;
+    state.registers[2] = 0x80000000U;
     assert(executeArmThumbInstruction(state, 0x410AU) ==
            ArmThumbExecuteStatus::kExecuted); // ASRS r2, r1, #4
     assert(state.registers[2] == 0xF8000000U);
 
-    state.registers[1] = 0x80000001U;
-    state.registers[2] = 1U;
+    state.registers[1] = 1U;
+    state.registers[2] = 0x80000001U;
     assert(executeArmThumbInstruction(state, 0x41CAU) ==
            ArmThumbExecuteStatus::kExecuted); // RORS r2, r1, #1
     assert(state.registers[2] == 0xC0000000U);
