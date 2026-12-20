@@ -80,6 +80,31 @@ int main() {
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[kArmProgramCounter] == 2U);
 
+    // BX r3 keeps Thumb state and clears the target's low state bit.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[3] = 0x00000009U;
+    assert(memory.write16(0U, 0x4718U)); // BX r3
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 8U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
+    // BX r8 selects ARM state when target bit 0 is clear and word-aligns PC.
+    state.registers[8] = 0x0000000AU;
+    assert(memory.write16(2U, 0x4740U)); // BX r8
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 8U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
+    // BX pc uses the Thumb architectural PC value (instruction address + 4).
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    assert(memory.write16(4U, 0x4778U)); // BX pc
+    result = executeArmThumbFetchedStep(4U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 8U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
     // A negative target is rejected and leaves PC unchanged.
     assert(memory.write16(0U, 0xE400U));
     result = executeArmThumbFetchedStep(0U, state, memory);
