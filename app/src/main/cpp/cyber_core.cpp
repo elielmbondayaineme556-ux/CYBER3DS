@@ -30,3 +30,26 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_nexora_cyber3ds_MainActivity_nativeGetMemoryStatus(JNIEnv* env, jobject) {
     return env->NewStringUTF(cyber3ds::getMemoryManagerStatus());
 }
+
+#include "framebuffer.h"
+#include <array>
+// Diagnostic image only; no emulated GPU or game output yet.
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativePreview(JNIEnv* env, jobject) {
+    constexpr std::size_t w = 128, h = 96;
+    std::array<std::uint8_t, w * h * 4> rgba{};
+    cyber3ds::Framebuffer fb;
+    if (!fb.bind(rgba.data(), rgba.size(), w, h, w * 4)) return nullptr;
+    fb.fillRect(0, 0, w, h, 0x182438FF);
+    fb.fillRect(12, 12, 48, 32, 0x39A8FFFF);
+    fb.fillRect(68, 52, 48, 32, 0xF4B942FF);
+    fb.drawHorizontalLine(0, 48, w, 0xFFFFFFFF);
+    std::array<jint, w * h> argb{};
+    for (std::size_t i = 0; i < w * h; ++i) {
+        const auto* p = rgba.data() + i * 4;
+        argb[i] = static_cast<jint>((std::uint32_t(p[3]) << 24) | (std::uint32_t(p[0]) << 16) | (std::uint32_t(p[1]) << 8) | p[2]);
+    }
+    jintArray result = env->NewIntArray(static_cast<jsize>(argb.size()));
+    if (result) env->SetIntArrayRegion(result, 0, static_cast<jsize>(argb.size()), argb.data());
+    return result;
+}
