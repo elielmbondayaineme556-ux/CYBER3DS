@@ -9,6 +9,7 @@ import android.os.Debug;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -42,6 +43,9 @@ public class MainActivity extends Activity {
     private native int[] nativePreview(int screen);
     private native void nativeUpdateTouch(int x, int y, boolean pressed);
     private native String nativeGetTouchStatus();
+    private native void nativeUpdateButtons(int mask);
+    private native String nativeGetInputStatus();
+    private int nativeButtonMask = 0;
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
@@ -163,6 +167,36 @@ public class MainActivity extends Activity {
         setContentView(scroll);
         statusInfo.setText("Prêt. Les diagnostics seront chargés après l’affichage de cet écran.");
         content.post(this::refreshDiagnostics);
+    }
+
+    private static int mapAndroidKey(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_BUTTON_A: return 1 << 0;
+            case KeyEvent.KEYCODE_BUTTON_B: return 1 << 1;
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return 1 << 2;
+            case KeyEvent.KEYCODE_BUTTON_START: return 1 << 3;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return 1 << 4;
+            case KeyEvent.KEYCODE_DPAD_LEFT: return 1 << 5;
+            case KeyEvent.KEYCODE_DPAD_UP: return 1 << 6;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return 1 << 7;
+            case KeyEvent.KEYCODE_BUTTON_R1: return 1 << 8;
+            case KeyEvent.KEYCODE_BUTTON_L1: return 1 << 9;
+            case KeyEvent.KEYCODE_BUTTON_X: return 1 << 10;
+            case KeyEvent.KEYCODE_BUTTON_Y: return 1 << 11;
+            default: return 0;
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int bit = mapAndroidKey(event.getKeyCode());
+        if (bit == 0 || !NATIVE_LIBRARY_LOADED) return super.dispatchKeyEvent(event);
+        if (event.getAction() == KeyEvent.ACTION_DOWN) nativeButtonMask |= bit;
+        else if (event.getAction() == KeyEvent.ACTION_UP) nativeButtonMask &= ~bit;
+        else return super.dispatchKeyEvent(event);
+        nativeUpdateButtons(nativeButtonMask);
+        statusInfo.setText(nativeGetInputStatus());
+        return true;
     }
 
     private void startGpuTest() {
