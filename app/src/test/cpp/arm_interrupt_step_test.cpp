@@ -104,4 +104,16 @@ int main() {
     assert(cpu.registers[13] == 0x1234U && cpu.registers[14] == 0x5678U);
     for (unsigned n = 8; n <= 12; ++n) assert(cpu.registers[n] == 100U + n);
     assert(context.fiqR8R12[0] == 208U);
+    // A nested IRQ in the same mode must save the new return address.
+    cpu.cpsr = 0x1FU;
+    cpu.registers[15] = 64U;
+    auto first = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
+                                      {true,false}, 0U, 68U);
+    assert(first.status == ArmInterruptStepStatus::kInterruptTaken);
+    auto masked = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
+                                       {true,false}, 0U, 72U);
+    assert(masked.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(cpu.registers[14] == 68U);
+    assert(returnFromArmException(cpu, context, 64U));
+    assert((cpu.cpsr & 0x1FU) == 0x1FU && cpu.registers[15] == 64U);
 }
