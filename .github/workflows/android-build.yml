@@ -1,5 +1,5 @@
 name: Android prototype build
-# CYBER3DS 0.96.0: verify A32 BX behavior through the PC-controlled program-step pipeline.
+# CYBER3DS 0.96.0-dev: verify A32 BX behavior through the PC-controlled program-step pipeline.
 
 on:
   push:
