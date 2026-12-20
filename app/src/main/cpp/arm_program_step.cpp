@@ -1,4 +1,5 @@
 #include "arm_program_step.h"
+#include "arm_condition_state.h"
 
 namespace cyber3ds {
 namespace {
@@ -97,6 +98,17 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         if (dest < 0 || dest > 0xFFFFFFFFLL)
             return ArmProgramStepStatus::kProgramCounterOverflow;
         next = static_cast<std::uint32_t>(dest);
+    } else if ((op & 0xF000U) == 0xD000U && ((op >> 8U) & 15U) < 14U) {
+        const auto cond = static_cast<std::uint8_t>((op >> 8U) & 15U);
+        if (evaluateArmConditionForState(cond, state)) {
+            const std::int32_t imm = (op & 0x80U) ?
+                    static_cast<std::int32_t>(op & 255U) - 256 :
+                    static_cast<std::int32_t>(op & 255U);
+            const std::int64_t dest = static_cast<std::int64_t>(pc) + 4 + imm * 2;
+            if (dest < 0 || dest > 0xFFFFFFFFLL)
+                return ArmProgramStepStatus::kProgramCounterOverflow;
+            next = static_cast<std::uint32_t>(dest);
+        }
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
