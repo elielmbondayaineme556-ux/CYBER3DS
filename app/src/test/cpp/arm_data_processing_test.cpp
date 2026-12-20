@@ -97,6 +97,7 @@ int main() {
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 13U);
     assert(readArmRegister(state, 3U, value) && value == 13U);
 
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
     auto sbc = decodeArmA32(0xE2D14005U, CpuTarget::kArm11);
     result = executeArmDataProcessing(sbc, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 2U);
@@ -107,6 +108,7 @@ int main() {
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFEU);
     assert(readArmRegister(state, 5U, value) && value == 0xFFFFFFFEU);
 
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
     auto rsc = decodeArmA32(0xE2716005U, CpuTarget::kArm11);
     result = executeArmDataProcessing(rsc, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFEU);
@@ -118,7 +120,7 @@ int main() {
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 12U);
     assert(state.registers[0U] == preservedR0);
     assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
-    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
 
     writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
     auto adcWithoutCarry = decodeArmA32(0xE2B13005U, CpuTarget::kArm11);
