@@ -44,8 +44,10 @@ DecodedArmInstruction decodeArmA32(std::uint32_t word,
 
     const std::uint8_t format = static_cast<std::uint8_t>((word >> 25U) & 0x07U);
     const bool immediate = format == 0x01U;
+    // Register-specified shifts require bit 7 clear (bit 4 set).
+    // Other encodings in this space include multiply and miscellaneous instructions.
     const bool register_operand = format == 0x00U &&
-            (word & 0x00000010U) == 0U;
+            ((word & 0x00000010U) == 0U || (word & 0x00000080U) == 0U);
     if (!immediate && !register_operand) {
         return rejected(ArmDecodeStatus::kUnsupportedEncoding);
     }
