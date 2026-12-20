@@ -70,6 +70,29 @@ int main() {
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 36U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
+    // A32 BX with an even target keeps A32 state and word-aligns the PC.
+    assert(memory.write32(44U, 0xE12FFF15U));
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    state.registers[5] = 0x0000002AU;
+    const auto exchangedArm = executeArmA32ProgramStep(
+            CpuTarget::kArm11, state, memory);
+    assert(exchangedArm.status == ArmProgramStepStatus::kExecuted);
+    assert(exchangedArm.pcBefore == 44U && exchangedArm.pcAfter == 40U);
+    assert(readArmRegister(state, kArmProgramCounter, value) && value == 40U);
+    assert(state.registers[5] == 0x2AU);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
+    // A condition-failed BX advances sequentially without changing CPU state.
+    assert(memory.write32(48U, 0x012FFF15U));
+    assert(writeArmRegister(state, kArmProgramCounter, 48U));
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto skippedExchange = executeArmA32ProgramStep(
+            CpuTarget::kArm11, state, memory);
+    assert(skippedExchange.status == ArmProgramStepStatus::kConditionFailed);
+    assert(skippedExchange.pcBefore == 48U && skippedExchange.pcAfter == 52U);
+    assert(readArmRegister(state, kArmProgramCounter, value) && value == 52U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
     assert(writeArmRegister(state, kArmProgramCounter, 64U));
     const auto outOfRange = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
