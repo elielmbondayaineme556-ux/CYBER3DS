@@ -29,4 +29,13 @@ int main() {
     fb.fillRect(2, 0, 1, 1, 0xFFFFFFFFU);
     fb.fillRect(0, 0, 0, 2, 0xFFFFFFFFU);
     assert(fb.getPixel(0, 0, pixel) && pixel == 0);
+    fb.drawHorizontalLine(0, 1, 2, 0x11223344U);
+    assert(fb.getPixel(0, 1, pixel) && pixel == 0x11223344U);
+    assert(fb.getPixel(1, 1, pixel) && pixel == 0x11223344U);
+    fb.drawHorizontalLine(1, 0, std::numeric_limits<std::size_t>::max(), 0x55667788U);
+    assert(fb.getPixel(1, 0, pixel) && pixel == 0x55667788U);
+    fb.drawHorizontalLine(0, 2, 1, 0xFFFFFFFFU);
+    fb.drawHorizontalLine(0, 0, 0, 0xFFFFFFFFU);
+    assert(fb.getPixel(0, 0, pixel) && pixel == 0);
+    assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
 }
