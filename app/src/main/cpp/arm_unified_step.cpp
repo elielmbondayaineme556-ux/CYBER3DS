@@ -59,7 +59,7 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                 ArmMemoryTransferStatus::kUnsupportedEncoding, 0U,
                 result.value};
     }
-    if (instructionClass == 0x01U) {
+    if (instructionClass == 0x01U || (word & 0x0E000000U) == 0x08000000U) {
         const ArmMemoryTransferResult result =
                 executeArmA32MemoryTransfer(word, target, state, memory);
         return {ArmUnifiedStepKind::kMemoryTransfer,
