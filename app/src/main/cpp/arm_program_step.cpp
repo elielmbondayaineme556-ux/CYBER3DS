@@ -255,6 +255,16 @@ ArmProgramStepStatus executeArmThumbProgramStep(
             if (rd == 15U) next = result & ~1U;
             else state.registers[rd] = result;
         }
+    } else if ((op & 0xF000U) == 0xA000U) {
+        // Thumb address generation: ADD Rd, PC/SP, #imm.
+        const unsigned rd = (op >> 8U) & 7U;
+        const std::uint32_t base = (op & 0x0800U) ? state.registers[13] : ((pc + 4U) & ~3U);
+        state.registers[rd] = base + ((op & 255U) << 2U);
+    } else if ((op & 0xFF00U) == 0xB000U) {
+        // Thumb stack pointer adjustment.
+        const std::uint32_t offset = (op & 127U) << 2U;
+        state.registers[13] = (op & 0x0080U) ? state.registers[13] - offset :
+                                             state.registers[13] + offset;
     } else if ((op & 0xF000U) == 0x5000U) {
         // Thumb register-offset loads and stores.
         const unsigned kind = (op >> 9U) & 7U;
