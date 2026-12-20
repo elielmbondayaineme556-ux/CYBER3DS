@@ -27,8 +27,21 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             std::uint32_t op = 0U;
             if ((pc & 3U) == 0U && pc <= 0xFFFFFFFBU && memory.read32(pc, op)) {
                 const auto cond = static_cast<std::uint8_t>(op >> 28U);
-                swi = (op & 0x0F000000U) == 0x0F000000U &&
-                      cond < 15U && evaluateArmConditionForState(cond, cpu);
+                const bool isSwi = (op & 0x0F000000U) == 0x0F000000U && cond < 15U;
+                if (isSwi && !evaluateArmConditionForState(cond, cpu)) {
+                    cpu.registers[kArmProgramCounter] = pc + 4U;
+                    ArmMixedProgramRunResult skipped{};
+                    skipped.status = ArmMixedProgramRunStatus::kStepLimitReached;
+                    skipped.requestedSteps = 1U;
+                    skipped.completedSteps = 1U;
+                    skipped.hasLastStep = true;
+                    skipped.lastInstructionSet = ArmInstructionSetState::kA32;
+                    skipped.pcBefore = pc;
+                    skipped.pcAfter = pc + 4U;
+                    skipped.a32Status = ArmProgramStepStatus::kConditionFailed;
+                    return {ArmInterruptStepStatus::kInstructionExecuted, skipped};
+                }
+                swi = isSwi;
                 advance = 4U;
             }
         } else {
