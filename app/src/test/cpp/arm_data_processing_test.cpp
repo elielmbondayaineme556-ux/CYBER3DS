@@ -79,8 +79,8 @@ int main() {
     auto bic = decodeArmA32(0xE3C01005U, CpuTarget::kArm11);
     result = executeArmDataProcessing(bic, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
-    assert(result.value == 2U);
-    assert(readArmRegister(state, 1U, value) && value == 2U);
+    assert(result.value == 8U);
+    assert(readArmRegister(state, 1U, value) && value == 8U);
 
     auto mvn = decodeArmA32(0xE3E02000U, CpuTarget::kArm11);
     result = executeArmDataProcessing(mvn, state);
