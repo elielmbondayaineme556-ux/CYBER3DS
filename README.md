@@ -2,7 +2,7 @@
 
 **CYBER3DS** est un projet expérimental visant à développer une application Android et, à terme, un moteur d'émulation Nintendo 3DS original.
 
-> **État du projet :** version 0.4.0 — application de diagnostic et étude de faisabilité. La version 0.5 prépare l'architecture du futur moteur ; aucun jeu 3DS n'est encore exécuté.
+> **État du projet :** développement expérimental 0.91.0-dev. Le socle natif comprend un sous-ensemble d'instructions ARM/Thumb, un bus mémoire borné et des tests automatisés. Ce n'est pas encore un émulateur 3DS complet et aucun jeu 3DS n'est actuellement exécuté.
 
 ## Objectif
 
