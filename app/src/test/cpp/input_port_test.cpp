@@ -8,7 +8,7 @@ int main() {
     buttons.setButtons((1U << 0U) | (1U << 7U));
     assert(touch.update(123U, 87U, true));
     const InputSnapshot snapshot = captureInputSnapshot(buttons, touch);
-    const InputPort port(snapshot);
+    // The port owns a value snapshot: later UI changes must not mutate it.\n    buttons.setButtons(0U);\n    assert(touch.update(9U, 11U, false));\n    const InputPort port(snapshot);
 
     std::uint32_t value = 0xFFFFFFFFU;
     assert(port.read32(InputPort::kButtonsOffset, value));
