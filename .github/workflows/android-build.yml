@@ -299,26 +299,26 @@ jobs:
 
       - name: Test native prototype input port
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \\
-            -Iapp/src/main/cpp \\
-            app/src/main/cpp/input_state.cpp \\
-            app/src/main/cpp/touch_input.cpp \\
-            app/src/main/cpp/input_snapshot.cpp \\
-            app/src/main/cpp/input_port.cpp \\
-            app/src/test/cpp/input_port_test.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/test/cpp/input_port_test.cpp \
             -o /tmp/cyber3ds-input-port-test
           /tmp/cyber3ds-input-port-test
 
 
       - name: Test native input snapshot isolation
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \\
-            -Iapp/src/main/cpp \\
-            app/src/main/cpp/input_state.cpp \\
-            app/src/main/cpp/touch_input.cpp \\
-            app/src/main/cpp/input_snapshot.cpp \\
-            app/src/main/cpp/input_port.cpp \\
-            app/src/test/cpp/input_port_test.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/test/cpp/input_port_test.cpp \
             -o /tmp/cyber3ds-input-snapshot-isolation-test
           /tmp/cyber3ds-input-snapshot-isolation-test
 
