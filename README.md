@@ -4,7 +4,11 @@
 
 > **État du projet :** développement expérimental 0.97.0-dev. Le socle natif comprend un sous-ensemble d'instructions ARM/Thumb, un bus mémoire borné, un exécuteur de programmes borné qui peut passer entre A32 et Thumb via BX, et des tests automatisés. Ce n'est pas encore un émulateur 3DS complet et aucun jeu 3DS n'est actuellement exécuté.
 
-## État de la version 0.97.0-dev\n\nLa version 0.97.0-dev ajoute un exécuteur borné capable d'enchaîner des instructions A32 et Thumb et de suivre les changements d'état effectués par BX. Cette étape reste un prototype CPU partiel ; elle ne fournit ni compatibilité complète ARM11, ni GPU PICA200, ni chargement de jeux 3DS. La version 0.96.0-dev a été installée et déclarée fonctionnelle par l'utilisateur ; la 0.97.0-dev doit encore passer les tests CI et un essai sur appareil.\n\n## Objectif
+## État de la version 0.97.0-dev
+
+La version 0.97.0-dev ajoute un exécuteur borné capable d'enchaîner des instructions A32 et Thumb et de suivre les changements d'état effectués par BX. Cette étape reste un prototype CPU partiel ; elle ne fournit ni compatibilité complète ARM11, ni GPU PICA200, ni chargement de jeux 3DS. La version 0.96.0-dev a été installée et déclarée fonctionnelle par l'utilisateur ; la 0.97.0-dev doit encore passer les tests CI et un essai sur appareil.
+
+## Objectif
 
 Construire progressivement :
 - une interface Android propre à CYBER3DS ;
