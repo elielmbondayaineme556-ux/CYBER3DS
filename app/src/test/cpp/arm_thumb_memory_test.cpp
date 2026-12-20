@@ -184,5 +184,39 @@ int main() {
     assert(readArmStatusFlag(s, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(s, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(s, ArmStatusFlag::Overflow));
+    // PUSH {r0, r2, lr} stores registers in ascending order and updates SP.
+    s.registers[13]=28; s.registers[0]=0x11111111U;
+    s.registers[2]=0x22222222U; s.registers[14]=0xEEEEEEEEU;
+    assert(mem.write16(0,0xB505)); // PUSH {r0, r2, lr}
+    s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[13]==16);
+    assert(mem.read32(16,value) && value==0x11111111U);
+    assert(mem.read32(20,value) && value==0x22222222U);
+    assert(mem.read32(24,value) && value==0xEEEEEEEEU);
+    // POP {r0, r2, pc} restores the listed registers and advances SP.
+    assert(mem.write32(16,0xAAAAAAAAU));
+    assert(mem.write32(20,0xBBBBBBBBU));
+    assert(mem.write32(24,0x00000101U));
+    assert(mem.write16(0,0xBD05)); // POP {r0, r2, pc}
+    s.registers[13]=16; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[0]==0xAAAAAAAAU && s.registers[2]==0xBBBBBBBBU);
+    assert(s.registers[15]==0x100U && s.registers[13]==28U);
+    // Empty lists, unaligned SP and out-of-range stacks are rejected without SP changes.
+    assert(mem.write16(0,0xB400));
+    s.registers[13]=16; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[13]==16U);
+    assert(mem.write16(0,0xB501));
+    s.registers[13]=17; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[13]==17U);
+    assert(mem.write16(0,0xBD01));
+    s.registers[13]=32; s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[13]==32U);
     return 0;
 }
