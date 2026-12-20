@@ -7,7 +7,7 @@
 using namespace cyber3ds;
 
 int main() {
-    std::array<std::uint8_t, 8U> bytes{};
+    std::array<std::uint8_t, 16U> bytes{};
     ArmMemoryBus memory(bytes.data(), bytes.size());
     ArmCpuState state{};
     writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
@@ -41,5 +41,5 @@ int main() {
     result = executeArmThumbFetchedStep(0U, state, memory);
     assert(result.fetchStatus == ArmThumbFetchStatus::kWrongInstructionSetState);
     assert(state.registers[kArmProgramCounter] == 2U);
-    return 0;
+    // Conditional branch EQ is taken when Z is set: B.EQ +2 -> PC + 6.\n    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);\n    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);\n    assert(memory.write16(0U, 0xD001U));\n    result = executeArmThumbFetchedStep(0U, state, memory);\n    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);\n    assert(state.registers[kArmProgramCounter] == 6U);\n\n    // B.NE is not taken when Z is set and advances by one halfword.\n    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);\n    assert(memory.write16(2U, 0xD101U));\n    result = executeArmThumbFetchedStep(2U, state, memory);\n    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);\n    assert(state.registers[kArmProgramCounter] == 4U);\n\n    // A negative conditional displacement branches backwards. B.EQ -8 at 6 -> 2.\n    assert(memory.write16(6U, 0xD0FCU));\n    result = executeArmThumbFetchedStep(6U, state, memory);\n    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);\n    assert(state.registers[kArmProgramCounter] == 2U);\n\n    // Reserved condition 0xE is rejected without changing PC.\n    assert(memory.write16(8U, 0xDE00U));\n    result = executeArmThumbFetchedStep(8U, state, memory);\n    assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);\n    assert(state.registers[kArmProgramCounter] == 2U);\n    return 0;
 }
