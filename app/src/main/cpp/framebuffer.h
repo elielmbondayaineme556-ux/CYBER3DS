@@ -15,6 +15,8 @@ public:
                   std::size_t height, std::uint32_t rgba) noexcept;
     void drawHorizontalLine(std::size_t x, std::size_t y, std::size_t length,
                             std::uint32_t rgba) noexcept;
+    void drawVerticalLine(std::size_t x, std::size_t y, std::size_t length,
+                          std::uint32_t rgba) noexcept;
     void clear() noexcept;
 private:
     std::uint8_t* data_ = nullptr;
