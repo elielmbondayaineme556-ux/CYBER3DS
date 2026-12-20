@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
         NATIVE_LIBRARY_LOADED = loaded;
     }
 
-    private native int[] nativePreview();
+    private native int[] nativePreview(int screen);
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
@@ -97,30 +97,38 @@ public class MainActivity extends Activity {
         gpuTestButton.setOnClickListener(view -> startGpuTest());
         content.addView(gpuTestButton);
         Button previewButton = new Button(this);
-        previewButton.setText("Afficher l’aperçu du framebuffer");
+        previewButton.setText("Afficher les deux écrans de test");
         android.widget.ImageView preview = new android.widget.ImageView(this);
         preview.setAdjustViewBounds(true);
         preview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         preview.setVisibility(View.GONE);
+        android.widget.ImageView lower = new android.widget.ImageView(this);
+        lower.setAdjustViewBounds(true);
+        lower.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        lower.setVisibility(View.GONE);
         previewButton.setOnClickListener(view -> {
             if (!NATIVE_LIBRARY_LOADED) {
                 statusInfo.setText("Aperçu indisponible : noyau non chargé.");
                 return;
             }
             try {
-                int[] pixels = nativePreview();
-                if (pixels == null || pixels.length != 128 * 96) {
+                int[] pixels = nativePreview(0);
+                int[] bottom = nativePreview(1);
+                if (pixels == null || pixels.length != 400 * 240 || bottom == null || bottom.length != 320 * 240) {
                     statusInfo.setText("Aperçu indisponible.");
                     return;
                 }
-                preview.setImageBitmap(android.graphics.Bitmap.createBitmap(pixels, 128, 96, android.graphics.Bitmap.Config.ARGB_8888));
+                preview.setImageBitmap(android.graphics.Bitmap.createBitmap(pixels, 400, 240, android.graphics.Bitmap.Config.ARGB_8888));
+                lower.setImageBitmap(android.graphics.Bitmap.createBitmap(bottom, 320, 240, android.graphics.Bitmap.Config.ARGB_8888));
                 preview.setVisibility(View.VISIBLE);
+                lower.setVisibility(View.VISIBLE);
             } catch (UnsatisfiedLinkError error) {
                 statusInfo.setText("Fonction d’aperçu indisponible.");
             }
         });
         content.addView(previewButton);
         content.addView(preview);
+        content.addView(lower);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
         setContentView(scroll);
