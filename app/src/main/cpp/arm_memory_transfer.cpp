@@ -15,7 +15,7 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
     const std::uint8_t condition = static_cast<std::uint8_t>((word >> 28U) & 0x0FU);
     if (condition == 0x0FU)
         return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
-    // Bounded LDM subset: ascending register order, no PC, no user bank.
+    // Bounded LDM/STM subset: ascending register order, no PC, no user bank.
     if (((word >> 25U) & 7U) == 4U) {
         const bool loadMultiple = (word & (1U << 20U)) != 0U;
         const bool pre = (word & (1U << 24U)) != 0U;
@@ -23,7 +23,7 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
         const bool wb = (word & (1U << 21U)) != 0U;
         const unsigned rn = (word >> 16U) & 15U;
         const unsigned list = word & 0xFFFFU;
-        if (!loadMultiple || (word & (1U << 22U)) || !list ||
+        if ((word & (1U << 22U)) || !list ||
             (list & 0x8000U) || rn == 15U || (wb && (list & (1U << rn))))
             return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
         if (!evaluateArmConditionForState(condition, state))
@@ -42,6 +42,17 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
                                        : end + (pre ? 0U : 4U);
         std::uint32_t values[15]{};
         unsigned n = 0U;
+        if (!loadMultiple) {
+            for (unsigned i = 0; i < 15U; ++i) {
+                if (!(list & (1U << i))) continue;
+                if (!memory.canWrite32(start + n * 4U))
+                    return {ArmMemoryTransferStatus::kMemoryOutOfRange, start, 0U, false};
+                readArmRegister(state, static_cast<std::uint8_t>(i), values[n++]);
+            }
+            for (unsigned i = 0; i < n; ++i) memory.write32(start + i * 4U, values[i]);
+            if (wb) writeArmRegister(state, static_cast<std::uint8_t>(rn), end);
+            return {ArmMemoryTransferStatus::kExecuted, start, values[0], false};
+        }
         for (unsigned i = 0; i < 15U; ++i) {
             if (!(list & (1U << i))) continue;
             if (!memory.read32(start + n * 4U, values[n]))
