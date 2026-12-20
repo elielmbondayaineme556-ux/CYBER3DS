@@ -183,6 +183,33 @@ ArmProgramStepStatus executeArmThumbProgramStep(
             writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
             writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
         } else {
+        if (kind == 5U || kind == 6U || kind == 9U || kind == 10U || kind == 11U || kind == 13U) {
+            const unsigned rd = op & 7U;
+            const std::uint32_t lhs = state.registers[rd];
+            const std::uint32_t rhs = state.registers[(op >> 3U) & 7U];
+            const bool carryIn = readArmStatusFlag(state, ArmStatusFlag::Carry);
+            std::uint32_t result = 0U;
+            if (kind == 13U) {
+                result = lhs * rhs;
+            } else {
+                const bool sub = kind == 6U || kind == 9U || kind == 10U;
+                const std::uint32_t a = kind == 9U ? 0U : lhs;
+                const std::uint32_t extra = kind == 5U ? (carryIn ? 1U : 0U) :
+                                            kind == 6U ? (carryIn ? 0U : 1U) : 0U;
+                const std::uint64_t wide = sub ? static_cast<std::uint64_t>(a) - rhs - extra :
+                        static_cast<std::uint64_t>(a) + rhs + extra;
+                result = static_cast<std::uint32_t>(wide);
+                const bool carry = sub ? static_cast<std::uint64_t>(a) >= static_cast<std::uint64_t>(rhs) + extra :
+                        (wide >> 32U) != 0U;
+                const bool overflow = sub ? ((a ^ rhs) & (a ^ result) & 0x80000000U) != 0U :
+                        (~(a ^ rhs) & (a ^ result) & 0x80000000U) != 0U;
+                writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
+                writeArmStatusFlag(state, ArmStatusFlag::Overflow, overflow);
+            }
+            if (kind != 10U && kind != 11U) state.registers[rd] = result;
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+        } else {
         if (kind != 0U && kind != 1U && kind != 8U &&
             kind != 12U && kind != 14U && kind != 15U)
             return ArmProgramStepStatus::kUnsupportedInstruction;
@@ -200,6 +227,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         if (kind != 8U) state.registers[rd] = result;
         writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
         writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+        }
         }
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
