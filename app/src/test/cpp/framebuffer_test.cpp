@@ -21,4 +21,12 @@ int main() {
     fb.clear();
     assert(fb.getPixel(1, 1, pixel) && pixel == 0);
     assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
+    fb.fillRect(1, 0, std::numeric_limits<std::size_t>::max(), 2, 0xABCDEF01U);
+    assert(fb.getPixel(1, 0, pixel) && pixel == 0xABCDEF01U);
+    assert(fb.getPixel(1, 1, pixel) && pixel == 0xABCDEF01U);
+    assert(fb.getPixel(0, 0, pixel) && pixel == 0);
+    assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
+    fb.fillRect(2, 0, 1, 1, 0xFFFFFFFFU);
+    fb.fillRect(0, 0, 0, 2, 0xFFFFFFFFU);
+    assert(fb.getPixel(0, 0, pixel) && pixel == 0);
 }
