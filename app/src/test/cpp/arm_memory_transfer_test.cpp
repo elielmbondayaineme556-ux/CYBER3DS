@@ -216,12 +216,13 @@ int main() {
     assert(memory.read8(25U, byteValue) && byteValue == 0xABU);
     assert(readArmRegister(state, 1U, value) && value == 22U);
     // A pre-indexed byte load with decrement and writeback.
+    assert(memory.write8(19U, 0x5CU));
     const auto bytePreLoad = executeArmA32MemoryTransfer(
             0xE5713003U, CpuTarget::kArm11, state, memory);
     assert(bytePreLoad.status == ArmMemoryTransferStatus::kExecuted);
     assert(bytePreLoad.address == 19U && bytePreLoad.load);
     assert(readArmRegister(state, 1U, value) && value == 19U);
-    assert(readArmRegister(state, 3U, value) && value == 0U);
+    assert(readArmRegister(state, 3U, value) && value == 0x5CU);
     // A failed byte store must not change the base or the last valid byte.
     assert(writeArmRegister(state, 1U, 64U));
     assert(memory.write8(63U, 0x5AU));
