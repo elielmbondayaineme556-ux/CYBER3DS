@@ -23,7 +23,7 @@ int main() {
     assert(state.registers[kArmProgramCounter] == 2U);
 
     // Unsupported encoding must not advance PC.
-    assert(memory.write16(2U, 0xE000U));
+    assert(memory.write16(2U, 0xDE00U));
     result = executeArmThumbFetchedStep(2U, state, memory);
     assert(result.fetchStatus == ArmThumbFetchStatus::kReady);
     assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
