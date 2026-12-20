@@ -26,6 +26,14 @@ bool Framebuffer::getPixel(std::size_t x, std::size_t y, std::uint32_t& rgba) co
            (std::uint32_t(p[2]) << 8) | std::uint32_t(p[3]);
     return true;
 }
+void Framebuffer::fillRect(std::size_t x, std::size_t y, std::size_t width,
+                           std::size_t height, std::uint32_t rgba) noexcept {
+    if (!data_ || x >= width_ || y >= height_) return;
+    const auto w = width < width_ - x ? width : width_ - x;
+    const auto h = height < height_ - y ? height : height_ - y;
+    for (std::size_t dy = 0; dy < h; ++dy)
+        for (std::size_t dx = 0; dx < w; ++dx) setPixel(x + dx, y + dy, rgba);
+}
 void Framebuffer::clear() noexcept {
     if (!data_) return;
     for (std::size_t y = 0; y < height_; ++y)
