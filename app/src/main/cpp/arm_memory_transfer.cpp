@@ -18,9 +18,12 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
     const bool singleTransfer = ((word >> 26U) & 0x03U) == 0x01U;
     const bool registerOffset = ((word >> 25U) & 1U) != 0U;
     const bool preIndexed = ((word >> 24U) & 1U) != 0U;
+    const bool addOffset = ((word >> 23U) & 1U) != 0U;
     const bool byteTransfer = ((word >> 22U) & 1U) != 0U;
     const bool writeBack = ((word >> 21U) & 1U) != 0U;
-    if (!singleTransfer || !preIndexed || writeBack)
+    const bool load = ((word >> 20U) & 1U) != 0U;
+    // P=0,W=1 denotes the unprivileged transfer variant, not ordinary post-indexing.
+    if (!singleTransfer || (!preIndexed && writeBack))
         return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
 
     const std::uint8_t rn = static_cast<std::uint8_t>((word >> 16U) & 0x0FU);
@@ -51,18 +54,25 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
         if (shiftAmount != 0U)
             offset <<= shiftAmount;
     }
-    const bool addOffset = ((word >> 23U) & 1U) != 0U;
-    std::uint32_t address = 0U;
+
+    // Post-indexed transfers always update Rn. Pre-indexed transfers update it
+    // only when W=1. Reject base/destination overlap for this bounded subset.
+    const bool updateBase = !preIndexed || writeBack;
+    if (updateBase && rn == rd)
+        return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+
+    std::uint32_t adjustedBase = 0U;
     if (addOffset) {
         if (base > std::numeric_limits<std::uint32_t>::max() - offset)
             return rejected(ArmMemoryTransferStatus::kAddressOverflow);
-        address = base + offset;
+        adjustedBase = base + offset;
     } else {
         if (base < offset)
             return rejected(ArmMemoryTransferStatus::kAddressOverflow);
-        address = base - offset;
+        adjustedBase = base - offset;
     }
-    const bool load = ((word >> 20U) & 1U) != 0U;
+    const std::uint32_t address = preIndexed ? adjustedBase : base;
+
     if (!byteTransfer && (address & 0x03U) != 0U)
         return {ArmMemoryTransferStatus::kUnalignedAddress, address, 0U, load};
     if (load) {
@@ -85,6 +95,8 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
         if (!stored)
             return {ArmMemoryTransferStatus::kMemoryOutOfRange, address, transferValue, false};
     }
+    if (updateBase && !writeArmRegister(state, rn, adjustedBase))
+        return {ArmMemoryTransferStatus::kInvalidRegister, address, transferValue, load};
     return {ArmMemoryTransferStatus::kExecuted, address, transferValue, load};
 }
 }  // namespace cyber3ds
