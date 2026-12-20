@@ -42,7 +42,7 @@ int main() {
     assert(underflow.status == ArmMemoryTransferStatus::kAddressOverflow);
     const auto badTarget = executeArmA32MemoryTransfer(0xE5913004U, CpuTarget::kUnknown, state, memory);
     assert(badTarget.status == ArmMemoryTransferStatus::kUnsupportedTarget);
-    const auto unsupported = executeArmA32MemoryTransfer(0xE7D13004U, CpuTarget::kArm11, state, memory);
+    const auto unsupported = executeArmA32MemoryTransfer(0xE7D13024U, CpuTarget::kArm11, state, memory);
     assert(unsupported.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
     const auto pcAccess = executeArmA32MemoryTransfer(0xE591F004U, CpuTarget::kArm11, state, memory);
     assert(pcAccess.status == ArmMemoryTransferStatus::kInvalidRegister);
