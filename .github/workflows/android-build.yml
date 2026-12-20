@@ -1,5 +1,5 @@
 name: Android prototype build
-# CYBER3DS 0.83.0: expand Thumb register-shift edge-case coverage.
+# CYBER3DS 0.83.0: expand Thumb register-shift edge-case coverage and validate zero/32+ shift amounts.
 
 on:
   push:
