@@ -39,6 +39,7 @@ ArmExecutionResult executeArmDataProcessing(
         return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
     }
     if (instruction.operation != ArmDataOperation::kMov &&
+        instruction.operation != ArmDataOperation::kMvn &&
         instruction.rn >= kArmProgramCounter) {
         return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
     }
@@ -73,7 +74,8 @@ ArmExecutionResult executeArmDataProcessing(
     }
 
     std::uint32_t left = 0U;
-    if (instruction.operation != ArmDataOperation::kMov) {
+    if (instruction.operation != ArmDataOperation::kMov &&
+        instruction.operation != ArmDataOperation::kMvn) {
         if (!readArmRegister(state, instruction.rn, left)) {
             return {ArmExecutionStatus::kInvalidInstruction, 0U};
         }
@@ -96,8 +98,14 @@ ArmExecutionResult executeArmDataProcessing(
         case ArmDataOperation::kOrr:
             result = left | operand2;
             break;
+        case ArmDataOperation::kBic:
+            result = left & ~operand2;
+            break;
         case ArmDataOperation::kMov:
             result = operand2;
+            break;
+        case ArmDataOperation::kMvn:
+            result = ~operand2;
             break;
         case ArmDataOperation::kAdd:
             alu = armAddWithCarry(left, operand2, false);
