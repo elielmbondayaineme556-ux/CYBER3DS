@@ -128,5 +128,27 @@ int main() {
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
     assert(s.registers[1]==77 && s.registers[15]==0);
+    // Thumb format 2: ADD/SUB register and immediate, including aliasing.
+    for (unsigned op=0; op<4; ++op) {
+        s.registers[1]=10; s.registers[2]=3; s.registers[15]=0;
+        // Rd=Rs=r1, operand r2 or immediate 2.
+        const auto ins=static_cast<std::uint16_t>(0x1889U | (op<<9U));
+        assert(mem.write16(0,ins));
+        a=executeArmThumbFetchedStep(0,s,mem);
+        assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[15]==2);
+        const unsigned expected[]={13,7,12,8};
+        assert(s.registers[1]==expected[op]);
+    }
+    // Carry and zero on addition, borrow on subtraction.
+    s.registers[1]=0xFFFFFFFFU; s.registers[2]=1;
+    assert(mem.write16(0,0x1889));
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[1]==0);
+    assert(readArmStatusFlag(s,ArmStatusFlag::Carry) && readArmStatusFlag(s,ArmStatusFlag::Zero));
+    s.registers[1]=0; s.registers[2]=1;
+    assert(mem.write16(0,0x1A89));
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[1]==0xFFFFFFFFU);
+    assert(!readArmStatusFlag(s,ArmStatusFlag::Carry));
     return 0;
 }
