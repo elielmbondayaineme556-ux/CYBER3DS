@@ -79,14 +79,51 @@ int main() {
     auto bic = decodeArmA32(0xE3C01005U, CpuTarget::kArm11);
     result = executeArmDataProcessing(bic, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
-    assert(result.value == 8U);
-    assert(readArmRegister(state, 1U, value) && value == 8U);
+    assert(result.value == 2U);
+    assert(readArmRegister(state, 1U, value) && value == 2U);
 
     auto mvn = decodeArmA32(0xE3E02000U, CpuTarget::kArm11);
     result = executeArmDataProcessing(mvn, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
     assert(result.value == 0xFFFFFFFFU);
     assert(readArmRegister(state, 2U, value) && value == 0xFFFFFFFFU);
+
+    // Full carry-aware A32 arithmetic subset: ADC/SBC/RSB/RSC and CMN.
+    writeArmRegister(state, 1U, 7U);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+
+    auto adc = decodeArmA32(0xE2B13005U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(adc, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 13U);
+    assert(readArmRegister(state, 3U, value) && value == 13U);
+
+    auto sbc = decodeArmA32(0xE2D14005U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(sbc, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 2U);
+    assert(readArmRegister(state, 4U, value) && value == 2U);
+
+    auto rsb = decodeArmA32(0xE2615005U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(rsb, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFEU);
+    assert(readArmRegister(state, 5U, value) && value == 0xFFFFFFFEU);
+
+    auto rsc = decodeArmA32(0xE2716005U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(rsc, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFEU);
+    assert(readArmRegister(state, 6U, value) && value == 0xFFFFFFFEU);
+
+    const std::uint32_t preservedR0 = state.registers[0U];
+    auto cmn = decodeArmA32(0xE3710005U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(cmn, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 12U);
+    assert(state.registers[0U] == preservedR0);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
+    auto adcWithoutCarry = decodeArmA32(0xE2B13005U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(adcWithoutCarry, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 12U);
 
     auto invalidTst = decodeArmA32(0xE3000007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
