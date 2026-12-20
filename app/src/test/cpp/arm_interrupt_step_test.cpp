@@ -224,4 +224,33 @@ int main() {
         assert(skipped.status == ArmInterruptStepStatus::kInstructionExecuted);
         assert(state.registers[15] == 100U && state.cpsr == 0x1FU);
     }
+
+    // Instruction fetch outside the bounded bus enters prefetch abort.
+    for (bool thumb : {false, true}) {
+        ArmCpuState fault{};
+        fault.cpsr = 0x1FU | (thumb ? 0x20U : 0U);
+        fault.registers[15] = 256U;
+        fault.registers[13] = 0x1234U;
+        ArmExceptionContext banks{};
+        const auto saved = fault.cpsr;
+        auto abort = stepArmWithInterrupts(CpuTarget::kArm11, fault, memory,
+                                            banks, {}, 0U, 0U);
+        assert(abort.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
+        assert((fault.cpsr & 0x1FU) == 0x17U);
+        assert((fault.cpsr & 0x20U) == 0U);
+        assert(fault.registers[15] == 12U && fault.registers[14] == 260U);
+        assert(returnFromArmException(fault, banks, 256U));
+        assert(fault.cpsr == saved && fault.registers[13] == 0x1234U);
+    }
+    // An unaligned PC remains a stopped step, not a memory abort.
+    {
+        ArmCpuState fault{};
+        fault.cpsr = 0x1FU;
+        fault.registers[15] = 1U;
+        ArmExceptionContext banks{};
+        auto stopped = stepArmWithInterrupts(CpuTarget::kArm11, fault, memory,
+                                              banks, {}, 0U, 0U);
+        assert(stopped.status == ArmInterruptStepStatus::kStopped);
+        assert(fault.registers[15] == 1U && fault.cpsr == 0x1FU);
+    }
 }
