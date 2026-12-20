@@ -55,6 +55,54 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         }
         return ArmThumbExecuteStatus::kExecuted;
     }
+    // Thumb-1 PUSH/POP register lists, including LR/PC.
+    if ((instruction & 0xFE00U) == 0xB400U ||
+        (instruction & 0xFE00U) == 0xBC00U) {
+        const bool pop = (instruction & 0x0800U) != 0U;
+        const bool extra = (instruction & 0x0100U) != 0U;
+        const std::uint8_t list = static_cast<std::uint8_t>(instruction & 0x00FFU);
+        const unsigned count = static_cast<unsigned>(__builtin_popcount(
+                static_cast<unsigned>(list))) + (extra ? 1U : 0U);
+        if (count == 0U) return ArmThumbExecuteStatus::kUnsupported;
+        const std::uint32_t sp = state.registers[13];
+        const std::uint32_t bytes = count * 4U;
+        std::uint32_t address = sp;
+        if (pop) {
+            if ((sp & 3U) != 0U || sp > 0xFFFFFFFFU - bytes ||
+                static_cast<std::uint64_t>(sp) + bytes > memory.sizeBytes())
+                return ArmThumbExecuteStatus::kUnsupported;
+            std::uint32_t cursor = sp;
+            for (unsigned reg = 0; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) == 0U) continue;
+                std::uint32_t value = 0U;
+                if (!memory.read32(cursor, value)) return ArmThumbExecuteStatus::kUnsupported;
+                state.registers[reg] = value;
+                cursor += 4U;
+            }
+            if (extra) {
+                std::uint32_t value = 0U;
+                if (!memory.read32(cursor, value)) return ArmThumbExecuteStatus::kUnsupported;
+                state.registers[15] = value & ~1U;
+            }
+            state.registers[13] = sp + bytes;
+        } else {
+            if ((sp & 3U) != 0U || sp < bytes) return ArmThumbExecuteStatus::kUnsupported;
+            address = sp - bytes;
+            if (static_cast<std::uint64_t>(address) + bytes > memory.sizeBytes())
+                return ArmThumbExecuteStatus::kUnsupported;
+            std::uint32_t cursor = address;
+            for (unsigned reg = 0; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) == 0U) continue;
+                if (!memory.write32(cursor, state.registers[reg]))
+                    return ArmThumbExecuteStatus::kUnsupported;
+                cursor += 4U;
+            }
+            if (extra && !memory.write32(cursor, state.registers[14]))
+                return ArmThumbExecuteStatus::kUnsupported;
+            state.registers[13] = address;
+        }
+        return ArmThumbExecuteStatus::kExecuted;
+    }
     // Thumb-1 SP-relative word load/store (LDR/STR Rd, [SP, #imm8*4]).
     if ((instruction & 0xF000U) == 0x9000U) {
         const unsigned rd = (instruction >> 8U) & 7U;
