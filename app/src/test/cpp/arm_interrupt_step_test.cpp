@@ -1,4 +1,5 @@
 #include "arm_interrupt_step.h"
+#include "arm_exception_return.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
