@@ -151,6 +151,26 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
         writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
         writeArmStatusFlag(state, ArmStatusFlag::Overflow, overflow);
+    } else if ((op & 0xFC00U) == 0x4000U) {
+        // Thumb format 4: low-register logical operations.
+        const unsigned kind = (op >> 6U) & 15U;
+        if (kind != 0U && kind != 1U && kind != 8U &&
+            kind != 12U && kind != 14U && kind != 15U)
+            return ArmProgramStepStatus::kUnsupportedInstruction;
+        const unsigned rd = op & 7U;
+        const std::uint32_t lhs = state.registers[rd];
+        const std::uint32_t rhs = state.registers[(op >> 3U) & 7U];
+        std::uint32_t result = 0U;
+        switch (kind) {
+            case 0U: case 8U: result = lhs & rhs; break;
+            case 1U: result = lhs ^ rhs; break;
+            case 12U: result = lhs | rhs; break;
+            case 14U: result = lhs & ~rhs; break;
+            case 15U: result = ~rhs; break;
+        }
+        if (kind != 8U) state.registers[rd] = result;
+        writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
