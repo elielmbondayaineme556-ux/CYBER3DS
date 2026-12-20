@@ -230,6 +230,32 @@ int main() {
     assert(byteFailed.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
     assert(readArmRegister(state, 1U, value) && value == 64U);
     assert(memory.read8(63U, byteValue) && byteValue == 0x5AU);
+    // Subtracting a register offset with post-indexing updates only after access.
+    assert(writeArmRegister(state, 1U, 32U));
+    assert(writeArmRegister(state, 2U, 0x11223344U));
+    assert(writeArmRegister(state, 3U, 8U));
+    const auto subtractPost = executeArmA32MemoryTransfer(
+            0xE6012003U, CpuTarget::kArm11, state, memory);
+    assert(subtractPost.status == ArmMemoryTransferStatus::kExecuted);
+    assert(subtractPost.address == 32U);
+    assert(readArmRegister(state, 1U, value) && value == 24U);
+    assert(memory.read32(32U, value) && value == 0x11223344U);
+    // Reject overlapping writeback without changing memory or registers.
+    const auto overlapStore = executeArmA32MemoryTransfer(
+            0xE5A11004U, CpuTarget::kArm11, state, memory);
+    assert(overlapStore.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    assert(readArmRegister(state, 1U, value) && value == 24U);
+    assert(memory.read32(32U, value) && value == 0x11223344U);
+    // A failed unaligned word store must preserve both base and memory.
+    assert(writeArmRegister(state, 1U, 31U));
+    const auto unalignedStore = executeArmA32MemoryTransfer(
+            0xE4A12004U, CpuTarget::kArm11, state, memory);
+    assert(unalignedStore.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    const auto unalignedWrite = executeArmA32MemoryTransfer(
+            0xE4812004U, CpuTarget::kArm11, state, memory);
+    assert(unalignedWrite.status == ArmMemoryTransferStatus::kUnalignedAddress);
+    assert(readArmRegister(state, 1U, value) && value == 31U);
+    assert(memory.read32(32U, value) && value == 0x11223344U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
