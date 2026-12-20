@@ -2,6 +2,7 @@
 #include "memory_manager.h"
 #include "touch_input.h"
 #include "input_state.h"
+#include "input_snapshot.h"
 #include <string>
 #include <jni.h>
 namespace cyber3ds {
@@ -12,8 +13,8 @@ TouchInput gTouchInput;
 InputState gInputState;
 }
 CoreStatus getCoreStatus() noexcept {
-    return {true, "0.57.0-dev",
-        "Noyau natif prêt ; exécution limitée de sept formats Thumb-1 (LSL/LSR/ASR immédiats et opérations immédiates) ; aucun fetch Thumb ni émulation complète"};
+    return {true, "0.59.0-dev",
+        "Noyau natif prêt ; instantané combiné des commandes tactiles et boutons ; exécution CPU encore partielle, aucune émulation 3DS complète"};
 }
 const char* getMemoryManagerStatus() noexcept {
     return gMemoryBudget.limitBytes() == gMemoryBudget.availableBytes()
@@ -91,5 +92,24 @@ Java_com_nexora_cyber3ds_MainActivity_nativeGetInputStatus(JNIEnv* env, jobject)
                 }
                 return out;
             }(cyber3ds::gInputState.buttonMask());
+    return env->NewStringUTF(message.c_str());
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeGetInputSnapshot(JNIEnv* env, jobject) {
+    const cyber3ds::InputSnapshot snapshot =
+            cyber3ds::captureInputSnapshot(cyber3ds::gInputState, cyber3ds::gTouchInput);
+    const std::string message = "Entrées combinées — boutons=0x"
+            + [] (std::uint32_t value) {
+                constexpr char digits[] = "0123456789ABCDEF";
+                std::string out(8, '0');
+                for (int i = 7; i >= 0; --i) {
+                    out[static_cast<std::size_t>(i)] = digits[value & 0xFU];
+                    value >>= 4U;
+                }
+                return out;
+            }(snapshot.buttons)
+            + ", tactile=" + (snapshot.touch.pressed ? "actif" : "inactif")
+            + ", X=" + std::to_string(snapshot.touch.x)
+            + ", Y=" + std::to_string(snapshot.touch.y);
     return env->NewStringUTF(message.c_str());
 }
