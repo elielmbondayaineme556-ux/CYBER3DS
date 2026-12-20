@@ -76,10 +76,17 @@ int main() {
     assert(shiftedLoad.status == ArmMemoryTransferStatus::kExecuted);
     assert(shiftedLoad.address == 32U && shiftedLoad.load);
     assert(readArmRegister(state, 5U, value) && value == 0x0BADF00DU);
-    // Other shift types and register-specified shifts are rejected.
-    const auto unsupportedShift = executeArmA32MemoryTransfer(
-            0xE7812143U, CpuTarget::kArm11, state, memory);
-    assert(unsupportedShift.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    // LSR #0 encodes LSR #32, so the offset is zero.
+    const auto lsr32 = executeArmA32MemoryTransfer(
+            0xE7812023U, CpuTarget::kArm11, state, memory);
+    assert(lsr32.status == ArmMemoryTransferStatus::kExecuted);
+    assert(lsr32.address == 16U);
+    // LSR #1 gives 2, and byte transfers permit this unaligned address.
+    const auto lsr = executeArmA32MemoryTransfer(
+            0xE7C120A3U, CpuTarget::kArm11, state, memory);
+    assert(lsr.status == ArmMemoryTransferStatus::kExecuted);
+    assert(lsr.address == 18U);
+    // Register-specified shifts remain invalid for this encoding.
     const auto registerShift = executeArmA32MemoryTransfer(
             0xE7812113U, CpuTarget::kArm11, state, memory);
     assert(registerShift.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
