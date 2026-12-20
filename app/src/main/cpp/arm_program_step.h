@@ -12,7 +12,8 @@ enum class ArmProgramStepStatus : std::uint8_t {
     kFetchUnaligned = 2,
     kFetchOutOfRange = 3,
     kProgramCounterOverflow = 4,
-    kUnsupportedInstruction = 5
+    kUnsupportedInstruction = 5,
+    kDataAbort = 6
 };
 
 struct ArmProgramStepResult {
