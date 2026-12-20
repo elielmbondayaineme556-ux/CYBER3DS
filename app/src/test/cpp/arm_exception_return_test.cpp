@@ -16,4 +16,21 @@ int main() {
     assert(cpu.registers[13] == 13U && cpu.registers[14] == 14U && cpu.registers[15] == 0x104U);
     assert(exceptionBank(ctx.banks, 0x11U)->sp == 99U);
     assert(!returnFromArmException(cpu, ctx, 0U));
+
+    // Nested IRQ -> FIQ -> IRQ -> user.
+    cpu.cpsr = 0x30U;
+    cpu.registers[13] = 0x100U;
+    cpu.registers[14] = 0x200U;
+    auto irq = planArmException(ArmExceptionKind::kIrq, 0U, cpu.cpsr, 0x304U);
+    assert(enterArmException(cpu, ctx, irq));
+    cpu.registers[13] = 0x400U;
+    cpu.registers[8] = 0x888U;
+    auto nested = planArmException(ArmExceptionKind::kFiq, 0U, cpu.cpsr, 0x504U);
+    assert(enterArmException(cpu, ctx, nested));
+    assert(returnFromArmException(cpu, ctx, 0x508U));
+    assert(cpu.cpsr == irq.newCpsr && cpu.registers[13] == 0x400U);
+    assert(cpu.registers[8] == 0x888U && cpu.registers[14] == 0x304U);
+    assert(returnFromArmException(cpu, ctx, 0x308U));
+    assert(cpu.cpsr == 0x30U && cpu.registers[13] == 0x100U);
+    assert(cpu.registers[14] == 0x200U && cpu.registers[15] == 0x308U);
 }
