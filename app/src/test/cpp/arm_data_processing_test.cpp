@@ -127,6 +127,33 @@ int main() {
     result = executeArmDataProcessing(adcWithoutCarry, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 12U);
 
+    // ARM A32 barrel-shifter coverage: LSL, LSR #32, ASR #32 and RRX.
+    writeArmRegister(state, 1U, 7U);
+    writeArmRegister(state, 2U, 5U);
+    auto addShifted = decodeArmA32(0xE0817082U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(addShifted, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 17U);
+
+    writeArmRegister(state, 2U, 0x80000000U);
+    auto lsr32 = decodeArmA32(0xE1B09022U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(lsr32, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    auto asr32 = decodeArmA32(0xE1B0B042U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(asr32, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFFU);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    writeArmRegister(state, 2U, 5U);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    auto rrx = decodeArmA32(0xE1B0A062U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(rrx, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000002U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
     auto invalidTst = decodeArmA32(0xE3000007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
 
