@@ -106,6 +106,30 @@ public class MainActivity extends Activity {
         lower.setAdjustViewBounds(true);
         lower.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         lower.setVisibility(View.GONE);
+        lower.setOnTouchListener((view, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN
+                    || event.getAction() == android.view.MotionEvent.ACTION_MOVE
+                    || event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                android.graphics.drawable.Drawable drawable = lower.getDrawable();
+                if (drawable == null || lower.getWidth() == 0 || lower.getHeight() == 0) return true;
+                float imageWidth = drawable.getIntrinsicWidth();
+                float imageHeight = drawable.getIntrinsicHeight();
+                float scale = Math.min(lower.getWidth() / imageWidth, lower.getHeight() / imageHeight);
+                float drawnWidth = imageWidth * scale;
+                float drawnHeight = imageHeight * scale;
+                float left = (lower.getWidth() - drawnWidth) / 2f;
+                float top = (lower.getHeight() - drawnHeight) / 2f;
+                float imageX = (event.getX() - left) / scale;
+                float imageY = (event.getY() - top) / scale;
+                if (imageX >= 0 && imageX < 320 && imageY >= 0 && imageY < 240) {
+                    statusInfo.setText(String.format(Locale.US,
+                            "Écran inférieur — toucher détecté : X=%d, Y=%d",
+                            (int) imageX, (int) imageY));
+                }
+                return true;
+            }
+            return true;
+        });
         previewButton.setOnClickListener(view -> {
             if (!NATIVE_LIBRARY_LOADED) {
                 statusInfo.setText("Aperçu indisponible : noyau non chargé.");
