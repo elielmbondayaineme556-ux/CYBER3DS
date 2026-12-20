@@ -1,9 +1,10 @@
 #pragma once
 #include "arm_interrupt_dispatch.h"
+#include "arm_condition_state.h"
 #include "arm_mixed_program_run.h"
 
 namespace cyber3ds {
-enum class ArmInterruptStepStatus { kInterruptTaken, kInstructionExecuted, kStopped };
+enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kInstructionExecuted, kStopped };
 struct ArmInterruptStepResult {
     ArmInterruptStepStatus status;
     ArmMixedProgramRunResult instruction;
@@ -16,6 +17,32 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
         std::uint32_t returnAddress) noexcept {
     if (dispatchArmInterrupt(cpu, context, lines, vectorBase, returnAddress))
         return {ArmInterruptStepStatus::kInterruptTaken, {}};
+    // SWI is synchronous: only recognize it after interrupt sampling and
+    // a successful aligned fetch. A failed A32 condition is not an exception.
+    const auto pc = cpu.registers[kArmProgramCounter];
+    if (target == CpuTarget::kArm9 || target == CpuTarget::kArm11) {
+        bool swi = false;
+        std::uint32_t advance = 0U;
+        if (readArmInstructionSetState(cpu) == ArmInstructionSetState::kA32) {
+            std::uint32_t op = 0U;
+            if ((pc & 3U) == 0U && pc <= 0xFFFFFFFBU && memory.read32(pc, op)) {
+                const auto cond = static_cast<std::uint8_t>(op >> 28U);
+                swi = (op & 0x0F000000U) == 0x0F000000U &&
+                      cond < 15U && evaluateArmConditionForState(cond, cpu);
+                advance = 4U;
+            }
+        } else {
+            std::uint16_t op = 0U;
+            if ((pc & 1U) == 0U && pc <= 0xFFFFFFFDU && memory.read16(pc, op)) {
+                swi = (op & 0xFF00U) == 0xDF00U;
+                advance = 2U;
+            }
+        }
+        if (swi && enterArmException(cpu, context,
+                planArmException(ArmExceptionKind::kSoftwareInterrupt,
+                                 vectorBase, cpu.cpsr, pc + advance)))
+            return {ArmInterruptStepStatus::kSoftwareInterruptTaken, {}};
+    }
     auto result = runArmMixedProgram(target, cpu, memory, 1U);
     return {result.status == ArmMixedProgramRunStatus::kStepLimitReached
             ? ArmInterruptStepStatus::kInstructionExecuted
