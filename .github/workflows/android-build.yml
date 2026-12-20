@@ -1,5 +1,5 @@
 name: Android prototype build
-# CYBER3DS 0.91.0: implement Thumb BX branch exchange and state switching tests.
+# CYBER3DS 0.91.0: preserve BX dispatch result and verify branch-exchange tests.
 
 on:
   push:
