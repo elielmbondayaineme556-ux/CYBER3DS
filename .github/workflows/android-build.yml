@@ -151,6 +151,7 @@ jobs:
             app/src/main/cpp/arm_condition_state.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+  app/src/main/cpp/input_port.cpp \
             app/src/test/cpp/arm_memory_transfer_test.cpp \
             -o /tmp/cyber3ds-arm-memory-transfer-test
           /tmp/cyber3ds-arm-memory-transfer-test
