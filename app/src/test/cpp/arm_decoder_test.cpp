@@ -133,7 +133,7 @@ int main() {
                 cmn.operation == ArmDataOperation::kCmn,
                 "CMN immédiat reconnu");
 
-    const auto malformedCmn = decodeArmA32(0xE3511005U, CpuTarget::kArm11);
+    const auto malformedCmn = decodeArmA32(0xE3711005U, CpuTarget::kArm11);
     ok &= check(malformedCmn.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "CMN avec Rd non nul rejeté");
 
