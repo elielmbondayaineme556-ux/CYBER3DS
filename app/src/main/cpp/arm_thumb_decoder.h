@@ -28,7 +28,11 @@ enum class ArmThumbOperation : std::uint8_t {
     kNegRegister = 15,
     kCmpRegister = 16,
     kCmnRegister = 17,
-    kMulRegister = 18
+    kMulRegister = 18,
+    kLslRegister = 19,
+    kLsrRegister = 20,
+    kAsrRegister = 21,
+    kRorRegister = 22
 };
 
 struct DecodedArmThumbInstruction {
