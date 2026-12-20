@@ -257,6 +257,28 @@ int main() {
     assert(unalignedWrite.status == ArmMemoryTransferStatus::kUnalignedAddress);
     assert(readArmRegister(state, 1U, value) && value == 31U);
     assert(memory.read32(32U, value) && value == 0x11223344U);
+    // LDMIA R1!, {R2,R3}: stage all reads before changing registers.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(memory.write32(16U, 0x11111111U));
+    assert(memory.write32(20U, 0x22222222U));
+    const auto ldm = executeArmA32MemoryTransfer(0xE8B1000CU, CpuTarget::kArm11, state, memory);
+    assert(ldm.status == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(state, 1U, value) && value == 24U);
+    assert(readArmRegister(state, 2U, value) && value == 0x11111111U);
+    assert(readArmRegister(state, 3U, value) && value == 0x22222222U);
+    // LDMDB R1!, {R2,R3} reads the same addresses in ascending order.
+    const auto ldmdb = executeArmA32MemoryTransfer(0xE931000CU, CpuTarget::kArm11, state, memory);
+    assert(ldmdb.status == ArmMemoryTransferStatus::kExecuted && ldmdb.address == 16U);
+    assert(readArmRegister(state, 1U, value) && value == 16U);
+    // Crossing the end of memory must not partially update registers.
+    assert(writeArmRegister(state, 1U, 60U));
+    assert(writeArmRegister(state, 2U, 0xABCDEF01U));
+    const auto failedLdm = executeArmA32MemoryTransfer(0xE8B1000CU, CpuTarget::kArm11, state, memory);
+    assert(failedLdm.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(state, 1U, value) && value == 60U);
+    assert(readArmRegister(state, 2U, value) && value == 0xABCDEF01U);
+    const auto overlapLdm = executeArmA32MemoryTransfer(0xE8B10002U, CpuTarget::kArm11, state, memory);
+    assert(overlapLdm.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
