@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(cyber3ds_core LANGUAGES CXX)
 
+# Keep the bounded mixed A32/Thumb execution path in the Android native library.
+
 add_library(cyber3ds_core SHARED
     cyber_core.cpp
     cpu_module.cpp
