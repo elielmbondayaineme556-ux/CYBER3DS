@@ -16,6 +16,20 @@ ArmThumbStepResult executeArmThumbFetchedStep(
 
     ArmThumbExecuteStatus execution = ArmThumbExecuteStatus::kUnsupported;
     bool branchTaken = false;
+    // Thumb-1 unconditional branch (B): sign-extend imm11, then scale by two.
+    if ((fetched.instructionHalfword & 0xF800U) == 0xE000U) {
+        const std::uint32_t rawOffset = fetched.instructionHalfword & 0x07FFU;
+        const std::int32_t signedOffset = (rawOffset & 0x0400U) != 0U
+                ? static_cast<std::int32_t>(rawOffset) - 0x0800
+                : static_cast<std::int32_t>(rawOffset);
+        const std::int64_t target = static_cast<std::int64_t>(instructionAddress)
+                + 4LL + static_cast<std::int64_t>(signedOffset) * 2LL;
+        if (target >= 0LL && target <= 0xFFFFFFFFLL && (target & 1LL) == 0LL) {
+            state.registers[kArmProgramCounter] = static_cast<std::uint32_t>(target);
+            branchTaken = true;
+            execution = ArmThumbExecuteStatus::kExecuted;
+        }
+    }
     // Thumb-1 conditional branch (B<cond>), using CPSR N/Z/C/V flags.
     if ((fetched.instructionHalfword & 0xF000U) == 0xD000U) {
         const std::uint8_t condition = static_cast<std::uint8_t>(
