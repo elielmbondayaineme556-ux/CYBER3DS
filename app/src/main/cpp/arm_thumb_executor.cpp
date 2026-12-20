@@ -130,6 +130,31 @@ ArmThumbExecuteStatus executeArmThumbInstruction(
             setSubFlags(state, lhs, immediate, result);
             state.registers[decoded.rd] = result;
             return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kAndRegister:
+            result = lhs & state.registers[decoded.rs];
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kEorRegister:
+            result = lhs ^ state.registers[decoded.rs];
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kOrrRegister:
+            result = lhs | state.registers[decoded.rs];
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kBicRegister:
+            result = lhs & ~state.registers[decoded.rs];
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kMvnRegister:
+            result = ~state.registers[decoded.rs];
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
     }
 
     return ArmThumbExecuteStatus::kUnsupported;
