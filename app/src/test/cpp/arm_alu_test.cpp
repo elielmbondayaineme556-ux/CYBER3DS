@@ -34,6 +34,22 @@ int main() {
     result = armSubtractWithCarry(0U, 0U, false);
     assert(result.value == kMax && !result.carry && !result.overflow);
 
-    std::cout << "ARM ALU arithmetic tests passed\n";
+    // Signed overflow and carry/borrow boundaries.
+    result = armAddWithCarry(0x80000000U, 0x80000000U, false);
+    assert(result.value == 0U && result.carry && result.overflow);
+
+    result = armAddWithCarry(0x7FFFFFFFU, 0x7FFFFFFFU, true);
+    assert(result.value == 0xFFFFFFFFU && !result.carry && result.overflow);
+
+    result = armSubtractWithCarry(0x80000000U, 0xFFFFFFFFU, true);
+    assert(result.value == 0x80000001U && !result.carry && !result.overflow);
+
+    result = armSubtractWithCarry(0x7FFFFFFFU, 0xFFFFFFFFU, true);
+    assert(result.value == 0x80000000U && !result.carry && result.overflow);
+
+    result = armSubtractWithCarry(0U, 1U, true);
+    assert(result.value == kMax && !result.carry && !result.overflow);
+
+    std::cout << "ARM ALU arithmetic tests passed\\n";
     return 0;
 }
