@@ -107,10 +107,7 @@ ArmExecutionResult executeArmDataProcessing(
                             ? kNegativeMask : 0U) | (source >> 1U);
                     shifterCarry = (source & 1U) != 0U;
                 } else {
-                    operand2 = rotateRight(source,
-                            static_cast<std::uint8_t>(shiftAmount / 2U));
-                    // rotateRight accepts an ARM immediate's halfword count; register
-                    // shifts specify a direct bit count, so use the direct rotation here.
+                    // Register shifts specify a direct bit count.
                     operand2 = (source >> shiftAmount) |
                             (source << (32U - shiftAmount));
                     shifterCarry = (operand2 & kNegativeMask) != 0U;
