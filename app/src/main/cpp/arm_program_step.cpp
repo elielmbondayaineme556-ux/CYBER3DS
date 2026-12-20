@@ -63,6 +63,10 @@ ArmProgramStepResult executeArmA32ProgramStep(
     if (fetched.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange)
         return {ArmProgramStepStatus::kFetchOutOfRange, pc, pc, fetched};
 
+    if (fetched.step.kind == ArmUnifiedStepKind::kMemoryTransfer &&
+        fetched.step.memoryStatus == ArmMemoryTransferStatus::kMemoryOutOfRange)
+        return {ArmProgramStepStatus::kDataAbort, pc, pc, fetched};
+
     bool conditionFailed = false;
     if (!instructionCompleted(fetched, conditionFailed))
         return {ArmProgramStepStatus::kUnsupportedInstruction, pc, pc, fetched};
