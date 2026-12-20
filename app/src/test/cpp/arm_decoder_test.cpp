@@ -84,6 +84,20 @@ int main() {
                 orrImmediate.operation == ArmDataOperation::kOrr,
                 "ORR immédiat reconnu");
 
+    const auto bicImmediate = decodeArmA32(0xE3C01005U, CpuTarget::kArm11);
+    ok &= check(bicImmediate.status == ArmDecodeStatus::kDecoded &&
+                bicImmediate.operation == ArmDataOperation::kBic,
+                "BIC immédiat reconnu");
+
+    const auto mvnImmediate = decodeArmA32(0xE3E02000U, CpuTarget::kArm11);
+    ok &= check(mvnImmediate.status == ArmDecodeStatus::kDecoded &&
+                mvnImmediate.operation == ArmDataOperation::kMvn,
+                "MVN immédiat reconnu");
+
+    const auto malformedMvn = decodeArmA32(0xE3E12000U, CpuTarget::kArm11);
+    ok &= check(malformedMvn.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "champ Rn non nul de MVN rejeté");
+
     const auto conditionalMov = decodeArmA32(0x03A00001U, CpuTarget::kArm11);
     ok &= check(conditionalMov.status == ArmDecodeStatus::kDecoded &&
                 conditionalMov.condition == 0,
