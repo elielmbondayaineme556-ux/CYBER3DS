@@ -37,6 +37,22 @@ ArmThumbExecuteStatus executeArmThumbInstruction(
         return ArmThumbExecuteStatus::kInvalidState;
     }
 
+    // Thumb format 2: ADD/SUB register or 3-bit immediate.
+    if ((instruction & 0xF800U) == 0x1800U) {
+        const unsigned rd = instruction & 7U;
+        const unsigned rs = (instruction >> 3U) & 7U;
+        const unsigned operand = (instruction >> 6U) & 7U;
+        const bool immediate = (instruction & 0x0400U) != 0U;
+        const bool subtract = (instruction & 0x0200U) != 0U;
+        const std::uint32_t lhs = state.registers[rs];
+        const std::uint32_t rhs = immediate ? operand : state.registers[operand];
+        const std::uint32_t result = subtract ? lhs - rhs : lhs + rhs;
+        if (subtract) setSubFlags(state, lhs, rhs, result);
+        else setAddFlags(state, lhs, rhs, result);
+        state.registers[rd] = result;
+        return ArmThumbExecuteStatus::kExecuted;
+    }
+
     const DecodedArmThumbInstruction decoded =
             decodeArmThumbInstruction(instruction);
     if (decoded.status != ArmThumbDecodeStatus::kDecoded) {
