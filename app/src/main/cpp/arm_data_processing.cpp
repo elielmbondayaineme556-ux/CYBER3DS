@@ -33,6 +33,7 @@ ArmExecutionResult executeArmDataProcessing(
     }
 
     if (instruction.operation != ArmDataOperation::kCmp &&
+        instruction.operation != ArmDataOperation::kCmn &&
         instruction.operation != ArmDataOperation::kTst &&
         instruction.operation != ArmDataOperation::kTeq &&
         instruction.rd >= kArmProgramCounter) {
@@ -108,6 +109,7 @@ ArmExecutionResult executeArmDataProcessing(
             result = ~operand2;
             break;
         case ArmDataOperation::kAdd:
+        case ArmDataOperation::kCmn:
             alu = armAddWithCarry(left, operand2, false);
             result = alu.value;
             arithmetic = true;
@@ -118,16 +120,40 @@ ArmExecutionResult executeArmDataProcessing(
             result = alu.value;
             arithmetic = true;
             break;
+        case ArmDataOperation::kRsb:
+            alu = armSubtractWithCarry(operand2, left, true);
+            result = alu.value;
+            arithmetic = true;
+            break;
+        case ArmDataOperation::kAdc:
+            alu = armAddWithCarry(left, operand2,
+                    readArmStatusFlag(state, ArmStatusFlag::Carry));
+            result = alu.value;
+            arithmetic = true;
+            break;
+        case ArmDataOperation::kSbc:
+            alu = armSubtractWithCarry(left, operand2,
+                    readArmStatusFlag(state, ArmStatusFlag::Carry));
+            result = alu.value;
+            arithmetic = true;
+            break;
+        case ArmDataOperation::kRsc:
+            alu = armSubtractWithCarry(operand2, left,
+                    readArmStatusFlag(state, ArmStatusFlag::Carry));
+            result = alu.value;
+            arithmetic = true;
+            break;
         default:
             return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
     }
 
     const bool testOperation = instruction.operation == ArmDataOperation::kTst ||
             instruction.operation == ArmDataOperation::kTeq;
-    const bool writesResult = instruction.operation != ArmDataOperation::kCmp &&
-            !testOperation;
+    const bool compareOperation = instruction.operation == ArmDataOperation::kCmp ||
+            instruction.operation == ArmDataOperation::kCmn;
+    const bool writesResult = !compareOperation && !testOperation;
     const bool writesFlags = instruction.set_flags ||
-            instruction.operation == ArmDataOperation::kCmp || testOperation;
+            compareOperation || testOperation;
 
     if (writesResult && !writeArmRegister(state, instruction.rd, result)) {
         return {ArmExecutionStatus::kInvalidInstruction, 0U};
