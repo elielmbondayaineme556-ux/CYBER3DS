@@ -57,7 +57,7 @@ int main() {
     const auto branchSkipped = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
     assert(branchSkipped.status == ArmProgramStepStatus::kConditionFailed);
-    assert(branched.pcBefore == 20U && branched.pcAfter == 32U);
+    assert(branchSkipped.pcBefore == 36U && branchSkipped.pcAfter == 40U);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 40U);
 
     // A32 BX r3 transfers control into Thumb state and preserves target alignment.
