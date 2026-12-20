@@ -181,6 +181,34 @@ int main() {
     assert(state.registers[0] == 0xFFFFFFFFU && readArmStatusFlag(state, ArmStatusFlag::Negative));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // Thumb logical operations preserve carry and overflow.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[0] = 0xF0U;
+    state.registers[1] = 0x0FU;
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+    assert(memory.write16(0U, 0x4008U)); // ANDS r0,r1
+    assert(memory.write16(2U, 0x4048U)); // EORS r0,r1
+    assert(memory.write16(4U, 0x4208U)); // TST r0,r1
+    assert(memory.write16(6U, 0x4308U)); // ORRS r0,r1
+    assert(memory.write16(8U, 0x4388U)); // BICS r0,r1
+    assert(memory.write16(10U, 0x43C8U)); // MVNS r0,r1
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0U && readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 15U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 15U && !readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 15U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFFF0U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
