@@ -1,10 +1,13 @@
 #include "cyber_core.h"
 #include "memory_manager.h"
+#include "touch_input.h"
+#include <string>
 #include <jni.h>
 namespace cyber3ds {
 namespace {
 constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
+TouchInput gTouchInput;
 }
 CoreStatus getCoreStatus() noexcept {
     return {true, "0.35.0-dev",
@@ -52,4 +55,20 @@ Java_com_nexora_cyber3ds_MainActivity_nativePreview(JNIEnv* env, jobject, jint s
     jintArray result = env->NewIntArray(static_cast<jsize>(argb.size()));
     if (result) env->SetIntArrayRegion(result, 0, static_cast<jsize>(argb.size()), argb.data());
     return result;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeUpdateTouch(JNIEnv*, jobject, jint x, jint y, jboolean pressed) {
+    if (x < 0 || y < 0) return;
+    cyber3ds::gTouchInput.update(static_cast<std::uint32_t>(x),
+            static_cast<std::uint32_t>(y), pressed == JNI_TRUE);
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeGetTouchStatus(JNIEnv* env, jobject) {
+    const cyber3ds::TouchState state = cyber3ds::gTouchInput.state();
+    const std::string message = state.pressed
+            ? "Entrée tactile native active — X=" + std::to_string(state.x)
+                    + ", Y=" + std::to_string(state.y)
+            : "Entrée tactile native inactive";
+    return env->NewStringUTF(message.c_str());
 }
