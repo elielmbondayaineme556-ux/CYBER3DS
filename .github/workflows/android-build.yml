@@ -1,4 +1,5 @@
 name: Android prototype build
+# CYBER3DS 0.80.0: validate the expanded Thumb register ALU test suite.
 
 on:
   push:
