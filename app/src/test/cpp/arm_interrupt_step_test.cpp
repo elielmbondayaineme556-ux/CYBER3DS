@@ -4,7 +4,7 @@
 #include <cassert>
 using namespace cyber3ds;
 int main() {
-    std::array<std::uint8_t, 128> bytes{};
+    std::array<std::uint8_t, 256> bytes{};
     ArmMemoryBus memory(bytes.data(), bytes.size());
     ArmCpuState cpu{};
     cpu.cpsr = 0x1FU;
