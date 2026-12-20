@@ -104,7 +104,12 @@ int main() {
     assert(bxNeSkipped.executionStatus == ArmExecutionStatus::kConditionFailed);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
-    const auto unsupported = executeArmA32UnifiedStep(0xE8000000U,
+    // Empty register lists remain unsupported in the bounded LDM/STM subset.
+    const auto emptyMultiple = executeArmA32UnifiedStep(0xE8000000U,
+            CpuTarget::kArm11, state, memory);
+    assert(emptyMultiple.kind == ArmUnifiedStepKind::kMemoryTransfer);
+    assert(emptyMultiple.memoryStatus == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    const auto unsupported = executeArmA32UnifiedStep(0xEF000000U,
             CpuTarget::kArm11, state, memory);
     assert(unsupported.kind == ArmUnifiedStepKind::kUnsupportedClass);
 
