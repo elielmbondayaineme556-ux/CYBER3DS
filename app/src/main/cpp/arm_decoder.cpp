@@ -13,6 +13,8 @@ bool mapOperation(std::uint8_t opcode, ArmDataOperation* operation) noexcept {
         case 1: *operation = ArmDataOperation::kEor; return true;
         case 2: *operation = ArmDataOperation::kSub; return true;
         case 4: *operation = ArmDataOperation::kAdd; return true;
+        case 8: *operation = ArmDataOperation::kTst; return true;
+        case 9: *operation = ArmDataOperation::kTeq; return true;
         case 10: *operation = ArmDataOperation::kCmp; return true;
         case 12: *operation = ArmDataOperation::kOrr; return true;
         case 13: *operation = ArmDataOperation::kMov; return true;
@@ -48,6 +50,11 @@ DecodedArmInstruction decodeArmA32(std::uint32_t word,
     }
 
     const bool setFlags = ((word >> 20U) & 1U) != 0U;
+    const bool testOperation = operation == ArmDataOperation::kTst ||
+            operation == ArmDataOperation::kTeq;
+    if (testOperation && (!setFlags || ((word >> 12U) & 0x0FU) != 0U)) {
+        return rejected(ArmDecodeStatus::kUnsupportedEncoding);
+    }
     if (operation == ArmDataOperation::kCmp && (!setFlags || ((word >> 12U) & 0x0FU) != 0U)) {
         return rejected(ArmDecodeStatus::kUnsupportedEncoding);
     }
