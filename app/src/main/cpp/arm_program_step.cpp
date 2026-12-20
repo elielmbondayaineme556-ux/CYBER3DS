@@ -109,6 +109,24 @@ ArmProgramStepStatus executeArmThumbProgramStep(
                 return ArmProgramStepStatus::kProgramCounterOverflow;
             next = static_cast<std::uint32_t>(dest);
         }
+    } else if ((op & 0xF800U) == 0x1800U) {
+        // Thumb format 2: ADD/SUB register or 3-bit immediate.
+        const unsigned rd = op & 7U;
+        const unsigned rn = (op >> 3U) & 7U;
+        const unsigned operand = (op >> 6U) & 7U;
+        const bool immediate = (op & 0x0400U) != 0U;
+        const bool sub = (op & 0x0200U) != 0U;
+        const std::uint32_t lhs = state.registers[rn];
+        const std::uint32_t rhs = immediate ? operand : state.registers[operand];
+        const std::uint32_t result = sub ? lhs - rhs : lhs + rhs;
+        const bool carry = sub ? lhs >= rhs : result < lhs;
+        const bool overflow = sub ? ((lhs ^ rhs) & (lhs ^ result) & 0x80000000U) != 0U
+                                  : (~(lhs ^ rhs) & (lhs ^ result) & 0x80000000U) != 0U;
+        state.registers[rd] = result;
+        writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
+        writeArmStatusFlag(state, ArmStatusFlag::Overflow, overflow);
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
