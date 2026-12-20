@@ -37,6 +37,26 @@ ArmThumbExecuteStatus executeArmThumbInstruction(
         return ArmThumbExecuteStatus::kInvalidState;
     }
 
+    // Thumb format 5: high-register ADD, CMP and MOV.
+    // PC operands are left unsupported until branch/interworking semantics are modelled.
+    if ((instruction & 0xFC00U) == 0x4400U) {
+        const unsigned operation = (instruction >> 8U) & 3U;
+        const unsigned rd = (instruction & 7U) | ((instruction >> 4U) & 8U);
+        const unsigned rs = (instruction >> 3U) & 0xFU;
+        if (rd == 15U || rs == 15U || operation == 3U)
+            return ArmThumbExecuteStatus::kUnsupported;
+        const std::uint32_t lhs = state.registers[rd];
+        const std::uint32_t rhs = state.registers[rs];
+        if (operation == 0U) {
+            state.registers[rd] = lhs + rhs;
+        } else if (operation == 1U) {
+            setSubFlags(state, lhs, rhs, lhs - rhs);
+        } else {
+            state.registers[rd] = rhs;
+        }
+        return ArmThumbExecuteStatus::kExecuted;
+    }
+
     // Thumb format 2: ADD/SUB register or 3-bit immediate.
     if ((instruction & 0xF800U) == 0x1800U) {
         const unsigned rd = instruction & 7U;
