@@ -76,6 +76,18 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    auto bic = decodeArmA32(0xE3C01005U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(bic, state);
+    assert(result.status == ArmExecutionStatus::kExecuted);
+    assert(result.value == 8U);
+    assert(readArmRegister(state, 1U, value) && value == 8U);
+
+    auto mvn = decodeArmA32(0xE3E02000U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(mvn, state);
+    assert(result.status == ArmExecutionStatus::kExecuted);
+    assert(result.value == 0xFFFFFFFFU);
+    assert(readArmRegister(state, 2U, value) && value == 0xFFFFFFFFU);
+
     auto invalidTst = decodeArmA32(0xE3000007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
 
