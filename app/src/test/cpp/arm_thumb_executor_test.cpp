@@ -128,7 +128,7 @@ int main() {
     state.registers[0] = 0xFFFFFFFFU;
     state.registers[1] = 0U;
     writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
-    assert(executeArmThumbInstruction(state, 0x4088U) ==
+    assert(executeArmThumbInstruction(state, 0x4148U) ==
            ArmThumbExecuteStatus::kExecuted); // ADC r0, r1
     assert(state.registers[0] == 0U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
@@ -137,7 +137,7 @@ int main() {
     state.registers[0] = 5U;
     state.registers[1] = 2U;
     writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
-    assert(executeArmThumbInstruction(state, 0x40C8U) ==
+    assert(executeArmThumbInstruction(state, 0x4188U) ==
            ArmThumbExecuteStatus::kExecuted); // SBC r0, r1
     assert(state.registers[0] == 2U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
@@ -173,6 +173,33 @@ int main() {
     assert(executeArmThumbInstruction(state, 0x4348U) ==
            ArmThumbExecuteStatus::kExecuted); // MUL r0, r1
     assert(state.registers[0] == 42U);
+
+    // Register shifts and rotate use the low byte of Rs as shift amount.
+    state.registers[1] = 0x80000001U;
+    state.registers[2] = 1U;
+    assert(executeArmThumbInstruction(state, 0x408AU) ==
+           ArmThumbExecuteStatus::kExecuted); // LSLS r2, r1
+    assert(state.registers[2] == 2U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    state.registers[1] = 0x80000001U;
+    state.registers[2] = 32U;
+    assert(executeArmThumbInstruction(state, 0x40CAU) ==
+           ArmThumbExecuteStatus::kExecuted); // LSRS r2, r1, #32
+    assert(state.registers[2] == 0U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    state.registers[1] = 0x80000000U;
+    state.registers[2] = 4U;
+    assert(executeArmThumbInstruction(state, 0x410AU) ==
+           ArmThumbExecuteStatus::kExecuted); // ASRS r2, r1, #4
+    assert(state.registers[2] == 0xF8000000U);
+
+    state.registers[1] = 0x80000001U;
+    state.registers[2] = 1U;
+    assert(executeArmThumbInstruction(state, 0x41CAU) ==
+           ArmThumbExecuteStatus::kExecuted); // RORS r2, r1, #1
+    assert(state.registers[2] == 0xC0000000U);
 
     // No execution outside Thumb state; unsupported formats remain rejected.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
