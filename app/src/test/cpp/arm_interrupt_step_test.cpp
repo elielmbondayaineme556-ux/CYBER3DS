@@ -68,8 +68,6 @@ int main() {
     assert(cpu.registers[15] == 80U && (cpu.cpsr & 0x1FU) == 0x1FU);
     // MOVS PC, LR returns to Thumb when SPSR.T was set.
     cpu.cpsr |= 0x20U;
-    auto swi = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
-    (void)swi;
     cpu.cpsr |= 0x20U;
     cpu.registers[15] = 80U;
     assert(memory.write16(80U, 0xDF00U));
