@@ -76,7 +76,7 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    auto invalidTst = decodeArmA32(0xE2110007U, CpuTarget::kArm11);
+    auto invalidTst = decodeArmA32(0xE3010007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
 
     std::cout << "ARM bounded data-processing tests passed\n";
