@@ -74,7 +74,34 @@ ArmExecutionResult executeArmDataProcessing(
                 (static_cast<std::uint32_t>(instruction.immediate) >> 7U) & 0x1FU;
         const std::uint32_t shiftType =
                 (static_cast<std::uint32_t>(instruction.immediate) >> 5U) & 0x03U;
-        switch (shiftType) {
+        const bool byRegister = (instruction.immediate & 0x10U) != 0U;
+        if (byRegister) {
+            const auto rs = static_cast<std::uint8_t>((instruction.immediate >> 8U) & 15U);
+            std::uint32_t shiftRegister = 0U;
+            if ((instruction.immediate & 0x80U) != 0U || rs == kArmProgramCounter ||
+                !readArmRegister(state, rs, shiftRegister))
+                return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
+            const std::uint32_t n = shiftRegister & 0xFFU;
+            operand2 = source;
+            if (n != 0U) {
+                if (shiftType == 0U) {
+                    shifterCarry = n <= 32U && ((source >> (32U - n)) & 1U);
+                    operand2 = n < 32U ? source << n : 0U;
+                } else if (shiftType == 1U) {
+                    shifterCarry = n <= 32U && ((source >> (n - 1U)) & 1U);
+                    operand2 = n < 32U ? source >> n : 0U;
+                } else if (shiftType == 2U) {
+                    const bool negative = (source & kNegativeMask) != 0U;
+                    shifterCarry = n >= 32U ? negative : ((source >> (n - 1U)) & 1U);
+                    operand2 = n >= 32U ? (negative ? 0xFFFFFFFFU : 0U) : source >> n;
+                    if (negative && n < 32U) operand2 |= 0xFFFFFFFFU << (32U - n);
+                } else {
+                    const std::uint32_t r = n & 31U;
+                    operand2 = r == 0U ? source : (source >> r) | (source << (32U - r));
+                    shifterCarry = (operand2 & kNegativeMask) != 0U;
+                }
+            }
+        } else switch (shiftType) {
             case 0U: // LSL
                 if (shiftAmount == 0U) {
                     operand2 = source;
