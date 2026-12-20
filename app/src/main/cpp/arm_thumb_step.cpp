@@ -31,7 +31,7 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         }
     }
     // Thumb-1 conditional branch (B<cond>), using CPSR N/Z/C/V flags.
-    if ((fetched.instructionHalfword & 0xF000U) == 0xD000U) {
+    else if ((fetched.instructionHalfword & 0xF000U) == 0xD000U) {
         const std::uint8_t condition = static_cast<std::uint8_t>(
                 (fetched.instructionHalfword >> 8U) & 0x0FU);
         if (condition == 0x0EU || condition == 0x0FU ||
