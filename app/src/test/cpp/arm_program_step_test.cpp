@@ -255,6 +255,26 @@ int main() {
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[0] == 0xFFFFFFFCU && readArmStatusFlag(state, ArmStatusFlag::Zero) == false);
 
+    // Thumb high registers and exchange to A32.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[8] = 7U;
+    state.registers[1] = 5U;
+    assert(memory.write16(0U, 0x4488U)); // ADD r8,r1
+    assert(memory.write16(2U, 0x4680U)); // MOV r8,r0
+    assert(memory.write16(4U, 0x4588U)); // CMP r8,r1
+    assert(memory.write16(6U, 0x4708U)); // BX r1
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[8] == 12U);
+    state.registers[0] = 5U;
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[8] == 5U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    state.registers[1] = 0x20U;
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 0x20U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
