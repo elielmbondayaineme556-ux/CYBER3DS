@@ -47,4 +47,34 @@ ArmBranchResult executeArmA32Branch(
             static_cast<std::uint32_t>(targetAddress)};
 }
 
+ArmBranchResult executeArmA32BranchExchange(
+        std::uint32_t word, ArmCpuState& state) noexcept {
+    if ((word & 0x0FFFFFF0U) != 0x012FFF10U)
+        return {ArmBranchStatus::kInvalidEncoding, 0U};
+
+    const std::uint8_t condition =
+            static_cast<std::uint8_t>((word >> 28U) & 0x0FU);
+    if (condition == 0x0FU)
+        return {ArmBranchStatus::kInvalidCondition, 0U};
+    if (!evaluateArmConditionForState(condition, state))
+        return {ArmBranchStatus::kConditionFailed, 0U};
+
+    const unsigned rm = word & 0x0FU;
+    const std::uint32_t pc = state.registers[kArmProgramCounter];
+    if (rm == kArmProgramCounter && pc > 0xFFFFFFF7U)
+        return {ArmBranchStatus::kAddressOutOfRange, 0U};
+
+    // Reading R15 in A32 observes the instruction address plus eight bytes.
+    const std::uint32_t target = rm == kArmProgramCounter
+            ? pc + 8U : state.registers[rm];
+    const bool targetThumb = (target & 1U) != 0U;
+    const std::uint32_t alignedTarget = targetThumb
+            ? (target & ~1U) : (target & ~3U);
+
+    state.registers[kArmProgramCounter] = alignedTarget;
+    writeArmInstructionSetState(state, targetThumb
+            ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
+    return {ArmBranchStatus::kExecuted, alignedTarget};
+}
+
 }  // namespace cyber3ds
