@@ -33,4 +33,27 @@ int main() {
     assert(returnFromArmException(cpu, ctx, 0x308U));
     assert(cpu.cpsr == 0x30U && cpu.registers[13] == 0x100U);
     assert(cpu.registers[14] == 0x200U && cpu.registers[15] == 0x308U);
+
+    // Invalid saved mode must not partially restore registers or banks.
+    cpu.cpsr = 0x11U;
+    cpu.registers[8] = 0xABU;
+    cpu.registers[13] = 0xCDU;
+    cpu.registers[14] = 0xEFU;
+    exceptionBank(ctx.banks, 0x11U)->spsr = 0U;
+    const auto before = cpu;
+    const auto banksBefore = ctx;
+    assert(!returnFromArmException(cpu, ctx, 0x900U));
+    assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
+    assert(ctx.fiqR8R12 == banksBefore.fiqR8R12);
+    assert(ctx.sharedR8R12 == banksBefore.sharedR8R12);
+    for (unsigned n = 0; n < ctx.banks.banks.size(); ++n) {
+        assert(ctx.banks.banks[n].sp == banksBefore.banks.banks[n].sp);
+        assert(ctx.banks.banks[n].lr == banksBefore.banks.banks[n].lr);
+        assert(ctx.banks.banks[n].spsr == banksBefore.banks.banks[n].spsr);
+    }
+    // A same-mode return keeps the active SP and LR.
+    exceptionBank(ctx.banks, 0x11U)->spsr = 0x11U;
+    assert(returnFromArmException(cpu, ctx, 0x904U));
+    assert(cpu.registers[8] == 0xABU && cpu.registers[13] == 0xCDU);
+    assert(cpu.registers[14] == 0xEFU && cpu.registers[15] == 0x904U);
 }
