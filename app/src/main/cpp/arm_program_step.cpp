@@ -260,6 +260,42 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         const unsigned rd = (op >> 8U) & 7U;
         const std::uint32_t base = (op & 0x0800U) ? state.registers[13] : ((pc + 4U) & ~3U);
         state.registers[rd] = base + ((op & 255U) << 2U);
+    } else if ((op & 0xF600U) == 0xB400U) {
+        // Thumb PUSH/POP: validate the whole bounded transfer before committing.
+        const bool pop = (op & 0x0800U) != 0U;
+        const bool extra = (op & 0x0100U) != 0U;
+        const unsigned mask = op & 255U;
+        unsigned count = extra ? 1U : 0U;
+        for (unsigned i = 0; i < 8U; ++i) if (mask & (1U << i)) ++count;
+        if (count == 0U) return ArmProgramStepStatus::kUnsupportedInstruction;
+        const std::uint32_t sp = state.registers[13];
+        const std::uint32_t bytes = count * 4U;
+        if ((sp & 3U) || (!pop && sp < bytes) || (pop && sp > 0xFFFFFFFFU - bytes))
+            return ArmProgramStepStatus::kUnsupportedInstruction;
+        const std::uint32_t start = pop ? sp : sp - bytes;
+        std::uint32_t values[9]{};
+        unsigned n = 0U;
+        for (unsigned i = 0; i < count; ++i) {
+            const std::uint32_t addr = start + i * 4U;
+            if (pop ? !memory.read32(addr, values[i]) : !memory.canWrite32(addr))
+                return ArmProgramStepStatus::kFetchOutOfRange;
+        }
+        for (unsigned i = 0; i < 8U; ++i) {
+            if (!(mask & (1U << i))) continue;
+            if (pop) state.registers[i] = values[n];
+            else memory.write32(start + n * 4U, state.registers[i]);
+            ++n;
+        }
+        if (extra) {
+            if (pop) {
+                const auto dest = values[n];
+                next = dest & ~1U;
+                writeArmInstructionSetState(state, (dest & 1U) ?
+                        ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
+                if (!(dest & 1U)) next &= ~3U;
+            } else memory.write32(start + n * 4U, state.registers[14]);
+        }
+        state.registers[13] = pop ? sp + bytes : start;
     } else if ((op & 0xFF00U) == 0xB000U) {
         // Thumb stack pointer adjustment.
         const std::uint32_t offset = (op & 127U) << 2U;
