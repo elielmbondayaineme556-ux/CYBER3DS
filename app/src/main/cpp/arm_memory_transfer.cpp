@@ -40,19 +40,31 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
 
     std::uint32_t offset = word & 0x0FFFU;
     if (registerOffset) {
-        // Supported register offset: Rm optionally shifted left by an immediate.
-        // Other shift types and register-specified shifts remain unsupported.
+        // A32 single transfers allow immediate shifts, not register shifts.
         const std::uint8_t rm = static_cast<std::uint8_t>(word & 0x0FU);
-        const std::uint8_t shiftType = static_cast<std::uint8_t>((word >> 5U) & 0x03U);
-        const std::uint8_t shiftAmount = static_cast<std::uint8_t>((word >> 7U) & 0x1FU);
-        const bool registerSpecifiedShift = ((word >> 4U) & 1U) != 0U;
-        if (shiftType != 0U || registerSpecifiedShift)
+        const unsigned type = (word >> 5U) & 3U;
+        const unsigned amount = (word >> 7U) & 31U;
+        if ((word & 0x10U) != 0U)
             return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
-        if (rm == kArmProgramCounter ||
-            !readArmRegister(state, rm, offset))
+        if (rm == kArmProgramCounter || !readArmRegister(state, rm, offset))
             return rejected(ArmMemoryTransferStatus::kInvalidRegister);
-        if (shiftAmount != 0U)
-            offset <<= shiftAmount;
+        if (type == 0U) {
+            offset <<= amount;
+        } else if (type == 1U) {
+            offset = amount == 0U ? 0U : offset >> amount;
+        } else if (type == 2U) {
+            const bool negative = (offset & 0x80000000U) != 0U;
+            if (amount == 0U) offset = negative ? 0xFFFFFFFFU : 0U;
+            else {
+                offset >>= amount;
+                if (negative) offset |= 0xFFFFFFFFU << (32U - amount);
+            }
+        } else if (amount == 0U) {
+            const bool carry = readArmStatusFlag(state, ArmStatusFlag::Carry);
+            offset = (carry ? 0x80000000U : 0U) | (offset >> 1U);
+        } else {
+            offset = (offset >> amount) | (offset << (32U - amount));
+        }
     }
 
     // Post-indexed transfers always update Rn. Pre-indexed transfers update it
