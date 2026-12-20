@@ -249,7 +249,7 @@ int main() {
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[0] == 0xFFFFFFFEU);
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
-    assert(state.registers[0] == 0xFFFFFFFEU && !readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(state.registers[0] == 0xFFFFFFFEU && readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[0] == 0xFFFFFFFEU && readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
