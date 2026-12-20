@@ -38,4 +38,13 @@ int main() {
     fb.drawHorizontalLine(0, 0, 0, 0xFFFFFFFFU);
     assert(fb.getPixel(0, 0, pixel) && pixel == 0);
     assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
+    fb.drawVerticalLine(0, 0, 2, 0x10203040U);
+    assert(fb.getPixel(0, 0, pixel) && pixel == 0x10203040U);
+    assert(fb.getPixel(0, 1, pixel) && pixel == 0x10203040U);
+    fb.drawVerticalLine(1, 1, std::numeric_limits<std::size_t>::max(), 0xAABBCCDDU);
+    assert(fb.getPixel(1, 1, pixel) && pixel == 0xAABBCCDDU);
+    fb.drawVerticalLine(2, 0, 1, 0xFFFFFFFFU);
+    fb.drawVerticalLine(0, 0, 0, 0xFFFFFFFFU);
+    assert(fb.getPixel(0, 0, pixel) && pixel == 0x10203040U);
+    assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
 }
