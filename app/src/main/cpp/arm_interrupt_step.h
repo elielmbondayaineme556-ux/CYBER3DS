@@ -5,7 +5,7 @@
 #include "arm_mixed_program_run.h"
 
 namespace cyber3ds {
-enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kUndefinedInstructionTaken, kPrefetchAbortTaken, kInstructionExecuted, kStopped };
+enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kUndefinedInstructionTaken, kPrefetchAbortTaken, kDataAbortTaken, kInstructionExecuted, kStopped };
 struct ArmInterruptStepResult {
     ArmInterruptStepStatus status;
     ArmMixedProgramRunResult instruction;
@@ -112,6 +112,14 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             return {undefined ? ArmInterruptStepStatus::kUndefinedInstructionTaken : ArmInterruptStepStatus::kSoftwareInterruptTaken, {}};
     }
     auto result = runArmMixedProgram(target, cpu, memory, 1U);
+    // A supported data transfer that faults must not be reported as an
+    // unsupported opcode. ARM data abort LR is the faulting instruction + 8.
+    if (result.status == ArmMixedProgramRunStatus::kStoppedOnError &&
+        result.lastInstructionSet == ArmInstructionSetState::kA32 &&
+        result.a32Status == ArmProgramStepStatus::kDataAbort &&
+        enterArmException(cpu, context, planArmException(
+                ArmExceptionKind::kDataAbort, vectorBase, cpu.cpsr, pc + 8U)))
+        return {ArmInterruptStepStatus::kDataAbortTaken, result};
     return {result.status == ArmMixedProgramRunStatus::kStepLimitReached
             ? ArmInterruptStepStatus::kInstructionExecuted
             : ArmInterruptStepStatus::kStopped, result};
