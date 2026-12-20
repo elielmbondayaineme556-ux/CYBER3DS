@@ -47,8 +47,12 @@ int main() {
                 "champ Rn non nul de MOV rejeté");
 
     const auto shiftedRegister = decodeArmA32(0xE0810102U, CpuTarget::kArm11);
-    ok &= check(shiftedRegister.status == ArmDecodeStatus::kUnsupportedEncoding,
-                "registre avec décalage non pris en charge rejeté");
+    ok &= check(shiftedRegister.status == ArmDecodeStatus::kDecoded,
+                "registre avec décalage immédiat reconnu");
+
+    const auto registerControlledShift = decodeArmA32(0xE0810312U, CpuTarget::kArm11);
+    ok &= check(registerControlledShift.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "décalage piloté par registre encore rejeté");
 
     const auto branch = decodeArmA32(0xEA000000U, CpuTarget::kArm11);
     ok &= check(branch.status == ArmDecodeStatus::kUnsupportedEncoding,
