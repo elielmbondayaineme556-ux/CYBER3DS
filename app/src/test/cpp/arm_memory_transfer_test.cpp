@@ -109,13 +109,21 @@ int main() {
     const auto asr32 = executeArmA32MemoryTransfer(
             0xE7D12043U, CpuTarget::kArm11, state, memory);
     assert(asr32.status == ArmMemoryTransferStatus::kAddressOverflow);
-    // RRX uses the current carry bit; choose an even offset to avoid ambiguity.
+    // RRX uses CPSR.C as bit 31 and must not change the flags.
     assert(writeArmRegister(state, 3U, 8U));
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
     const auto rrx = executeArmA32MemoryTransfer(
             0xE7D12063U, CpuTarget::kArm11, state, memory);
-    assert(rrx.status == ArmMemoryTransferStatus::kExecuted ||
-           rrx.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
-    assert(rrx.address == 20U || rrx.address == 0x80000014U);
+    assert(rrx.status == ArmMemoryTransferStatus::kExecuted);
+    assert(rrx.address == 20U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    const auto rrxCarry = executeArmA32MemoryTransfer(
+            0xE7D12063U, CpuTarget::kArm11, state, memory);
+    assert(rrxCarry.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(rrxCarry.address == 0x80000014U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
     // Byte transfers support unaligned addresses and zero-extend loads.
     assert(writeArmRegister(state, 1U, 16U));
     assert(writeArmRegister(state, 2U, 0x1234ABCDU));
