@@ -51,8 +51,8 @@ int main() {
                 "registre avec décalage immédiat reconnu");
 
     const auto registerControlledShift = decodeArmA32(0xE0810312U, CpuTarget::kArm11);
-    ok &= check(registerControlledShift.status == ArmDecodeStatus::kUnsupportedEncoding,
-                "décalage piloté par registre encore rejeté");
+    ok &= check(registerControlledShift.status == ArmDecodeStatus::kDecoded,
+                "décalage piloté par registre reconnu");
 
     const auto branch = decodeArmA32(0xEA000000U, CpuTarget::kArm11);
     ok &= check(branch.status == ArmDecodeStatus::kUnsupportedEncoding,
