@@ -345,6 +345,20 @@ int main() {
     assert(state.registers[13] == 48U && state.registers[kArmProgramCounter] == 32U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
+    // Thumb-1 BL: two halfwords, return address and signed high displacement.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    assert(memory.write16(0U, 0xF000U)); // BL prefix, high = 0
+    assert(memory.write16(2U, 0xF80EU)); // BL suffix, low = 28
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[14] == 4U && state.registers[kArmProgramCounter] == 2U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[14] == 5U && state.registers[kArmProgramCounter] == 32U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    assert(memory.write16(0U, 0xF7FFU)); // negative high displacement
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[14] == 0xFFFFF004U);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
