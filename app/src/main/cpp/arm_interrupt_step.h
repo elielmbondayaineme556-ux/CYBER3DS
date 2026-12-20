@@ -93,6 +93,15 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                         done.a32Status = ArmProgramStepStatus::kExecuted;
                         return {ArmInterruptStepStatus::kInstructionExecuted, done};
                     }
+                    // A malformed SPSR cannot be restored. Do not execute the
+                    // opcode through the ordinary decoder or change CPU state.
+                    ArmMixedProgramRunResult stopped{};
+                    stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;
+                    stopped.requestedSteps = 1U;
+                    stopped.hasLastStep = true;
+                    stopped.lastInstructionSet = ArmInstructionSetState::kA32;
+                    stopped.pcBefore = stopped.pcAfter = pc;
+                    return {ArmInterruptStepStatus::kStopped, stopped};
                 }
                 swi = isSwi;
                 undefined = isUdf;
