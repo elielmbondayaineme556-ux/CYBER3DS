@@ -102,6 +102,10 @@ bool ArmMemoryBus::write32(std::uint32_t address,
     return true;
 }
 
+bool ArmMemoryBus::canWrite32(std::uint32_t address) const noexcept {
+    return !isInputPortWindow(address, 4U) && contains(address, 4U);
+}
+
 std::size_t ArmMemoryBus::sizeBytes() const noexcept {
     return sizeBytes_;
 }
