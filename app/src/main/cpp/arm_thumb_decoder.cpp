@@ -32,8 +32,12 @@ DecodedArmThumbInstruction decodeArmThumbInstruction(
         switch (alu) {
             case 0U: operation = ArmThumbOperation::kAndRegister; break;
             case 1U: operation = ArmThumbOperation::kEorRegister; break;
-            case 2U: operation = ArmThumbOperation::kAdcRegister; break;
-            case 3U: operation = ArmThumbOperation::kSbcRegister; break;
+            case 2U: operation = ArmThumbOperation::kLslRegister; break;
+            case 3U: operation = ArmThumbOperation::kLsrRegister; break;
+            case 4U: operation = ArmThumbOperation::kAsrRegister; break;
+            case 5U: operation = ArmThumbOperation::kAdcRegister; break;
+            case 6U: operation = ArmThumbOperation::kSbcRegister; break;
+            case 7U: operation = ArmThumbOperation::kRorRegister; break;
             case 8U: operation = ArmThumbOperation::kTstRegister; break;
             case 9U: operation = ArmThumbOperation::kNegRegister; break;
             case 10U: operation = ArmThumbOperation::kCmpRegister; break;
