@@ -57,4 +57,26 @@ int main() {
     auto h = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {true,false}, 0U, 68U);
     assert(h.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(cpu.registers[15] == 68U);
+    // Execute a real SUBS PC, LR, #4 after IRQ entry.
+    cpu.cpsr = 0x1FU;
+    cpu.registers[15] = 80U;
+    auto irq = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {true,false}, 0U, 84U);
+    assert(irq.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(memory.write32(24U, 0xE25EF004U));
+    auto ret = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    assert(ret.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(cpu.registers[15] == 80U && (cpu.cpsr & 0x1FU) == 0x1FU);
+    // MOVS PC, LR returns to Thumb when SPSR.T was set.
+    cpu.cpsr |= 0x20U;
+    auto swi = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    (void)swi;
+    cpu.cpsr |= 0x20U;
+    cpu.registers[15] = 80U;
+    assert(memory.write16(80U, 0xDF00U));
+    auto tswi = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    assert(tswi.status == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+    assert(memory.write32(8U, 0xE1B0F00EU));
+    auto tret = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    assert(tret.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(cpu.registers[15] == 82U && (cpu.cpsr & 0x20U));
 }
