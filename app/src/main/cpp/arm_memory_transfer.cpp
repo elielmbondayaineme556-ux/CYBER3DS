@@ -20,7 +20,7 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
     const bool preIndexed = ((word >> 24U) & 1U) != 0U;
     const bool byteTransfer = ((word >> 22U) & 1U) != 0U;
     const bool writeBack = ((word >> 21U) & 1U) != 0U;
-    if (!singleTransfer || !preIndexed || byteTransfer || writeBack)
+    if (!singleTransfer || !preIndexed || writeBack)
         return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
 
     const std::uint8_t rn = static_cast<std::uint8_t>((word >> 16U) & 0x0FU);
@@ -63,17 +63,26 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
         address = base - offset;
     }
     const bool load = ((word >> 20U) & 1U) != 0U;
-    if ((address & 0x03U) != 0U)
+    if (!byteTransfer && (address & 0x03U) != 0U)
         return {ArmMemoryTransferStatus::kUnalignedAddress, address, 0U, load};
     if (load) {
-        if (!memory.read32(address, transferValue))
+        if (byteTransfer) {
+            std::uint8_t byteValue = 0U;
+            if (!memory.read8(address, byteValue))
+                return {ArmMemoryTransferStatus::kMemoryOutOfRange, address, 0U, true};
+            transferValue = byteValue;
+        } else if (!memory.read32(address, transferValue)) {
             return {ArmMemoryTransferStatus::kMemoryOutOfRange, address, 0U, true};
+        }
         if (!writeArmRegister(state, rd, transferValue))
             return {ArmMemoryTransferStatus::kInvalidRegister, address, 0U, true};
     } else {
         if (!readArmRegister(state, rd, transferValue))
             return {ArmMemoryTransferStatus::kInvalidRegister, address, 0U, false};
-        if (!memory.write32(address, transferValue))
+        const bool stored = byteTransfer
+                ? memory.write8(address, static_cast<std::uint8_t>(transferValue & 0xFFU))
+                : memory.write32(address, transferValue);
+        if (!stored)
             return {ArmMemoryTransferStatus::kMemoryOutOfRange, address, transferValue, false};
     }
     return {ArmMemoryTransferStatus::kExecuted, address, transferValue, load};
