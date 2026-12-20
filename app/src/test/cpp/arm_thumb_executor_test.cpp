@@ -81,6 +81,48 @@ int main() {
     assert(state.registers[2] == 0xF8000000U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+
+    // Register ALU: AND, EOR, ORR, BIC and MVN update N/Z
+    // while preserving the existing C/V flags.
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+
+    state.registers[1] = 0xF0U;
+    state.registers[0] = 0xCCU;
+    assert(executeArmThumbInstruction(state, 0x4008U) ==
+           ArmThumbExecuteStatus::kExecuted); // AND r0, r1
+    assert(state.registers[0] == 0xC0U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
+    state.registers[3] = 0x0FU;
+    state.registers[2] = 0xF0U;
+    assert(executeArmThumbInstruction(state, 0x405AU) ==
+           ArmThumbExecuteStatus::kExecuted); // EOR r2, r3
+    assert(state.registers[2] == 0xFFU);
+
+    state.registers[5] = 0x30U;
+    state.registers[4] = 0x0FU;
+    assert(executeArmThumbInstruction(state, 0x432CU) ==
+           ArmThumbExecuteStatus::kExecuted); // ORR r4, r5
+    assert(state.registers[4] == 0x3FU);
+
+    state.registers[7] = 0x0FU;
+    state.registers[6] = 0xFFU;
+    assert(executeArmThumbInstruction(state, 0x47BEU) ==
+           ArmThumbExecuteStatus::kExecuted); // BIC r6, r7
+    assert(state.registers[6] == 0xF0U);
+
+    state.registers[1] = 0U;
+    assert(executeArmThumbInstruction(state, 0x43C8U) ==
+           ArmThumbExecuteStatus::kExecuted); // MVN r0, r1
+    assert(state.registers[0] == 0xFFFFFFFFU);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
     // No execution outside Thumb state; unsupported formats remain rejected.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     assert(executeArmThumbInstruction(state, 0x2001U) ==
