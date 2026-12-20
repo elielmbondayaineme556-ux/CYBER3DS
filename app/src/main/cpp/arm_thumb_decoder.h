@@ -16,7 +16,12 @@ enum class ArmThumbOperation : std::uint8_t {
     kMovImmediate = 3,
     kCmpImmediate = 4,
     kAddImmediate = 5,
-    kSubImmediate = 6
+    kSubImmediate = 6,
+    kAndRegister = 7,
+    kEorRegister = 8,
+    kOrrRegister = 9,
+    kBicRegister = 10,
+    kMvnRegister = 11
 };
 
 struct DecodedArmThumbInstruction {
