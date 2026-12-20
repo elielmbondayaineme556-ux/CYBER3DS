@@ -127,6 +127,12 @@ int main() {
     assert(writeArmRegister(state, kArmProgramCounter, 64U));
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kFetchOutOfRange);
     assert(state.registers[kArmProgramCounter] == 64U);
+    assert(writeArmRegister(state, kArmProgramCounter, 12U));
+    assert(memory.write16(12U, 0x28FFU)); // CMP r0,#255
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 255U && state.registers[kArmProgramCounter] == 14U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
