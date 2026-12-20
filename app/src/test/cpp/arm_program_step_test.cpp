@@ -209,6 +209,28 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
 
+    // Register shifts: zero, 32, greater than 32 and rotate.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[0] = 0x80000001U;
+    state.registers[1] = 32U;
+    assert(memory.write16(0U, 0x4088U)); // LSLS r0,r1
+    assert(memory.write16(2U, 0x40C8U)); // LSRS r0,r1
+    assert(memory.write16(4U, 0x4108U)); // ASRS r0,r1
+    assert(memory.write16(6U, 0x41C8U)); // RORS r0,r1
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0U && readArmStatusFlag(state, ArmStatusFlag::Carry));
+    state.registers[0] = 0x80000001U;
+    state.registers[1] = 33U;
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0U && !readArmStatusFlag(state, ArmStatusFlag::Carry));
+    state.registers[0] = 0x80000001U;
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFFFFU && readArmStatusFlag(state, ArmStatusFlag::Carry));
+    state.registers[0] = 0x80000001U;
+    state.registers[1] = 1U;
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xC0000000U && readArmStatusFlag(state, ArmStatusFlag::Carry));
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
