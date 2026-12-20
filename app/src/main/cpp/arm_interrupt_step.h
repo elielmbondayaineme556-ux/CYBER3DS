@@ -47,6 +47,19 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                 const bool movReturn = (op & 0x0FFFFFFFU) == 0x01B0F00EU;
                 const bool subReturn = (op & 0x0FFFFF00U) == 0x025EF000U;
                 if ((movReturn || subReturn) && cond < 15U &&
+                    !evaluateArmConditionForState(cond, cpu)) {
+                    cpu.registers[kArmProgramCounter] = pc + 4U;
+                    ArmMixedProgramRunResult skipped{};
+                    skipped.status = ArmMixedProgramRunStatus::kStepLimitReached;
+                    skipped.requestedSteps = skipped.completedSteps = 1U;
+                    skipped.hasLastStep = true;
+                    skipped.lastInstructionSet = ArmInstructionSetState::kA32;
+                    skipped.pcBefore = pc;
+                    skipped.pcAfter = pc + 4U;
+                    skipped.a32Status = ArmProgramStepStatus::kConditionFailed;
+                    return {ArmInterruptStepStatus::kInstructionExecuted, skipped};
+                }
+                if ((movReturn || subReturn) && cond < 15U &&
                     evaluateArmConditionForState(cond, cpu)) {
                     const unsigned rotate = ((op >> 8U) & 15U) * 2U;
                     const std::uint32_t imm = op & 255U;
