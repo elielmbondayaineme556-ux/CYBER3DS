@@ -471,6 +471,10 @@ jobs:
             app/src/test/cpp/arm_mixed_program_run_test.cpp \
             -o /tmp/cyber3ds-arm-mixed-program-run-test
           /tmp/cyber3ds-arm-mixed-program-run-test
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_plan_test.cpp \
+            -o /tmp/cyber3ds-arm-exception-plan-test
+          /tmp/cyber3ds-arm-exception-plan-test
 
       - name: Build debug APK
         run: gradle assembleDebug
