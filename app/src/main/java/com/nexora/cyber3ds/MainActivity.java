@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     }
 
     private native int[] nativePreview(int screen);
+    private native void nativeUpdateTouch(int x, int y, boolean pressed);
+    private native String nativeGetTouchStatus();
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
@@ -121,10 +123,13 @@ public class MainActivity extends Activity {
                 float top = (lower.getHeight() - drawnHeight) / 2f;
                 float imageX = (event.getX() - left) / scale;
                 float imageY = (event.getY() - top) / scale;
-                if (imageX >= 0 && imageX < 320 && imageY >= 0 && imageY < 240) {
-                    statusInfo.setText(String.format(Locale.US,
-                            "Écran inférieur — toucher détecté : X=%d, Y=%d",
-                            (int) imageX, (int) imageY));
+                boolean inside = imageX >= 0 && imageX < 320 && imageY >= 0 && imageY < 240;
+                boolean pressed = event.getAction() != android.view.MotionEvent.ACTION_UP
+                        && event.getAction() != android.view.MotionEvent.ACTION_CANCEL;
+                if (NATIVE_LIBRARY_LOADED) {
+                    nativeUpdateTouch(inside ? (int) imageX : 0,
+                            inside ? (int) imageY : 0, inside && pressed);
+                    statusInfo.setText(nativeGetTouchStatus());
                 }
                 return true;
             }
