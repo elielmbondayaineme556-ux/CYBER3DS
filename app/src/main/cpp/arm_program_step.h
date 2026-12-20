@@ -22,6 +22,11 @@ struct ArmProgramStepResult {
     ArmFetchedStepResult fetched;
 };
 
+// Bounded Thumb-1 step: MOV immediate, ADD/SUB immediate, and unconditional B.
+// Fetches a halfword and advances PC by two on success.
+ArmProgramStepStatus executeArmThumbProgramStep(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept;
+
 // Executes at most one supported A32 instruction at the current PC.
 // Advances PC by four only after execution or a failed condition check.
 // This is not a continuous CPU loop, branch engine, MMU, or game emulator.
