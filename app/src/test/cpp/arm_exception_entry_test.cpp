@@ -24,4 +24,13 @@ int main() {
     const auto back = planArmException(ArmExceptionKind::kSoftwareInterrupt, 0U, cpu.cpsr, 0x500U);
     assert(enterArmException(cpu, ctx, back));
     assert(cpu.registers[8] == 0x888U && ctx.fiqR8R12[0] == 0x999U);
+    // Re-entering the same exception mode overwrites its single SPSR/LR bank.
+    cpu.cpsr = 0x13U;
+    cpu.registers[13] = 0x900U;
+    cpu.registers[14] = 0x111U;
+    auto nested = planArmException(ArmExceptionKind::kSoftwareInterrupt, 0U, cpu.cpsr, 0x222U);
+    assert(enterArmException(cpu, ctx, nested));
+    auto* svc = exceptionBank(ctx.banks, 0x13U);
+    assert(svc && svc->spsr == 0x13U && svc->lr == 0x222U);
+    assert(cpu.registers[13] == 0x900U && cpu.registers[14] == 0x222U);
 }
