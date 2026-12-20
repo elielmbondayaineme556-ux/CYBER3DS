@@ -154,6 +154,35 @@ ArmProgramStepStatus executeArmThumbProgramStep(
     } else if ((op & 0xFC00U) == 0x4000U) {
         // Thumb format 4: low-register logical operations.
         const unsigned kind = (op >> 6U) & 15U;
+        if (kind == 2U || kind == 3U || kind == 4U || kind == 7U) {
+            const unsigned rd = op & 7U;
+            const std::uint32_t value = state.registers[rd];
+            const unsigned amount = state.registers[(op >> 3U) & 7U] & 255U;
+            std::uint32_t result = value;
+            bool carry = readArmStatusFlag(state, ArmStatusFlag::Carry);
+            if (amount != 0U) {
+                if (kind == 2U) {
+                    carry = amount <= 32U && ((value >> (32U - amount)) & 1U);
+                    result = amount < 32U ? value << amount : 0U;
+                } else if (kind == 3U) {
+                    carry = amount <= 32U && ((value >> (amount - 1U)) & 1U);
+                    result = amount < 32U ? value >> amount : 0U;
+                } else if (kind == 4U) {
+                    const bool sign = (value & 0x80000000U) != 0U;
+                    carry = amount >= 32U ? sign : ((value >> (amount - 1U)) & 1U);
+                    result = amount >= 32U ? (sign ? 0xFFFFFFFFU : 0U) :
+                            ((value >> amount) | (sign ? (0xFFFFFFFFU << (32U - amount)) : 0U));
+                } else {
+                    const unsigned rot = amount & 31U;
+                    result = rot == 0U ? value : ((value >> rot) | (value << (32U - rot)));
+                    carry = (result >> 31U) != 0U;
+                }
+            }
+            state.registers[rd] = result;
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
+        } else {
         if (kind != 0U && kind != 1U && kind != 8U &&
             kind != 12U && kind != 14U && kind != 15U)
             return ArmProgramStepStatus::kUnsupportedInstruction;
@@ -171,6 +200,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         if (kind != 8U) state.registers[rd] = result;
         writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
         writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+        }
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
