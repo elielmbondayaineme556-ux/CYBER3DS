@@ -225,7 +225,7 @@ int main() {
     assert(executeArmThumbInstruction(state, 0x41CAU) ==
            ArmThumbExecuteStatus::kExecuted); // RORS r2, r1
     assert(state.registers[2] == 0x80000001U);
-    assert(readArmStatusFlag(state, ArmStatusFlag::Carry);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
     // No execution outside Thumb state; unsupported formats remain rejected.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
