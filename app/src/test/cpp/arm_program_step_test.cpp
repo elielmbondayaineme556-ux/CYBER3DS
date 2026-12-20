@@ -359,6 +359,20 @@ int main() {
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[14] == 0xFFFFF004U);
 
+    // Thumb BLX register: save return address and switch to A32.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[1] = 0x20U;
+    assert(memory.write16(0U, 0x4788U)); // BLX r1
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[14] == 3U && state.registers[kArmProgramCounter] == 0x20U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[1] = 0x31U;
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 0x30U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
