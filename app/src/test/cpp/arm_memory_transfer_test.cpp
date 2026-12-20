@@ -22,6 +22,13 @@ int main() {
     const auto skipped = executeArmA32MemoryTransfer(0x05913004U, CpuTarget::kArm11, state, memory);
     assert(skipped.status == ArmMemoryTransferStatus::kConditionFailed);
     assert(readArmRegister(state, 3U, value) && value == 0xCAFEBABEU);
+    // A condition-failed STR must leave the destination memory unchanged.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 2U, 0xDEADBEEFU));
+    const auto skippedStore = executeArmA32MemoryTransfer(
+            0x05812004U, CpuTarget::kArm11, state, memory);
+    assert(skippedStore.status == ArmMemoryTransferStatus::kConditionFailed);
+    assert(memory.read32(20U, value) && value == 0x12345678U);
     const auto unaligned = executeArmA32MemoryTransfer(0xE5913001U, CpuTarget::kArm11, state, memory);
     assert(unaligned.status == ArmMemoryTransferStatus::kUnalignedAddress);
     assert(writeArmRegister(state, 1U, 60U));
