@@ -23,6 +23,7 @@ add_library(cyber3ds_core SHARED
     arm_thumb_step.cpp
     arm_program_step.cpp
     arm_program_run.cpp
+    framebuffer.cpp
     memory_manager.cpp
 )
 
