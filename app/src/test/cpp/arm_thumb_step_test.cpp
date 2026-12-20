@@ -67,5 +67,23 @@ int main() {
     result = executeArmThumbFetchedStep(8U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
     assert(state.registers[kArmProgramCounter] == 2U);
+
+    // Unconditional forward branch: B +2 halfwords at address 0 -> address 6.
+    assert(memory.write16(0U, 0xE001U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 6U);
+
+    // Unconditional backward branch: B -8 bytes at address 6 -> address 2.
+    assert(memory.write16(6U, 0xE7FCU));
+    result = executeArmThumbFetchedStep(6U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 2U);
+
+    // A negative target is rejected and leaves PC unchanged.
+    assert(memory.write16(0U, 0xE400U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+    assert(state.registers[kArmProgramCounter] == 2U);
     return 0;
 }
