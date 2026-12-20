@@ -12,10 +12,15 @@ bool mapOperation(std::uint8_t opcode, ArmDataOperation* operation) noexcept {
         case 0: *operation = ArmDataOperation::kAnd; return true;
         case 1: *operation = ArmDataOperation::kEor; return true;
         case 2: *operation = ArmDataOperation::kSub; return true;
+        case 3: *operation = ArmDataOperation::kRsb; return true;
         case 4: *operation = ArmDataOperation::kAdd; return true;
+        case 5: *operation = ArmDataOperation::kAdc; return true;
+        case 6: *operation = ArmDataOperation::kSbc; return true;
+        case 7: *operation = ArmDataOperation::kRsc; return true;
         case 8: *operation = ArmDataOperation::kTst; return true;
         case 9: *operation = ArmDataOperation::kTeq; return true;
         case 10: *operation = ArmDataOperation::kCmp; return true;
+        case 11: *operation = ArmDataOperation::kCmn; return true;
         case 12: *operation = ArmDataOperation::kOrr; return true;
         case 13: *operation = ArmDataOperation::kMov; return true;
         case 14: *operation = ArmDataOperation::kBic; return true;
@@ -57,7 +62,8 @@ DecodedArmInstruction decodeArmA32(std::uint32_t word,
     if (testOperation && (!setFlags || ((word >> 12U) & 0x0FU) != 0U)) {
         return rejected(ArmDecodeStatus::kUnsupportedEncoding);
     }
-    if (operation == ArmDataOperation::kCmp && (!setFlags || ((word >> 12U) & 0x0FU) != 0U)) {
+    if ((operation == ArmDataOperation::kCmp || operation == ArmDataOperation::kCmn) &&
+        (!setFlags || ((word >> 12U) & 0x0FU) != 0U)) {
         return rejected(ArmDecodeStatus::kUnsupportedEncoding);
     }
     if ((operation == ArmDataOperation::kMov || operation == ArmDataOperation::kMvn) &&
