@@ -42,7 +42,7 @@ int main() {
     assert(decoded.rd == 4U && decoded.immediate == 0x34U);
 
     const std::uint16_t extendedOps[] = {
-        0x4088U, 0x4110U, 0x4208U, 0x4248U,
+        0x4088U, 0x40C8U, 0x4208U, 0x4248U,
         0x4288U, 0x42C8U, 0x4348U
     };
     const ArmThumbOperation expectedOps[] = {
