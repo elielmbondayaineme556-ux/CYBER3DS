@@ -255,6 +255,35 @@ ArmProgramStepStatus executeArmThumbProgramStep(
             if (rd == 15U) next = result & ~1U;
             else state.registers[rd] = result;
         }
+    } else if ((op & 0xF000U) == 0x5000U) {
+        // Thumb register-offset loads and stores.
+        const unsigned kind = (op >> 9U) & 7U;
+        const unsigned rd = op & 7U;
+        const std::uint64_t wide = static_cast<std::uint64_t>(state.registers[(op >> 3U) & 7U]) +
+                state.registers[(op >> 6U) & 7U];
+        if (wide > 0xFFFFFFFFULL) return ArmProgramStepStatus::kUnsupportedInstruction;
+        const auto address = static_cast<std::uint32_t>(wide);
+        const unsigned width = (kind == 0U || kind == 4U) ? 4U :
+                (kind == 1U || kind == 5U || kind == 7U) ? 2U : 1U;
+        if ((address & (width - 1U)) != 0U) return ArmProgramStepStatus::kUnsupportedInstruction;
+        bool ok = false;
+        if (kind < 3U) {
+            const auto value = state.registers[rd];
+            if (width == 1U) ok = memory.write8(address, static_cast<std::uint8_t>(value));
+            else if (width == 2U) ok = memory.write16(address, static_cast<std::uint16_t>(value));
+            else ok = memory.write32(address, value);
+        } else {
+            std::uint32_t value = 0U;
+            if (width == 1U) {
+                std::uint8_t v = 0U; ok = memory.read8(address, v); value = v;
+                if (kind == 3U && (v & 0x80U)) value |= 0xFFFFFF00U;
+            } else if (width == 2U) {
+                std::uint16_t v = 0U; ok = memory.read16(address, v); value = v;
+                if (kind == 7U && (v & 0x8000U)) value |= 0xFFFF0000U;
+            } else ok = memory.read32(address, value);
+            if (ok) state.registers[rd] = value;
+        }
+        if (!ok) return ArmProgramStepStatus::kFetchOutOfRange;
     } else if ((op & 0xE000U) == 0x6000U ||
                (op & 0xF000U) == 0x8000U ||
                (op & 0xF000U) == 0x9000U ||
