@@ -23,4 +23,23 @@ int main() {
     auto c = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
     assert(c.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(cpu.registers[0] == 9U && cpu.registers[15] == 52U);
+    assert(memory.write32(52U, 0xEF000001U));
+    auto d = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    assert(d.status == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+    assert((cpu.cpsr & 0x1FU) == 0x13U && cpu.registers[15] == 8U);
+    assert(cpu.registers[14] == 56U);
+    assert(returnFromArmException(cpu, context, 56U));
+    cpu.cpsr &= ~(1U << 30U);
+    assert(memory.write32(56U, 0x0F000000U));
+    auto e = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    assert(e.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(cpu.registers[15] == 60U);
+    cpu.cpsr |= 0x20U;
+    assert(memory.write16(60U, 0xDF01U));
+    auto f = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    assert(f.status == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+    assert(cpu.registers[14] == 62U && cpu.registers[15] == 8U);
+    assert((cpu.cpsr & 0x20U) == 0U);
+    assert(returnFromArmException(cpu, context, 62U));
+    assert((cpu.cpsr & 0x20U) != 0U && cpu.registers[15] == 62U);
 }
