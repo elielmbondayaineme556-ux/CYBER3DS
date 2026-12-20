@@ -25,7 +25,8 @@ inline bool returnFromArmException(ArmCpuState& cpu, ArmExceptionContext& ctx,
     outgoing->lr = cpu.registers[14];
     cpu.registers[13] = incoming->sp;
     cpu.registers[14] = incoming->lr;
-    cpu.registers[15] = returnPc;
+    // The restored instruction set determines PC alignment.
+    cpu.registers[15] = returnPc & ((saved & 0x20U) ? ~1U : ~3U);
     cpu.cpsr = saved;
     return true;
 }
