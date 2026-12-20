@@ -77,4 +77,17 @@ int main() {
     auto tret = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
     assert(tret.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(cpu.registers[15] == 82U && (cpu.cpsr & 0x20U));
+    // A condition-failed exception return must not restore SPSR.
+    cpu.cpsr = 0x13U; // SVC, Z clear
+    cpu.registers[15] = 8U;
+    cpu.registers[14] = 100U;
+    assert(memory.write32(8U, 0x01B0F00EU)); // MOVEQS PC, LR
+    auto failed = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {}, 0U, 0U);
+    assert(failed.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(cpu.registers[15] == 12U && (cpu.cpsr & 0x1FU) == 0x13U);
+    // An invalid saved mode must leave the CPU unchanged.
+    context.supervisor.spsr = 0U;
+    auto before = cpu;
+    assert(!returnFromArmException(cpu, context, 100U));
+    assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
 }
