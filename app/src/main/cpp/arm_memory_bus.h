@@ -14,6 +14,7 @@ public:
     bool write8(std::uint32_t address, std::uint8_t value) noexcept;
     bool write16(std::uint32_t address, std::uint16_t value) noexcept;
     bool write32(std::uint32_t address, std::uint32_t value) noexcept;
+    bool canWrite32(std::uint32_t address) const noexcept;
     std::size_t sizeBytes() const noexcept;
 private:
     bool contains(std::uint32_t address, std::size_t width) const noexcept;
