@@ -12,7 +12,7 @@ TouchInput gTouchInput;
 InputState gInputState;
 }
 CoreStatus getCoreStatus() noexcept {
-    return {true, "0.35.0-dev",
+    return {true, "0.57.0-dev",
         "Noyau natif prêt ; exécution limitée de sept formats Thumb-1 (LSL/LSR/ASR immédiats et opérations immédiates) ; aucun fetch Thumb ni émulation complète"};
 }
 const char* getMemoryManagerStatus() noexcept {
