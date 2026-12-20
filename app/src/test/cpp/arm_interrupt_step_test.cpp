@@ -86,7 +86,7 @@ int main() {
     assert(failed.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(cpu.registers[15] == 12U && (cpu.cpsr & 0x1FU) == 0x13U);
     // An invalid saved mode must leave the CPU unchanged.
-    context.supervisor.spsr = 0U;
+    context.banks.banks[2].spsr = 0U;
     auto before = cpu;
     assert(!returnFromArmException(cpu, context, 100U));
     assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
