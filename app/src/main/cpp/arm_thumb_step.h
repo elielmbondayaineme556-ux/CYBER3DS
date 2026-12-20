@@ -15,8 +15,9 @@ struct ArmThumbStepResult {
 };
 
 // Fetches and executes one supported Thumb instruction from bounded memory.
-// Advances PC by two bytes only when execution succeeds. This is not a full
-// Thumb CPU, does not implement branches, and is not a 3DS memory map.
+// Advances PC by two bytes for sequential instructions and preserves branch
+// targets for the implemented B, B<cond>, and BX subset. This is not a full
+// Thumb CPU and does not model a Nintendo 3DS memory map.
 ArmThumbStepResult executeArmThumbFetchedStep(
         std::uint32_t instructionAddress, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept;
