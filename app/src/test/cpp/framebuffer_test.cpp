@@ -47,4 +47,12 @@ int main() {
     fb.drawVerticalLine(0, 0, 0, 0xFFFFFFFFU);
     assert(fb.getPixel(0, 0, pixel) && pixel == 0x10203040U);
     assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
+    std::array<std::uint8_t, 16> image{{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}};
+    assert(!fb.blit(nullptr, 16, 2, 2, 8, 0, 0));
+    assert(!fb.blit(image.data(), 15, 2, 2, 8, 0, 0));
+    assert(fb.blit(image.data(), image.size(), 2, 2, 8, 1, 0));
+    assert(fb.getPixel(1, 0, pixel) && pixel == 0x01020304U);
+    assert(fb.getPixel(1, 1, pixel) && pixel == 0x090A0B0CU);
+    assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
+    assert(fb.blit(image.data(), image.size(), 2, 2, 8, 2, 2));
 }
