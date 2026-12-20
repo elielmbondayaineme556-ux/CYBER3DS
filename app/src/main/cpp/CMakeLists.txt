@@ -23,6 +23,7 @@ add_library(cyber3ds_core SHARED
     arm_thumb_step.cpp
     arm_program_step.cpp
     arm_program_run.cpp
+    arm_mixed_program_run.cpp
     framebuffer.cpp
     touch_input.cpp
     input_state.cpp
