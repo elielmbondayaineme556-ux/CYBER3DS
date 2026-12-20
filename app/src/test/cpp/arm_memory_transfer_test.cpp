@@ -101,6 +101,41 @@ int main() {
     assert(byteLoad.status == ArmMemoryTransferStatus::kExecuted);
     assert(byteLoad.address == 22U && byteLoad.load && byteLoad.value == 0xCDU);
     assert(readArmRegister(state, 3U, value) && value == 0xCDU);
+    // Post-indexed transfers access the original base, then update Rn.
+    assert(writeArmRegister(state, 1U, 24U));
+    assert(writeArmRegister(state, 2U, 0x55667788U));
+    const auto postStore = executeArmA32MemoryTransfer(
+            0xE4812004U, CpuTarget::kArm11, state, memory);
+    assert(postStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(postStore.address == 24U && postStore.value == 0x55667788U);
+    assert(readArmRegister(state, 1U, value) && value == 28U);
+    // Post-indexed load uses the original base before updating it.
+    const auto postLoad = executeArmA32MemoryTransfer(
+            0xE4913004U, CpuTarget::kArm11, state, memory);
+    assert(postLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(postLoad.address == 28U && postLoad.value == 0U);
+    assert(readArmRegister(state, 1U, value) && value == 32U);
+    // Pre-indexed writeback stores at the adjusted address and then updates Rn.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 2U, 0x11223344U));
+    const auto preWriteback = executeArmA32MemoryTransfer(
+            0xE5A12004U, CpuTarget::kArm11, state, memory);
+    assert(preWriteback.status == ArmMemoryTransferStatus::kExecuted);
+    assert(preWriteback.address == 20U);
+    assert(readArmRegister(state, 1U, value) && value == 20U);
+    // A failed post-indexed memory access must not update the base register.
+    assert(writeArmRegister(state, 1U, 64U));
+    const auto failedPost = executeArmA32MemoryTransfer(
+            0xE4913004U, CpuTarget::kArm11, state, memory);
+    assert(failedPost.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(state, 1U, value) && value == 64U);
+    // The unprivileged P=0,W=1 encoding and base/destination overlap are rejected.
+    const auto unprivileged = executeArmA32MemoryTransfer(
+            0xE4B13004U, CpuTarget::kArm11, state, memory);
+    assert(unprivileged.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    const auto overlap = executeArmA32MemoryTransfer(
+            0xE4911004U, CpuTarget::kArm11, state, memory);
+    assert(overlap.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
