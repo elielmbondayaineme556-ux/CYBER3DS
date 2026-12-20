@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
         NATIVE_LIBRARY_LOADED = loaded;
     }
 
+    private native int[] nativePreview();
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
@@ -95,6 +96,31 @@ public class MainActivity extends Activity {
         gpuTestButton.setText("Tester le GPU");
         gpuTestButton.setOnClickListener(view -> startGpuTest());
         content.addView(gpuTestButton);
+        Button previewButton = new Button(this);
+        previewButton.setText("Afficher l’aperçu du framebuffer");
+        android.widget.ImageView preview = new android.widget.ImageView(this);
+        preview.setAdjustViewBounds(true);
+        preview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        preview.setVisibility(View.GONE);
+        previewButton.setOnClickListener(view -> {
+            if (!NATIVE_LIBRARY_LOADED) {
+                statusInfo.setText("Aperçu indisponible : noyau non chargé.");
+                return;
+            }
+            try {
+                int[] pixels = nativePreview();
+                if (pixels == null || pixels.length != 128 * 96) {
+                    statusInfo.setText("Aperçu indisponible.");
+                    return;
+                }
+                preview.setImageBitmap(android.graphics.Bitmap.createBitmap(pixels, 128, 96, android.graphics.Bitmap.Config.ARGB_8888));
+                preview.setVisibility(View.VISIBLE);
+            } catch (UnsatisfiedLinkError error) {
+                statusInfo.setText("Fonction d’aperçu indisponible.");
+            }
+        });
+        content.addView(previewButton);
+        content.addView(preview);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
         setContentView(scroll);
