@@ -159,4 +159,37 @@ int main() {
     auto invalidPlan = planArmException(ArmExceptionKind::kIrq, 0U, cpu.cpsr, 132U);
     assert(!enterArmException(cpu, context, invalidPlan));
     assert(cpu.cpsr == invalidBefore.cpsr && cpu.registers == invalidBefore.registers);
+    // IRQ is sampled before a pending SWI; the SWI remains at the return PC.
+    {
+        ArmCpuState state{};
+        ArmExceptionContext exceptions{};
+        state.cpsr = 0x1FU;
+        state.registers[15] = 96U;
+        assert(memory.write32(96U, 0xEF000001U));
+        auto pending = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                              exceptions, {true,false}, 0U, 100U);
+        assert(pending.status == ArmInterruptStepStatus::kInterruptTaken);
+        assert(state.registers[15] == 24U && state.registers[14] == 100U);
+        assert(returnFromArmException(state, exceptions, 96U));
+        auto swi = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                          exceptions, {}, 0U, 0U);
+        assert(swi.status == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+        assert(state.registers[15] == 8U && state.registers[14] == 100U);
+        assert(returnFromArmException(state, exceptions, 100U));
+        assert(state.registers[15] == 100U && (state.cpsr & 0x1FU) == 0x1FU);
+    }
+    // A masked IRQ does not prevent a synchronous SWI.
+    {
+        ArmCpuState state{};
+        ArmExceptionContext exceptions{};
+        state.cpsr = 0x9FU;
+        state.registers[15] = 96U;
+        assert(memory.write32(96U, 0xEF000001U));
+        auto swi = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                          exceptions, {true,false}, 0U, 100U);
+        assert(swi.status == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+        assert(state.registers[15] == 8U);
+        assert(returnFromArmException(state, exceptions, 100U));
+        assert((state.cpsr & 0xFFU) == 0x9FU);
+    }
 }
