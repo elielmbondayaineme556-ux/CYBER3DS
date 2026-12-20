@@ -150,5 +150,39 @@ int main() {
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[1]==0xFFFFFFFFU);
     assert(!readArmStatusFlag(s,ArmStatusFlag::Carry));
+    // Thumb format 4 logical register operations: AND, EOR, ORR, BIC, MVN.
+    const std::uint16_t logicalInstructions[] = {
+        0x4008U, // AND r0, r1
+        0x4048U, // EOR r0, r1
+        0x4308U, // ORR r0, r1
+        0x4388U, // BIC r0, r1
+        0x43C8U  // MVN r0, r1
+    };
+    const std::uint32_t logicalExpected[] = {
+        0x000000F0U, 0x000000FFU, 0x000000FFU, 0x0000000FU, 0xFFFFFF0FU
+    };
+    for (unsigned i = 0; i < 5; ++i) {
+        s.registers[0] = 0x000000F0U;
+        s.registers[1] = 0x0000000FU;
+        s.registers[15] = 0U;
+        assert(mem.write16(0, logicalInstructions[i]));
+        a = executeArmThumbFetchedStep(0, s, mem);
+        assert(a.executeStatus == ArmThumbExecuteStatus::kExecuted);
+        assert(s.registers[0] == logicalExpected[i] && s.registers[15] == 2U);
+        assert(readArmStatusFlag(s, ArmStatusFlag::Negative)
+                == ((logicalExpected[i] & 0x80000000U) != 0U));
+        assert(!readArmStatusFlag(s, ArmStatusFlag::Zero));
+    }
+    // Logical operations update N/Z but preserve C/V.
+    writeArmStatusFlag(s, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(s, ArmStatusFlag::Overflow, true);
+    s.registers[0] = 0U;
+    s.registers[1] = 0U;
+    assert(mem.write16(0, 0x4008U)); // AND r0, r1
+    a = executeArmThumbFetchedStep(0, s, mem);
+    assert(a.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(readArmStatusFlag(s, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(s, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(s, ArmStatusFlag::Overflow));
     return 0;
 }
