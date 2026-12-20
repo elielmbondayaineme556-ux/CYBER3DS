@@ -490,6 +490,13 @@ jobs:
             -o /tmp/cyber3ds-arm-exception-stage-test
           /tmp/cyber3ds-arm-exception-stage-test
 
+      - name: Test bounded ARM exception entry
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_entry_test.cpp \
+            -o /tmp/cyber3ds-arm-exception-entry-test
+          /tmp/cyber3ds-arm-exception-entry-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
