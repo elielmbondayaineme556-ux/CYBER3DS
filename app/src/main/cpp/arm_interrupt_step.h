@@ -5,7 +5,7 @@
 #include "arm_mixed_program_run.h"
 
 namespace cyber3ds {
-enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kUndefinedInstructionTaken, kInstructionExecuted, kStopped };
+enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kUndefinedInstructionTaken, kPrefetchAbortTaken, kInstructionExecuted, kStopped };
 struct ArmInterruptStepResult {
     ArmInterruptStepStatus status;
     ArmMixedProgramRunResult instruction;
@@ -22,6 +22,19 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
     // a successful aligned fetch. A failed A32 condition is not an exception.
     const auto pc = cpu.registers[kArmProgramCounter];
     if (target == CpuTarget::kArm9 || target == CpuTarget::kArm11) {
+        // A failed aligned instruction fetch is a prefetch abort, not an
+        // unsupported opcode. Keep unaligned PCs as explicit stop errors.
+        const bool thumb = readArmInstructionSetState(cpu) == ArmInstructionSetState::kThumb;
+        const unsigned width = thumb ? 2U : 4U;
+        if ((pc & (width - 1U)) == 0U) {
+            std::uint16_t half = 0U;
+            std::uint32_t word = 0U;
+            const bool readable = thumb ? memory.read16(pc, half) : memory.read32(pc, word);
+            if (!readable && enterArmException(cpu, context,
+                    planArmException(ArmExceptionKind::kPrefetchAbort, vectorBase,
+                                     cpu.cpsr, pc + 4U)))
+                return {ArmInterruptStepStatus::kPrefetchAbortTaken, {}};
+        }
         bool swi = false;
         bool undefined = false;
         std::uint32_t advance = 0U;
