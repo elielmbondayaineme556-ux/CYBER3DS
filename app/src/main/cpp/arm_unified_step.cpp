@@ -15,6 +15,23 @@ ArmUnifiedStepResult unsupported() noexcept {
 ArmUnifiedStepResult executeArmA32UnifiedStep(
         std::uint32_t word, CpuTarget target, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept {
+    if ((word & 0x0FFFFFF0U) == 0x012FFF10U) {
+        const ArmBranchResult result =
+                executeArmA32BranchExchange(word, state);
+        const ArmExecutionStatus status =
+                result.status == ArmBranchStatus::kExecuted
+                ? ArmExecutionStatus::kExecuted
+                : result.status == ArmBranchStatus::kConditionFailed
+                ? ArmExecutionStatus::kConditionFailed
+                : ArmExecutionStatus::kInvalidInstruction;
+        return {ArmUnifiedStepKind::kBranch,
+                result.status == ArmBranchStatus::kInvalidEncoding
+                        ? ArmDecodeStatus::kUnsupportedEncoding
+                        : ArmDecodeStatus::kDecoded,
+                status, ArmMemoryTransferStatus::kUnsupportedEncoding,
+                0U, result.targetAddress};
+    }
+
     if ((word & 0x0E000000U) == 0x0A000000U) {
         const ArmBranchResult result =
                 executeArmA32Branch(state.registers[kArmProgramCounter],
