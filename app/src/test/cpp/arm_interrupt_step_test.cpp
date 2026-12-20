@@ -117,4 +117,22 @@ int main() {
     assert(cpu.registers[14] == 68U);
     assert(returnFromArmException(cpu, context, 64U));
     assert((cpu.cpsr & 0x1FU) == 0x1FU && cpu.registers[15] == 64U);
+    // FIQ can preempt IRQ; returning must restore the IRQ bank.
+    cpu.cpsr = 0x1FU;
+    cpu.registers[15] = 64U;
+    cpu.registers[13] = 0x1110U;
+    cpu.registers[14] = 0x2220U;
+    auto irqNested = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
+                                          {true,false}, 0U, 68U);
+    assert(irqNested.status == ArmInterruptStepStatus::kInterruptTaken);
+    cpu.registers[13] = 0x3330U;
+    auto fiqNested = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
+                                          {true,true}, 0U, 28U);
+    assert(fiqNested.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert((cpu.cpsr & 0x1FU) == 0x11U);
+    assert(returnFromArmException(cpu, context, 24U));
+    assert((cpu.cpsr & 0x1FU) == 0x12U && cpu.registers[13] == 0x3330U);
+    assert(returnFromArmException(cpu, context, 64U));
+    assert((cpu.cpsr & 0x1FU) == 0x1FU && cpu.registers[13] == 0x1110U);
+    assert(cpu.registers[14] == 0x2220U);
 }
