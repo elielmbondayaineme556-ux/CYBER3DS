@@ -25,6 +25,23 @@ DecodedArmThumbInstruction decodeArmThumbInstruction(
                 static_cast<std::uint8_t>((instruction >> 6U) & 0x1FU)};
     }
 
+    // Thumb format 4: selected register ALU operations.
+    if ((instruction & 0xFC00U) == 0x4000U) {
+        const unsigned alu = (instruction >> 6U) & 0x0FU;
+        ArmThumbOperation operation;
+        switch (alu) {
+            case 0U: operation = ArmThumbOperation::kAndRegister; break;
+            case 1U: operation = ArmThumbOperation::kEorRegister; break;
+            case 12U: operation = ArmThumbOperation::kOrrRegister; break;
+            case 14U: operation = ArmThumbOperation::kBicRegister; break;
+            case 15U: operation = ArmThumbOperation::kMvnRegister; break;
+            default: return unsupported();
+        }
+        return {ArmThumbDecodeStatus::kDecoded, operation,
+                static_cast<std::uint8_t>(instruction & 7U),
+                static_cast<std::uint8_t>((instruction >> 3U) & 7U), 0U};
+    }
+
     if (format >= 4U && format <= 7U) {
         const auto operation = static_cast<ArmThumbOperation>(format - 1U);
         return {ArmThumbDecodeStatus::kDecoded, operation,
