@@ -291,4 +291,23 @@ int main() {
         assert(returnFromArmException(fault, banks, 104U));
         assert(fault.cpsr == 0x1FU && fault.registers[15] == 104U);
     }
+
+    // A decoded exception return with an invalid SPSR must stop atomically.
+    {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x13U; // SVC
+        state.registers[15] = 96U;
+        state.registers[14] = 120U;
+        auto* svc = exceptionBank(banks.banks, 0x13U);
+        assert(svc);
+        svc->spsr = 0U; // invalid mode
+        assert(memory.write32(96U, 0xE1B0F00EU)); // MOVS PC, LR
+        const auto before = state;
+        auto result = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                             banks, {}, 0U, 0U);
+        assert(result.status == ArmInterruptStepStatus::kStopped);
+        assert(state.cpsr == before.cpsr && state.registers == before.registers);
+        assert(svc->spsr == 0U);
+    }
 }
