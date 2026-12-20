@@ -42,7 +42,7 @@ int main() {
     assert(decoded.rd == 4U && decoded.immediate == 0x34U);
 
     const std::uint16_t extendedOps[] = {
-        0x4088U, 0x40C8U, 0x4208U, 0x4248U,
+        0x4148U, 0x4188U, 0x4208U, 0x4248U,
         0x4288U, 0x42C8U, 0x4348U
     };
     const ArmThumbOperation expectedOps[] = {
@@ -55,6 +55,17 @@ int main() {
         decoded = decodeArmThumbInstruction(extendedOps[i]);
         assert(decoded.status == ArmThumbDecodeStatus::kDecoded);
         assert(decoded.operation == expectedOps[i]);
+    }
+
+    const std::uint16_t shiftOps[] = {0x4088U, 0x40C8U, 0x4108U, 0x41C8U};
+    const ArmThumbOperation expectedShifts[] = {
+        ArmThumbOperation::kLslRegister, ArmThumbOperation::kLsrRegister,
+        ArmThumbOperation::kAsrRegister, ArmThumbOperation::kRorRegister
+    };
+    for (unsigned i = 0U; i < 4U; ++i) {
+        decoded = decodeArmThumbInstruction(shiftOps[i]);
+        assert(decoded.status == ArmThumbDecodeStatus::kDecoded);
+        assert(decoded.operation == expectedShifts[i]);
     }
 
     decoded = decodeArmThumbInstruction(0xE000U);
