@@ -90,4 +90,18 @@ int main() {
     auto before = cpu;
     assert(!returnFromArmException(cpu, context, 100U));
     assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
+    // FIQ must preserve the non-FIQ high registers and user stack/link.
+    cpu.cpsr = 0x1FU;
+    cpu.registers[15] = 96U;
+    cpu.registers[13] = 0x1234U;
+    cpu.registers[14] = 0x5678U;
+    for (unsigned n = 8; n <= 12; ++n) cpu.registers[n] = 100U + n;
+    auto fiq = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
+                                    {false,true}, 0U, 100U);
+    assert(fiq.status == ArmInterruptStepStatus::kInterruptTaken);
+    for (unsigned n = 8; n <= 12; ++n) cpu.registers[n] = 200U + n;
+    assert(returnFromArmException(cpu, context, 96U));
+    assert(cpu.registers[13] == 0x1234U && cpu.registers[14] == 0x5678U);
+    for (unsigned n = 8; n <= 12; ++n) assert(cpu.registers[n] == 100U + n);
+    assert(context.fiqR8R12[0] == 208U);
 }
