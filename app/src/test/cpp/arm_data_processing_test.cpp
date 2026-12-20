@@ -53,7 +53,7 @@ int main() {
 
     // TST updates N/Z and preserves C when the immediate shift is zero.
     writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
-    auto tst = decodeArmA32(0xE3110007U, CpuTarget::kArm11);
+    auto tst = decodeArmA32(0xE3100007U, CpuTarget::kArm11);
     result = executeArmDataProcessing(tst, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
     assert(result.value == 7U);
@@ -61,14 +61,14 @@ int main() {
     assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    auto tstZero = decodeArmA32(0xE3110008U, CpuTarget::kArm11);
+    auto tstZero = decodeArmA32(0xE3100008U, CpuTarget::kArm11);
     result = executeArmDataProcessing(tstZero, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
     assert(result.value == 0U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    auto teq = decodeArmA32(0xE3310007U, CpuTarget::kArm11);
+    auto teq = decodeArmA32(0xE3300007U, CpuTarget::kArm11);
     result = executeArmDataProcessing(teq, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
     assert(result.value == 0U);
@@ -76,7 +76,7 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    auto invalidTst = decodeArmA32(0xE3010007U, CpuTarget::kArm11);
+    auto invalidTst = decodeArmA32(0xE3000007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
 
     std::cout << "ARM bounded data-processing tests passed\n";
