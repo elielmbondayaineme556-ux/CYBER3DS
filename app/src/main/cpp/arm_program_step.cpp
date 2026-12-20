@@ -77,4 +77,51 @@ ArmProgramStepResult executeArmA32ProgramStep(
             pc, nextPc, fetched};
 }
 
+
+ArmProgramStepStatus executeArmThumbProgramStep(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept {
+    if ((target != CpuTarget::kArm9 && target != CpuTarget::kArm11) ||
+        readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return ArmProgramStepStatus::kUnsupportedInstruction;
+    const std::uint32_t pc = state.registers[kArmProgramCounter];
+    if (pc & 1U) return ArmProgramStepStatus::kFetchUnaligned;
+    if (pc > 0xFFFFFFFDU) return ArmProgramStepStatus::kProgramCounterOverflow;
+    std::uint16_t op = 0U;
+    if (!memory.read16(pc, op)) return ArmProgramStepStatus::kFetchOutOfRange;
+    std::uint32_t next = pc + 2U;
+    if ((op & 0xF800U) == 0xE000U) {
+        const std::int32_t imm = (op & 0x400U) ?
+                static_cast<std::int32_t>(op & 0x7FFU) - 2048 :
+                static_cast<std::int32_t>(op & 0x7FFU);
+        const std::int64_t dest = static_cast<std::int64_t>(pc) + 4 + imm * 2;
+        if (dest < 0 || dest > 0xFFFFFFFFLL)
+            return ArmProgramStepStatus::kProgramCounterOverflow;
+        next = static_cast<std::uint32_t>(dest);
+    } else if ((op & 0xE000U) == 0x2000U && ((op >> 11U) & 3U) != 1U) {
+        const unsigned kind = (op >> 11U) & 3U;
+        const unsigned rd = (op >> 8U) & 7U;
+        const std::uint32_t imm = op & 255U;
+        const std::uint32_t old = state.registers[rd];
+        std::uint32_t result = imm;
+        if (kind == 0U) {
+            state.registers[rd] = result;
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, false);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+        } else {
+            const bool sub = kind == 3U;
+            result = sub ? old - imm : old + imm;
+            const bool carry = sub ? old >= imm : result < old;
+            const bool overflow = sub ? ((old ^ imm) & (old ^ result) & 0x80000000U) != 0U
+                                      : (~(old ^ imm) & (old ^ result) & 0x80000000U) != 0U;
+            state.registers[rd] = result;
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
+            writeArmStatusFlag(state, ArmStatusFlag::Overflow, overflow);
+        }
+    } else return ArmProgramStepStatus::kUnsupportedInstruction;
+    state.registers[kArmProgramCounter] = next;
+    return ArmProgramStepStatus::kExecuted;
+}
+
 }  // namespace cyber3ds
