@@ -1,5 +1,6 @@
 #pragma once
 #include "arm_interrupt_dispatch.h"
+#include "arm_exception_return.h"
 #include "arm_condition_state.h"
 #include "arm_mixed_program_run.h"
 
@@ -40,6 +41,29 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                     skipped.pcAfter = pc + 4U;
                     skipped.a32Status = ArmProgramStepStatus::kConditionFailed;
                     return {ArmInterruptStepStatus::kInstructionExecuted, skipped};
+                }
+                // MOVS PC, LR and SUBS PC, LR, #imm are common exception
+                // returns. Restore SPSR and banked registers atomically.
+                const bool movReturn = (op & 0x0FFFFFFFU) == 0x01B0F00EU;
+                const bool subReturn = (op & 0x0FFFFF00U) == 0x025EF000U;
+                if ((movReturn || subReturn) && cond < 15U &&
+                    evaluateArmConditionForState(cond, cpu)) {
+                    const unsigned rotate = ((op >> 8U) & 15U) * 2U;
+                    const std::uint32_t imm = op & 255U;
+                    const std::uint32_t value = rotate == 0U ? imm :
+                            ((imm >> rotate) | (imm << (32U - rotate)));
+                    const auto dest = movReturn ? cpu.registers[14] : cpu.registers[14] - value;
+                    if (returnFromArmException(cpu, context, dest)) {
+                        ArmMixedProgramRunResult done{};
+                        done.status = ArmMixedProgramRunStatus::kStepLimitReached;
+                        done.requestedSteps = done.completedSteps = 1U;
+                        done.hasLastStep = true;
+                        done.lastInstructionSet = ArmInstructionSetState::kA32;
+                        done.pcBefore = pc;
+                        done.pcAfter = dest;
+                        done.a32Status = ArmProgramStepStatus::kExecuted;
+                        return {ArmInterruptStepStatus::kInstructionExecuted, done};
+                    }
                 }
                 swi = isSwi;
                 advance = 4U;
