@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     private native String nativeGetTouchStatus();
     private native void nativeUpdateButtons(int mask);
     private native String nativeGetInputStatus();
+    private native String nativeGetInputSnapshot();
     private int nativeButtonMask = 0;
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
@@ -134,7 +135,7 @@ public class MainActivity extends Activity {
                 if (NATIVE_LIBRARY_LOADED) {
                     nativeUpdateTouch(inside ? (int) imageX : 0,
                             inside ? (int) imageY : 0, inside && pressed);
-                    statusInfo.setText(nativeGetTouchStatus());
+                    statusInfo.setText(nativeGetInputSnapshot());
                 }
                 return true;
             }
@@ -196,7 +197,7 @@ public class MainActivity extends Activity {
         else if (event.getAction() == KeyEvent.ACTION_UP) nativeButtonMask &= ~bit;
         else return super.dispatchKeyEvent(event);
         nativeUpdateButtons(nativeButtonMask);
-        statusInfo.setText(nativeGetInputStatus());
+        statusInfo.setText(nativeGetInputSnapshot());
         return true;
     }
 
