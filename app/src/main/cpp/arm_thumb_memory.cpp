@@ -55,6 +55,44 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         }
         return ArmThumbExecuteStatus::kExecuted;
     }
+    // Thumb-1 LDMIA/STMIA: transfer a non-empty low-register list.
+    if ((instruction & 0xF000U) == 0xC000U) {
+        const bool load = (instruction & 0x0800U) != 0U;
+        const unsigned rb = (instruction >> 8U) & 7U;
+        const std::uint8_t list = static_cast<std::uint8_t>(instruction & 0x00FFU);
+        const unsigned count = static_cast<unsigned>(__builtin_popcount(
+                static_cast<unsigned>(list)));
+        const std::uint32_t base = state.registers[rb];
+        if (count == 0U || (base & 3U) != 0U ||
+            (list & (1U << rb)) != 0U)
+            return ArmThumbExecuteStatus::kUnsupported;
+        const std::uint32_t bytes = count * 4U;
+        if (base > 0xFFFFFFFFU - bytes ||
+            static_cast<std::uint64_t>(base) + bytes > memory.sizeBytes())
+            return ArmThumbExecuteStatus::kUnsupported;
+        // Validate the entire span before changing memory or CPU registers.
+        if (load) {
+            std::uint32_t cursor = base;
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) == 0U) continue;
+                std::uint32_t value = 0U;
+                if (!memory.read32(cursor, value))
+                    return ArmThumbExecuteStatus::kUnsupported;
+                state.registers[reg] = value;
+                cursor += 4U;
+            }
+        } else {
+            std::uint32_t cursor = base;
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) == 0U) continue;
+                if (!memory.write32(cursor, state.registers[reg]))
+                    return ArmThumbExecuteStatus::kUnsupported;
+                cursor += 4U;
+            }
+        }
+        state.registers[rb] = base + bytes;
+        return ArmThumbExecuteStatus::kExecuted;
+    }
     // Thumb-1 PUSH/POP register lists, including LR/PC.
     if ((instruction & 0xFE00U) == 0xB400U ||
         (instruction & 0xFE00U) == 0xBC00U) {
