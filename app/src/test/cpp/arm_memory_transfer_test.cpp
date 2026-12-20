@@ -86,6 +86,21 @@ int main() {
     const auto pcOffset = executeArmA32MemoryTransfer(
             0xE781200FU, CpuTarget::kArm11, state, memory);
     assert(pcOffset.status == ArmMemoryTransferStatus::kInvalidRegister);
+    // Byte transfers support unaligned addresses and zero-extend loads.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 2U, 0x1234ABCDU));
+    const auto byteStore = executeArmA32MemoryTransfer(
+            0xE5C12006U, CpuTarget::kArm11, state, memory);
+    assert(byteStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(byteStore.address == 22U && byteStore.value == 0x1234ABCDU);
+    std::uint8_t byteValue = 0U;
+    assert(memory.read8(22U, byteValue) && byteValue == 0xCDU);
+    assert(writeArmRegister(state, 3U, 0xFFFFFFFFU));
+    const auto byteLoad = executeArmA32MemoryTransfer(
+            0xE5D13006U, CpuTarget::kArm11, state, memory);
+    assert(byteLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(byteLoad.address == 22U && byteLoad.load && byteLoad.value == 0xCDU);
+    assert(readArmRegister(state, 3U, value) && value == 0xCDU);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
