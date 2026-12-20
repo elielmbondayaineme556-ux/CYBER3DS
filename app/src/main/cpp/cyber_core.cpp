@@ -32,19 +32,19 @@ Java_com_nexora_cyber3ds_MainActivity_nativeGetMemoryStatus(JNIEnv* env, jobject
 }
 
 #include "framebuffer.h"
-#include <array>
-// Diagnostic image only; no emulated GPU or game output yet.
+#include <vector>
 extern "C" JNIEXPORT jintArray JNICALL
-Java_com_nexora_cyber3ds_MainActivity_nativePreview(JNIEnv* env, jobject) {
-    constexpr std::size_t w = 128, h = 96;
-    std::array<std::uint8_t, w * h * 4> rgba{};
+Java_com_nexora_cyber3ds_MainActivity_nativePreview(JNIEnv* env, jobject, jint screen) {
+    if (screen != 0 && screen != 1) return nullptr;
+    const std::size_t w = screen == 0 ? 400 : 320, h = 240;
+    std::vector<std::uint8_t> rgba(w * h * 4);
     cyber3ds::Framebuffer fb;
     if (!fb.bind(rgba.data(), rgba.size(), w, h, w * 4)) return nullptr;
     fb.fillRect(0, 0, w, h, 0x182438FF);
-    fb.fillRect(12, 12, 48, 32, 0x39A8FFFF);
-    fb.fillRect(68, 52, 48, 32, 0xF4B942FF);
-    fb.drawHorizontalLine(0, 48, w, 0xFFFFFFFF);
-    std::array<jint, w * h> argb{};
+    fb.fillRect(12, 12, w / 3, h / 3, screen == 0 ? 0x39A8FFFF : 0x36B888FF);
+    fb.fillRect(w / 2, h / 2, w / 3, h / 3, 0xF4B942FF);
+    fb.drawHorizontalLine(0, h / 2, w, 0xFFFFFFFF);
+    std::vector<jint> argb(w * h);
     for (std::size_t i = 0; i < w * h; ++i) {
         const auto* p = rgba.data() + i * 4;
         argb[i] = static_cast<jint>((std::uint32_t(p[3]) << 24) | (std::uint32_t(p[0]) << 16) | (std::uint32_t(p[1]) << 8) | p[2]);
