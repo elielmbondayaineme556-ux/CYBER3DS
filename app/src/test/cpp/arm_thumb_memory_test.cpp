@@ -109,5 +109,24 @@ int main() {
     s.registers[15]=2;
     a=executeArmThumbFetchedStep(2,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==0x1234ABCDU && s.registers[15]==2);
+    // ADR r2, PC-relative: align (instruction address + 4) to a word.
+    assert(mem.write16(2, 0xA202));
+    s.registers[15]=2;
+    a=executeArmThumbFetchedStep(2,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[2]==12 && s.registers[15]==4);
+    // ADD r3, SP, #12.
+    assert(mem.write16(0, 0xA903));
+    s.registers[13]=16;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[1]==28 && s.registers[15]==2);
+    // Overflow must leave the destination and PC unchanged.
+    s.registers[13]=0xFFFFFFFCU;
+    s.registers[1]=77;
+    s.registers[15]=0;
+    a=executeArmThumbFetchedStep(0,s,mem);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
+    assert(s.registers[1]==77 && s.registers[15]==0);
     return 0;
 }
