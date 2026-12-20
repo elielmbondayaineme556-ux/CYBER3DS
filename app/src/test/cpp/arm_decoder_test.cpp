@@ -108,6 +108,35 @@ int main() {
                 rotatedMov.rotate == 4 && rotatedMov.immediate == 0x401,
                 "champ rotation immédiate extrait");
 
+    const auto rsb = decodeArmA32(0xE2610005U, CpuTarget::kArm11);
+    ok &= check(rsb.status == ArmDecodeStatus::kDecoded &&
+                rsb.operation == ArmDataOperation::kRsb,
+                "RSB immédiat reconnu");
+
+    const auto adc = decodeArmA32(0xE2B10005U, CpuTarget::kArm11);
+    ok &= check(adc.status == ArmDecodeStatus::kDecoded &&
+                adc.operation == ArmDataOperation::kAdc,
+                "ADC immédiat reconnu");
+
+    const auto sbc = decodeArmA32(0xE2D10005U, CpuTarget::kArm11);
+    ok &= check(sbc.status == ArmDecodeStatus::kDecoded &&
+                sbc.operation == ArmDataOperation::kSbc,
+                "SBC immédiat reconnu");
+
+    const auto rsc = decodeArmA32(0xE2F10005U, CpuTarget::kArm11);
+    ok &= check(rsc.status == ArmDecodeStatus::kDecoded &&
+                rsc.operation == ArmDataOperation::kRsc,
+                "RSC immédiat reconnu");
+
+    const auto cmn = decodeArmA32(0xE3710005U, CpuTarget::kArm11);
+    ok &= check(cmn.status == ArmDecodeStatus::kDecoded &&
+                cmn.operation == ArmDataOperation::kCmn,
+                "CMN immédiat reconnu");
+
+    const auto malformedCmn = decodeArmA32(0xE3511005U, CpuTarget::kArm11);
+    ok &= check(malformedCmn.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "CMN avec Rd non nul rejeté");
+
     const auto unsupportedOpcode = decodeArmA32(0xE0600001U, CpuTarget::kArm11);
     ok &= check(unsupportedOpcode.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "opcode hors sous-ensemble rejeté");
