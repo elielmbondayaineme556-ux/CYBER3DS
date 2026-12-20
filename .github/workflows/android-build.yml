@@ -278,6 +278,7 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror \
             -Iapp/src/main/cpp \
             app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
