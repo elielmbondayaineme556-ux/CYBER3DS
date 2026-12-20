@@ -33,4 +33,18 @@ int main() {
     auto* svc = exceptionBank(ctx.banks, 0x13U);
     assert(svc && svc->spsr == 0x13U && svc->lr == 0x222U);
     assert(cpu.registers[13] == 0x900U && cpu.registers[14] == 0x222U);
+    // A stale plan must not modify either the CPU or the banked context.
+    const auto stale = planArmException(ArmExceptionKind::kIrq, 0U, cpu.cpsr ^ 0x80U, 0x444U);
+    const auto cpuBefore = cpu;
+    const auto ctxBefore = ctx;
+    assert(!enterArmException(cpu, ctx, stale));
+    assert(cpu.cpsr == cpuBefore.cpsr && cpu.registers == cpuBefore.registers);
+    assert(ctx.userSystem.sp == ctxBefore.userSystem.sp);
+    assert(ctx.fiqR8R12 == ctxBefore.fiqR8R12);
+    assert(ctx.sharedR8R12 == ctxBefore.sharedR8R12);
+    for (unsigned i = 0; i < ctx.banks.banks.size(); ++i) {
+        assert(ctx.banks.banks[i].sp == ctxBefore.banks.banks[i].sp);
+        assert(ctx.banks.banks[i].lr == ctxBefore.banks.banks[i].lr);
+        assert(ctx.banks.banks[i].spsr == ctxBefore.banks.banks[i].spsr);
+    }
 }
