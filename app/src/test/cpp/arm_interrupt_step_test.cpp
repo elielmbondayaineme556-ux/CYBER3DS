@@ -192,4 +192,36 @@ int main() {
         assert(returnFromArmException(state, exceptions, 100U));
         assert((state.cpsr & 0xFFU) == 0x9FU);
     }
+
+    // Explicit undefined instructions enter UND, preserving the return state.
+    {
+        ArmCpuState state{};
+        ArmExceptionContext exceptions{};
+        state.cpsr = 0x1FU;
+        state.registers[15] = 96U;
+        assert(memory.write32(96U, 0xE7F000F0U));
+        auto udf = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                         exceptions, {}, 0U, 0U);
+        assert(udf.status == ArmInterruptStepStatus::kUndefinedInstructionTaken);
+        assert((state.cpsr & 0x1FU) == 0x1BU);
+        assert(state.registers[15] == 4U && state.registers[14] == 100U);
+        assert(returnFromArmException(state, exceptions, 100U));
+        assert(state.cpsr == 0x1FU);
+        state.cpsr = 0x3FU;
+        state.registers[15] = 96U;
+        assert(memory.write16(96U, 0xDE00U));
+        auto thumb = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                           exceptions, {}, 0U, 0U);
+        assert(thumb.status == ArmInterruptStepStatus::kUndefinedInstructionTaken);
+        assert(state.registers[14] == 98U && !(state.cpsr & 0x20U));
+        assert(returnFromArmException(state, exceptions, 98U));
+        assert(state.cpsr == 0x3FU && state.registers[15] == 98U);
+        state.cpsr = 0x1FU; // EQ fails when Z is clear.
+        state.registers[15] = 96U;
+        assert(memory.write32(96U, 0x07F000F0U));
+        auto skipped = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                             exceptions, {}, 0U, 0U);
+        assert(skipped.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(state.registers[15] == 100U && state.cpsr == 0x1FU);
+    }
 }
