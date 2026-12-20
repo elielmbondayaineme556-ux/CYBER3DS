@@ -17,6 +17,9 @@ public:
                             std::uint32_t rgba) noexcept;
     void drawVerticalLine(std::size_t x, std::size_t y, std::size_t length,
                           std::uint32_t rgba) noexcept;
+    // Copy RGBA8888 pixels from a separate, non-overlapping source buffer.
+    bool blit(const std::uint8_t* source, std::size_t bytes, std::size_t width,
+              std::size_t height, std::size_t stride, std::size_t x, std::size_t y) noexcept;
     void clear() noexcept;
 private:
     std::uint8_t* data_ = nullptr;
