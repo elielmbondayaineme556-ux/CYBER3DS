@@ -191,6 +191,21 @@ int main() {
     assert(skippedPost.status == ArmMemoryTransferStatus::kConditionFailed);
     assert(readArmRegister(state, 1U, value) && value == 16U);
     assert(readArmRegister(state, 4U, value) && value == 0x89ABCDEFU);
+    // Failed stores must not change memory or the base register.
+    assert(writeArmRegister(state, 1U, 60U));
+    assert(writeArmRegister(state, 2U, 0xFFFFFFFFU));
+    assert(memory.write32(60U, 0x12345678U));
+    const auto failedStore = executeArmA32MemoryTransfer(
+            0xE5A12004U, CpuTarget::kArm11, state, memory);
+    assert(failedStore.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(state, 1U, value) && value == 60U);
+    assert(memory.read32(60U, value) && value == 0x12345678U);
+    // A failed condition must not access an out-of-range address.
+    const auto skippedInvalid = executeArmA32MemoryTransfer(
+            0x05A12004U, CpuTarget::kArm11, state, memory);
+    assert(skippedInvalid.status == ArmMemoryTransferStatus::kConditionFailed);
+    assert(readArmRegister(state, 1U, value) && value == 60U);
+    assert(memory.read32(60U, value) && value == 0x12345678U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
