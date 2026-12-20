@@ -229,6 +229,32 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
         }
         }
+    } else if ((op & 0xFC00U) == 0x4400U) {
+        // Thumb high-register ADD, CMP, MOV and BX.
+        const unsigned kind = (op >> 8U) & 3U;
+        const unsigned rd = (op & 7U) | ((op >> 4U) & 8U);
+        const unsigned rs = (op >> 3U) & 15U;
+        if (kind == 3U && (op & 0x0087U) != 0U)
+            return ArmProgramStepStatus::kUnsupportedInstruction;
+        const std::uint32_t lhs = rd == 15U ? pc + 4U : state.registers[rd];
+        const std::uint32_t rhs = rs == 15U ? pc + 4U : state.registers[rs];
+        if (kind == 3U) {
+            next = rhs & ~1U;
+            writeArmInstructionSetState(state, (rhs & 1U) ?
+                    ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
+            if ((rhs & 1U) == 0U) next &= ~3U;
+        } else if (kind == 1U) {
+            const std::uint32_t result = lhs - rhs;
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, lhs >= rhs);
+            writeArmStatusFlag(state, ArmStatusFlag::Overflow,
+                    ((lhs ^ rhs) & (lhs ^ result) & 0x80000000U) != 0U);
+        } else {
+            const std::uint32_t result = kind == 0U ? lhs + rhs : rhs;
+            if (rd == 15U) next = result & ~1U;
+            else state.registers[rd] = result;
+        }
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
