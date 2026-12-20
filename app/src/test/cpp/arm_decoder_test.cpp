@@ -38,7 +38,7 @@ int main() {
                 cmp.operation == ArmDataOperation::kCmp && cmp.set_flags,
                 "CMP immédiat reconnu");
 
-    const auto malformedRegister = decodeArmA32(0xE0000080U, CpuTarget::kArm11);
+    const auto malformedRegister = decodeArmA32(0xE0000090U, CpuTarget::kArm11);
     ok &= check(malformedRegister.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "encodage registre réservé rejeté");
 
