@@ -90,7 +90,16 @@ ArmProgramStepStatus executeArmThumbProgramStep(
     std::uint16_t op = 0U;
     if (!memory.read16(pc, op)) return ArmProgramStepStatus::kFetchOutOfRange;
     std::uint32_t next = pc + 2U;
-    if ((op & 0xF800U) == 0xE000U) {
+    if ((op & 0xF800U) == 0xF000U) {
+        // Thumb-1 BL prefix: sign-extended high displacement in LR.
+        const std::uint32_t imm = op & 0x07FFU;
+        const std::uint32_t high = (imm & 0x0400U) ? (imm | 0xFFFFF800U) : imm;
+        state.registers[14] = pc + 4U + (high << 12U);
+    } else if ((op & 0xF800U) == 0xF800U) {
+        // Thumb-1 BL suffix: branch through the saved high displacement.
+        next = (state.registers[14] + ((op & 0x07FFU) << 1U)) & ~1U;
+        state.registers[14] = (pc + 2U) | 1U;
+    } else if ((op & 0xF800U) == 0xE000U) {
         const std::int32_t imm = (op & 0x400U) ?
                 static_cast<std::int32_t>(op & 0x7FFU) - 2048 :
                 static_cast<std::int32_t>(op & 0x7FFU);
