@@ -1,5 +1,6 @@
 #include "arm_thumb_step.h"
 #include "arm_thumb_memory.h"
+#include "arm_condition.h"
 
 namespace cyber3ds {
 
@@ -14,6 +15,37 @@ ArmThumbStepResult executeArmThumbFetchedStep(
     }
 
     ArmThumbExecuteStatus execution = ArmThumbExecuteStatus::kUnsupported;
+    bool branchTaken = false;
+    // Thumb-1 conditional branch (B<cond>), using CPSR N/Z/C/V flags.
+    if ((fetched.instructionHalfword & 0xF000U) == 0xD000U) {
+        const std::uint8_t condition = static_cast<std::uint8_t>(
+                (fetched.instructionHalfword >> 8U) & 0x0FU);
+        if (condition == 0x0EU || condition == 0x0FU ||
+            instructionAddress > 0xFFFFFFFBU) {
+            execution = ArmThumbExecuteStatus::kUnsupported;
+        } else {
+            const ArmConditionFlags flags{
+                readArmStatusFlag(state, ArmStatusFlag::Negative),
+                readArmStatusFlag(state, ArmStatusFlag::Zero),
+                readArmStatusFlag(state, ArmStatusFlag::Carry),
+                readArmStatusFlag(state, ArmStatusFlag::Overflow)};
+            const bool pass = evaluateArmCondition(condition, flags);
+            const std::int32_t displacement =
+                    static_cast<std::int32_t>(static_cast<std::int8_t>(
+                        fetched.instructionHalfword & 0x00FFU)) * 2;
+            const std::int64_t target = static_cast<std::int64_t>(instructionAddress)
+                    + 4LL + (pass ? displacement : 0LL);
+            if (target < 0LL || target > 0xFFFFFFFFLL || (target & 1LL) != 0LL) {
+                execution = ArmThumbExecuteStatus::kUnsupported;
+            } else {
+                state.registers[kArmProgramCounter] = pass
+                        ? static_cast<std::uint32_t>(target)
+                        : instructionAddress + 2U;
+                branchTaken = pass;
+                execution = ArmThumbExecuteStatus::kExecuted;
+            }
+        }
+    }
     // Thumb-1 ADR / ADD Rd, SP, #imm8*4. The PC base is aligned
     // to a word after applying the Thumb pipeline offset.
     if ((fetched.instructionHalfword & 0xF000U) == 0xA000U) {
@@ -43,7 +75,7 @@ ArmThumbStepResult executeArmThumbFetchedStep(
             execution = executeArmThumbMemory(state, fetched.instructionHalfword, memory);
         }
     }
-    if (execution == ArmThumbExecuteStatus::kExecuted) {
+    if (execution == ArmThumbExecuteStatus::kExecuted && !branchTaken) {
         const bool popLoadsPc = (fetched.instructionHalfword & 0xFE00U) == 0xBC00U
                 && (fetched.instructionHalfword & 0x0100U) != 0U;
         if (!popLoadsPc) state.registers[kArmProgramCounter] = instructionAddress + 2U;
