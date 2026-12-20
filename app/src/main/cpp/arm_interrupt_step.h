@@ -5,7 +5,7 @@
 #include "arm_mixed_program_run.h"
 
 namespace cyber3ds {
-enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kInstructionExecuted, kStopped };
+enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kUndefinedInstructionTaken, kInstructionExecuted, kStopped };
 struct ArmInterruptStepResult {
     ArmInterruptStepStatus status;
     ArmMixedProgramRunResult instruction;
@@ -23,13 +23,16 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
     const auto pc = cpu.registers[kArmProgramCounter];
     if (target == CpuTarget::kArm9 || target == CpuTarget::kArm11) {
         bool swi = false;
+        bool undefined = false;
         std::uint32_t advance = 0U;
         if (readArmInstructionSetState(cpu) == ArmInstructionSetState::kA32) {
             std::uint32_t op = 0U;
             if ((pc & 3U) == 0U && pc <= 0xFFFFFFFBU && memory.read32(pc, op)) {
                 const auto cond = static_cast<std::uint8_t>(op >> 28U);
                 const bool isSwi = (op & 0x0F000000U) == 0x0F000000U && cond < 15U;
-                if (isSwi && !evaluateArmConditionForState(cond, cpu)) {
+                // Explicit UDF encoding, not every unsupported instruction.
+                const bool isUdf = (op & 0x0FF000F0U) == 0x07F000F0U && cond < 15U;
+                if ((isSwi || isUdf) && !evaluateArmConditionForState(cond, cpu)) {
                     cpu.registers[kArmProgramCounter] = pc + 4U;
                     ArmMixedProgramRunResult skipped{};
                     skipped.status = ArmMixedProgramRunStatus::kStepLimitReached;
@@ -79,19 +82,21 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                     }
                 }
                 swi = isSwi;
+                undefined = isUdf;
                 advance = 4U;
             }
         } else {
             std::uint16_t op = 0U;
             if ((pc & 1U) == 0U && pc <= 0xFFFFFFFDU && memory.read16(pc, op)) {
                 swi = (op & 0xFF00U) == 0xDF00U;
+                undefined = (op & 0xFF00U) == 0xDE00U;
                 advance = 2U;
             }
         }
-        if (swi && enterArmException(cpu, context,
-                planArmException(ArmExceptionKind::kSoftwareInterrupt,
+        if ((swi || undefined) && enterArmException(cpu, context,
+                planArmException(undefined ? ArmExceptionKind::kUndefined : ArmExceptionKind::kSoftwareInterrupt,
                                  vectorBase, cpu.cpsr, pc + advance)))
-            return {ArmInterruptStepStatus::kSoftwareInterruptTaken, {}};
+            return {undefined ? ArmInterruptStepStatus::kUndefinedInstructionTaken : ArmInterruptStepStatus::kSoftwareInterruptTaken, {}};
     }
     auto result = runArmMixedProgram(target, cpu, memory, 1U);
     return {result.status == ArmMixedProgramRunStatus::kStepLimitReached
