@@ -107,6 +107,26 @@ int main() {
     assert(readArmRegister(state, kArmProgramCounter, value) &&
            value == 0xFFFFFFFCU);
 
+    // Thumb MOVS, ADDS, SUBS and branch use halfword fetch and PC + 2.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    assert(memory.write16(0U, 0x20FFU)); // MOVS r0,#255
+    assert(memory.write16(2U, 0x3001U)); // ADDS r0,#1
+    assert(memory.write16(4U, 0x3801U)); // SUBS r0,#1
+    assert(memory.write16(6U, 0xE000U)); // B to 10
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 255U && state.registers[kArmProgramCounter] == 2U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 256U && state.registers[kArmProgramCounter] == 4U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 255U && state.registers[kArmProgramCounter] == 6U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 10U);
+    assert(writeArmRegister(state, kArmProgramCounter, 63U));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kFetchUnaligned);
+    assert(writeArmRegister(state, kArmProgramCounter, 64U));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(state.registers[kArmProgramCounter] == 64U);
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
