@@ -10,4 +10,11 @@ int main() {
     assert(f.vector == 0xFFFF001CU && (f.newCpsr & 0xFFU) == 0xD1U);
     const auto u = planArmException(ArmExceptionKind::kUndefined, 0, 0x10U, 0);
     assert(u.vector == 4U && (u.newCpsr & 0x1FU) == 0x1BU);
+    const auto irq = planArmException(ArmExceptionKind::kIrq, 0, 0x50U, 0x204U);
+    assert(irq.vector == 0x18U && (irq.newCpsr & 0xFFU) == 0xD2U);
+    const auto prefetch = planArmException(ArmExceptionKind::kPrefetchAbort, 0, 0x10U, 0x208U);
+    assert(prefetch.vector == 0x0CU && (prefetch.newCpsr & 0xFFU) == 0x97U);
+    const auto data = planArmException(ArmExceptionKind::kDataAbort, 0, 0x30U, 0x20CU);
+    assert(data.vector == 0x10U && (data.newCpsr & 0xFFU) == 0x97U);
+    assert(data.savedCpsr == 0x30U && data.returnAddress == 0x20CU);
 }
