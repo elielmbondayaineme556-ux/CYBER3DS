@@ -14,7 +14,7 @@ enum class ArmDecodeStatus : std::uint8_t {
 };
 
 enum class ArmDataOperation : std::uint8_t {
-    kAnd, kEor, kSub, kAdd, kOrr, kMov, kCmp, kTst, kTeq, kBic, kMvn
+    kAnd, kEor, kSub, kRsb, kAdd, kAdc, kSbc, kRsc, kOrr, kMov, kCmp, kCmn, kTst, kTeq, kBic, kMvn
 };
 
 struct DecodedArmInstruction {
