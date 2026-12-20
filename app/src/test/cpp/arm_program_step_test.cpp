@@ -301,6 +301,21 @@ int main() {
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kFetchOutOfRange);
     assert(state.registers[kArmProgramCounter] == 16U);
 
+    // Thumb register-offset transfers and sign extension.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[0] = 0x800080FFU;
+    state.registers[1] = 40U;
+    state.registers[2] = 0U;
+    assert(memory.write16(0U, 0x5088U)); // STR r0,[r1,r2]
+    assert(memory.write16(2U, 0x568BU)); // LDRSB r3,[r1,r2]
+    assert(memory.write16(4U, 0x5E8CU)); // LDRSH r4,[r1,r2]
+    assert(memory.write16(6U, 0x588DU)); // LDR r5,[r1,r2]
+    for (unsigned i = 0; i < 4U; ++i)
+        assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[3] == 0xFFFFFFFFU);
+    assert(state.registers[4] == 0xFFFF80FFU);
+    assert(state.registers[5] == 0x800080FFU);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
