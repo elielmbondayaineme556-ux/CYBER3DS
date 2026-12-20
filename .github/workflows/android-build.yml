@@ -497,6 +497,13 @@ jobs:
             -o /tmp/cyber3ds-arm-exception-entry-test
           /tmp/cyber3ds-arm-exception-entry-test
 
+      - name: Test ARM exception return
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_return_test.cpp \
+            -o /tmp/cyber3ds-arm-exception-return-test
+          /tmp/cyber3ds-arm-exception-return-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
