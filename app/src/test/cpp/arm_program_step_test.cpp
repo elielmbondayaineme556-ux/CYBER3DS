@@ -328,6 +328,23 @@ int main() {
     assert(state.registers[0] == 8U && state.registers[1] == 52U);
     assert(state.registers[13] == 44U && state.registers[kArmProgramCounter] == 8U);
 
+    // Thumb PUSH/POP register list and link register.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[13] = 48U;
+    state.registers[0] = 11U;
+    state.registers[1] = 22U;
+    state.registers[14] = 0x21U;
+    assert(memory.write16(0U, 0xB503U)); // PUSH {r0,r1,lr}
+    assert(memory.write16(2U, 0xBD03U)); // POP {r0,r1,pc}
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[13] == 36U);
+    state.registers[0] = 0U;
+    state.registers[1] = 0U;
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 11U && state.registers[1] == 22U);
+    assert(state.registers[13] == 48U && state.registers[kArmProgramCounter] == 32U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
