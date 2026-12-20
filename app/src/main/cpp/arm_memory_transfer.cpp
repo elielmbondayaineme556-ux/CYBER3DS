@@ -15,6 +15,47 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
     const std::uint8_t condition = static_cast<std::uint8_t>((word >> 28U) & 0x0FU);
     if (condition == 0x0FU)
         return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+    // Bounded LDM subset: ascending register order, no PC, no user bank.
+    if (((word >> 25U) & 7U) == 4U) {
+        const bool loadMultiple = (word & (1U << 20U)) != 0U;
+        const bool pre = (word & (1U << 24U)) != 0U;
+        const bool up = (word & (1U << 23U)) != 0U;
+        const bool wb = (word & (1U << 21U)) != 0U;
+        const unsigned rn = (word >> 16U) & 15U;
+        const unsigned list = word & 0xFFFFU;
+        if (!loadMultiple || (word & (1U << 22U)) || !list ||
+            (list & 0x8000U) || rn == 15U || (wb && (list & (1U << rn))))
+            return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+        if (!evaluateArmConditionForState(condition, state))
+            return rejected(ArmMemoryTransferStatus::kConditionFailed);
+        std::uint32_t base = 0U;
+        if (!readArmRegister(state, static_cast<std::uint8_t>(rn), base))
+            return rejected(ArmMemoryTransferStatus::kInvalidRegister);
+        if (base & 3U) return {ArmMemoryTransferStatus::kUnalignedAddress, base, 0U, true};
+        unsigned count = 0U;
+        for (unsigned i = 0; i < 15U; ++i) if (list & (1U << i)) ++count;
+        const std::uint32_t size = count * 4U;
+        if ((up && base > 0xFFFFFFFFU - size) || (!up && base < size))
+            return rejected(ArmMemoryTransferStatus::kAddressOverflow);
+        const std::uint32_t end = up ? base + size : base - size;
+        const std::uint32_t start = up ? base + (pre ? 4U : 0U)
+                                       : end + (pre ? 0U : 4U);
+        std::uint32_t values[15]{};
+        unsigned n = 0U;
+        for (unsigned i = 0; i < 15U; ++i) {
+            if (!(list & (1U << i))) continue;
+            if (!memory.read32(start + n * 4U, values[n]))
+                return {ArmMemoryTransferStatus::kMemoryOutOfRange, start, 0U, true};
+            ++n;
+        }
+        n = 0U;
+        for (unsigned i = 0; i < 15U; ++i) {
+            if (list & (1U << i))
+                writeArmRegister(state, static_cast<std::uint8_t>(i), values[n++]);
+        }
+        if (wb) writeArmRegister(state, static_cast<std::uint8_t>(rn), end);
+        return {ArmMemoryTransferStatus::kExecuted, start, values[0], true};
+    }
     const bool singleTransfer = ((word >> 26U) & 0x03U) == 0x01U;
     const bool registerOffset = ((word >> 25U) & 1U) != 0U;
     const bool preIndexed = ((word >> 24U) & 1U) != 0U;
