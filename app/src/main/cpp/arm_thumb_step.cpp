@@ -16,6 +16,23 @@ ArmThumbStepResult executeArmThumbFetchedStep(
 
     ArmThumbExecuteStatus execution = ArmThumbExecuteStatus::kUnsupported;
     bool branchTaken = false;
+    // Thumb-1 BX: branch to Rm and select ARM/Thumb state from target bit 0.
+    if ((fetched.instructionHalfword & 0xFF87U) == 0x4700U) {
+        const unsigned rm = (fetched.instructionHalfword >> 3U) & 0x0FU;
+        if (rm == kArmProgramCounter && instructionAddress > 0xFFFFFFFBU) {
+            execution = ArmThumbExecuteStatus::kUnsupported;
+        } else {
+            const std::uint32_t target = rm == kArmProgramCounter
+                    ? instructionAddress + 4U : state.registers[rm];
+            const bool targetThumb = (target & 1U) != 0U;
+            state.registers[kArmProgramCounter] = targetThumb
+                    ? (target & ~1U) : (target & ~3U);
+            writeArmInstructionSetState(state, targetThumb
+                    ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
+            branchTaken = true;
+            execution = ArmThumbExecuteStatus::kExecuted;
+        }
+    }
     // Thumb-1 unconditional branch (B): sign-extend imm11, then scale by two.
     if ((fetched.instructionHalfword & 0xF800U) == 0xE000U) {
         const std::uint32_t rawOffset = fetched.instructionHalfword & 0x07FFU;
