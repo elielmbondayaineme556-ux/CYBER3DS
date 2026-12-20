@@ -73,7 +73,7 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                         done.hasLastStep = true;
                         done.lastInstructionSet = ArmInstructionSetState::kA32;
                         done.pcBefore = pc;
-                        done.pcAfter = dest;
+                        done.pcAfter = cpu.registers[kArmProgramCounter];
                         done.a32Status = ArmProgramStepStatus::kExecuted;
                         return {ArmInterruptStepStatus::kInstructionExecuted, done};
                     }
