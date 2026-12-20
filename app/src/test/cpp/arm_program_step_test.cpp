@@ -231,6 +231,30 @@ int main() {
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[0] == 0xC0000000U && readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // Thumb ADC, SBC, NEG, CMP, CMN and MUL.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[0] = 3U;
+    state.registers[1] = 2U;
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    assert(memory.write16(0U, 0x4148U)); // ADCS r0,r1
+    assert(memory.write16(2U, 0x4188U)); // SBCS r0,r1
+    assert(memory.write16(4U, 0x4248U)); // NEGS r0,r1
+    assert(memory.write16(6U, 0x4288U)); // CMP r0,r1
+    assert(memory.write16(8U, 0x42C8U)); // CMN r0,r1
+    assert(memory.write16(10U, 0x4348U)); // MULS r0,r1
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 6U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 4U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFFFEU);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFFFEU && !readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFFFEU && readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFFFCU && readArmStatusFlag(state, ArmStatusFlag::Zero) == false);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
