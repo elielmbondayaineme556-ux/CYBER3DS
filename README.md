@@ -6,7 +6,7 @@
 
 ## État de la version 0.97.0-dev
 
-La version 0.97.0-dev ajoute un exécuteur borné capable d'enchaîner des instructions A32 et Thumb et de suivre les changements d'état effectués par BX. Cette étape reste un prototype CPU partiel ; elle ne fournit ni compatibilité complète ARM11, ni GPU PICA200, ni chargement de jeux 3DS. La version 0.96.0-dev a été installée et déclarée fonctionnelle par l'utilisateur ; la 0.97.0-dev doit encore passer les tests CI et un essai sur appareil.
+La version 0.97.0-dev ajoute un exécuteur borné capable d'enchaîner des instructions A32 et Thumb et de suivre les changements d'état effectués par BX. La CI inclut un test natif dédié à cette séquence mixte, à valider avant diffusion de l'APK. Cette étape reste un prototype CPU partiel ; elle ne fournit ni compatibilité complète ARM11, ni GPU PICA200, ni chargement de jeux 3DS. La version 0.96.0-dev a été installée et déclarée fonctionnelle par l'utilisateur ; la 0.97.0-dev doit encore passer les tests CI et un essai sur appareil.
 
 ## Objectif
 
