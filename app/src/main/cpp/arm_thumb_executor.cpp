@@ -155,6 +155,62 @@ ArmThumbExecuteStatus executeArmThumbInstruction(
             state.registers[decoded.rd] = result;
             setNz(state, result);
             return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kAdcRegister: {
+            const bool carryIn = readArmStatusFlag(state, ArmStatusFlag::Carry);
+            const std::uint64_t wide = static_cast<std::uint64_t>(lhs)
+                    + static_cast<std::uint64_t>(state.registers[decoded.rs])
+                    + (carryIn ? 1U : 0U);
+            result = static_cast<std::uint32_t>(wide);
+            setNz(state, result);
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, (wide >> 32U) != 0U);
+            const std::int64_t signedWide =
+                    static_cast<std::int64_t>(static_cast<std::int32_t>(lhs))
+                    + static_cast<std::int64_t>(static_cast<std::int32_t>(state.registers[decoded.rs]))
+                    + (carryIn ? 1 : 0);
+            writeArmStatusFlag(state, ArmStatusFlag::Overflow,
+                    signedWide > 2147483647LL || signedWide < -2147483648LL);
+            state.registers[decoded.rd] = result;
+            return ArmThumbExecuteStatus::kExecuted;
+        }
+        case ArmThumbOperation::kSbcRegister: {
+            const bool carryIn = readArmStatusFlag(state, ArmStatusFlag::Carry);
+            const std::uint32_t borrow = carryIn ? 0U : 1U;
+            const std::uint64_t subtrahend =
+                    static_cast<std::uint64_t>(state.registers[decoded.rs]) + borrow;
+            result = lhs - static_cast<std::uint32_t>(subtrahend);
+            setNz(state, result);
+            writeArmStatusFlag(state, ArmStatusFlag::Carry,
+                    static_cast<std::uint64_t>(lhs) >= subtrahend);
+            const std::int64_t signedWide =
+                    static_cast<std::int64_t>(static_cast<std::int32_t>(lhs))
+                    - static_cast<std::int64_t>(static_cast<std::int32_t>(state.registers[decoded.rs]))
+                    - borrow;
+            writeArmStatusFlag(state, ArmStatusFlag::Overflow,
+                    signedWide > 2147483647LL || signedWide < -2147483648LL);
+            state.registers[decoded.rd] = result;
+            return ArmThumbExecuteStatus::kExecuted;
+        }
+        case ArmThumbOperation::kTstRegister:
+            setNz(state, lhs & state.registers[decoded.rs]);
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kNegRegister:
+            result = 0U - state.registers[decoded.rs];
+            setSubFlags(state, 0U, state.registers[decoded.rs], result);
+            state.registers[decoded.rd] = result;
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kCmpRegister:
+            result = lhs - state.registers[decoded.rs];
+            setSubFlags(state, lhs, state.registers[decoded.rs], result);
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kCmnRegister:
+            result = lhs + state.registers[decoded.rs];
+            setAddFlags(state, lhs, state.registers[decoded.rs], result);
+            return ArmThumbExecuteStatus::kExecuted;
+        case ArmThumbOperation::kMulRegister:
+            result = lhs * state.registers[decoded.rs];
+            state.registers[decoded.rd] = result;
+            setNz(state, result);
+            return ArmThumbExecuteStatus::kExecuted;
     }
 
     return ArmThumbExecuteStatus::kUnsupported;
