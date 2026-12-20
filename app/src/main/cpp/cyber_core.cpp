@@ -1,6 +1,7 @@
 #include "cyber_core.h"
 #include "memory_manager.h"
 #include "touch_input.h"
+#include "input_state.h"
 #include <string>
 #include <jni.h>
 namespace cyber3ds {
@@ -8,6 +9,7 @@ namespace {
 constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 TouchInput gTouchInput;
+InputState gInputState;
 }
 CoreStatus getCoreStatus() noexcept {
     return {true, "0.35.0-dev",
@@ -70,5 +72,24 @@ Java_com_nexora_cyber3ds_MainActivity_nativeGetTouchStatus(JNIEnv* env, jobject)
             ? "Entrée tactile native active — X=" + std::to_string(state.x)
                     + ", Y=" + std::to_string(state.y)
             : "Entrée tactile native inactive";
+    return env->NewStringUTF(message.c_str());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeUpdateButtons(JNIEnv*, jobject, jint mask) {
+    cyber3ds::gInputState.setButtons(static_cast<std::uint32_t>(mask));
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeGetInputStatus(JNIEnv* env, jobject) {
+    const std::string message = "Masque des boutons natifs : 0x"
+            + [] (std::uint32_t value) {
+                constexpr char digits[] = "0123456789ABCDEF";
+                std::string out(8, '0');
+                for (int i = 7; i >= 0; --i) {
+                    out[static_cast<std::size_t>(i)] = digits[value & 0xFU];
+                    value >>= 4U;
+                }
+                return out;
+            }(cyber3ds::gInputState.buttonMask());
     return env->NewStringUTF(message.c_str());
 }
