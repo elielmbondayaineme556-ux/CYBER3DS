@@ -253,4 +253,23 @@ int main() {
         assert(stopped.status == ArmInterruptStepStatus::kStopped);
         assert(fault.registers[15] == 1U && fault.cpsr == 0x1FU);
     }
+
+    // A faulting A32 load enters data abort without completing the load.
+    {
+        ArmCpuState fault{};
+        fault.cpsr = 0x1FU;
+        fault.registers[15] = 100U;
+        fault.registers[1] = 300U;
+        fault.registers[0] = 42U;
+        ArmExceptionContext banks{};
+        assert(memory.write32(100U, 0xE5910000U)); // LDR R0, [R1]
+        auto abort = stepArmWithInterrupts(CpuTarget::kArm11, fault, memory,
+                                            banks, {}, 0U, 0U);
+        assert(abort.status == ArmInterruptStepStatus::kDataAbortTaken);
+        assert((fault.cpsr & 0x1FU) == 0x17U);
+        assert(fault.registers[15] == 16U && fault.registers[14] == 108U);
+        assert(fault.registers[0] == 42U);
+        assert(returnFromArmException(fault, banks, 100U));
+        assert(fault.cpsr == 0x1FU && fault.registers[15] == 100U);
+    }
 }
