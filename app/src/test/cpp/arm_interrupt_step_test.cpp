@@ -152,4 +152,11 @@ int main() {
                                             {true,true}, 0U, 132U);
     assert(bothMasked.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(cpu.registers[15] == 132U && (cpu.cpsr & 0xFFU) == 0xDFU);
+    // Invalid current mode must not enter an interrupt or modify registers.
+    cpu.cpsr = 0U;
+    cpu.registers[15] = 128U;
+    const auto invalidBefore = cpu;
+    auto invalidPlan = planArmException(ArmExceptionKind::kIrq, 0U, cpu.cpsr, 132U);
+    assert(!enterArmException(cpu, context, invalidPlan));
+    assert(cpu.cpsr == invalidBefore.cpsr && cpu.registers == invalidBefore.registers);
 }
