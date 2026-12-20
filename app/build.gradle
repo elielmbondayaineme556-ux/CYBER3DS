@@ -10,8 +10,8 @@ android {
         applicationId 'com.nexora.cyber3ds.dev'
         minSdk 23
         targetSdk 28
-        versionCode 78
-        versionName '0.78.0-dev'
+        versionCode 79
+        versionName '0.79.0-dev'
 
         ndk {
             abiFilters 'armeabi-v7a'
