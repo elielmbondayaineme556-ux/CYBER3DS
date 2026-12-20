@@ -476,6 +476,13 @@ jobs:
             -o /tmp/cyber3ds-arm-exception-plan-test
           /tmp/cyber3ds-arm-exception-plan-test
 
+      - name: Test ARM exception bank storage
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_banks_test.cpp \
+            -o /tmp/cyber3ds-arm-exception-banks-test
+          /tmp/cyber3ds-arm-exception-banks-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
