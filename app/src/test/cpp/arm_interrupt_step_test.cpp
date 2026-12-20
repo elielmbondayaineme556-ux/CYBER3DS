@@ -135,4 +135,21 @@ int main() {
     assert(returnFromArmException(cpu, context, 64U));
     assert((cpu.cpsr & 0x1FU) == 0x1FU && cpu.registers[13] == 0x1110U);
     assert(cpu.registers[14] == 0x2220U);
+    // A masked FIQ must not prevent an unmasked IRQ from being accepted.
+    cpu.cpsr = 0x5FU; // system mode, FIQ masked, IRQ enabled
+    cpu.registers[15] = 128U;
+    auto fallback = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
+                                         {true,true}, 0U, 132U);
+    assert(fallback.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert((cpu.cpsr & 0x1FU) == 0x12U && cpu.registers[15] == 24U);
+    assert(returnFromArmException(cpu, context, 128U));
+    assert((cpu.cpsr & 0xFFU) == 0x5FU);
+    // Both masked lines must leave an ordinary instruction executable.
+    cpu.cpsr = 0xDFU;
+    cpu.registers[15] = 128U;
+    assert(memory.write32(128U, 0xE1A00000U)); // MOV R0, R0
+    auto bothMasked = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
+                                            {true,true}, 0U, 132U);
+    assert(bothMasked.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(cpu.registers[15] == 132U && (cpu.cpsr & 0xFFU) == 0xDFU);
 }
