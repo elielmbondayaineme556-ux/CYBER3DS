@@ -56,6 +56,23 @@ int main() {
     assert(state.registers[kArmProgramCounter] == 0x20U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
+    // BX preserves the arithmetic flags and leaves its source register unchanged.
+    writeArmStatusFlag(state, ArmStatusFlag::Negative, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+    state.registers[4] = 0x00000033U;
+    const auto bxThumbAligned = executeArmA32UnifiedStep(0xE12FFF14U,
+            CpuTarget::kArm11, state, memory);
+    assert(bxThumbAligned.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(bxThumbAligned.value == 0x32U);
+    assert(state.registers[4] == 0x33U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
     // A condition-failed BX must not switch instruction-set state.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
@@ -70,6 +87,21 @@ int main() {
             CpuTarget::kArm11, state, memory);
     assert(bxPc.executionStatus == ArmExecutionStatus::kExecuted);
     assert(bxPc.value == 16U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
+    // An EQ BX with Z set is taken; an NE BX with Z set is skipped.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    state.registers[4] = 0x00000041U;
+    const auto bxEq = executeArmA32UnifiedStep(0x012FFF14U,
+            CpuTarget::kArm11, state, memory);
+    assert(bxEq.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(bxEq.value == 0x40U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    const auto bxNeSkipped = executeArmA32UnifiedStep(0x112FFF14U,
+            CpuTarget::kArm11, state, memory);
+    assert(bxNeSkipped.executionStatus == ArmExecutionStatus::kConditionFailed);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
     const auto unsupported = executeArmA32UnifiedStep(0xE8000000U,
