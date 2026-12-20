@@ -159,7 +159,7 @@ int main() {
         0x43C8U  // MVN r0, r1
     };
     const std::uint32_t logicalExpected[] = {
-        0x000000F0U, 0x000000FFU, 0x000000FFU, 0x0000000FU, 0xFFFFFF0FU
+        0x00000000U, 0x000000FFU, 0x000000FFU, 0x000000F0U, 0xFFFFFFF0U
     };
     for (unsigned i = 0; i < 5; ++i) {
         s.registers[0] = 0x000000F0U;
@@ -171,7 +171,7 @@ int main() {
         assert(s.registers[0] == logicalExpected[i] && s.registers[15] == 2U);
         assert(readArmStatusFlag(s, ArmStatusFlag::Negative)
                 == ((logicalExpected[i] & 0x80000000U) != 0U));
-        assert(!readArmStatusFlag(s, ArmStatusFlag::Zero));
+        assert(readArmStatusFlag(s, ArmStatusFlag::Zero) == (logicalExpected[i] == 0U));
     }
     // Logical operations update N/Z but preserve C/V.
     writeArmStatusFlag(s, ArmStatusFlag::Carry, true);
