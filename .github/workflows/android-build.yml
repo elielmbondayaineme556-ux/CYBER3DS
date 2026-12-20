@@ -428,7 +428,6 @@ jobs:
             app/src/main/cpp/arm_thumb_executor.cpp \
             app/src/main/cpp/arm_thumb_memory.cpp \
             app/src/main/cpp/arm_thumb_step.cpp \
-            app/src/main/cpp/arm_condition.cpp \
             app/src/main/cpp/cpu_module.cpp \
             app/src/main/cpp/arm_decoder.cpp \
             app/src/main/cpp/arm_alu.cpp \
