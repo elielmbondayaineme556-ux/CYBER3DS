@@ -105,6 +105,8 @@ int main() {
     assert(state.registers[kArmProgramCounter] == 8U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[kArmProgramCounter] = 2U;
     // A negative target is rejected and leaves PC unchanged.
     assert(memory.write16(0U, 0xE400U));
     result = executeArmThumbFetchedStep(0U, state, memory);
