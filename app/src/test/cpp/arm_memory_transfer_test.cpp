@@ -279,6 +279,22 @@ int main() {
     assert(readArmRegister(state, 2U, value) && value == 0xABCDEF01U);
     const auto overlapLdm = executeArmA32MemoryTransfer(0xE8B10002U, CpuTarget::kArm11, state, memory);
     assert(overlapLdm.status == ArmMemoryTransferStatus::kUnsupportedEncoding);
+    // STMIA R1!, {R2,R3} stores in ascending register order.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 2U, 0x12345678U));
+    assert(writeArmRegister(state, 3U, 0xABCDEF01U));
+    const auto stm = executeArmA32MemoryTransfer(0xE8A1000CU, CpuTarget::kArm11, state, memory);
+    assert(stm.status == ArmMemoryTransferStatus::kExecuted && !stm.load);
+    assert(memory.read32(16U, value) && value == 0x12345678U);
+    assert(memory.read32(20U, value) && value == 0xABCDEF01U);
+    assert(readArmRegister(state, 1U, value) && value == 24U);
+    // A later out-of-range word must not partially store earlier words.
+    assert(writeArmRegister(state, 1U, 60U));
+    assert(memory.write32(60U, 0x55555555U));
+    const auto failedStm = executeArmA32MemoryTransfer(0xE8A1000CU, CpuTarget::kArm11, state, memory);
+    assert(failedStm.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(memory.read32(60U, value) && value == 0x55555555U);
+    assert(readArmRegister(state, 1U, value) && value == 60U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
