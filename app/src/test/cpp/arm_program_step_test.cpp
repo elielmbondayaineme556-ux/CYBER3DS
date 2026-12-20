@@ -316,6 +316,18 @@ int main() {
     assert(state.registers[4] == 0xFFFF80FFU);
     assert(state.registers[5] == 0x800080FFU);
 
+    // Thumb PC/SP address generation and stack adjustment.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[13] = 48U;
+    assert(memory.write16(0U, 0xA001U)); // ADD r0,PC,#4
+    assert(memory.write16(2U, 0xA901U)); // ADD r1,SP,#4
+    assert(memory.write16(4U, 0xB082U)); // SUB SP,#8
+    assert(memory.write16(6U, 0xB001U)); // ADD SP,#4
+    for (unsigned i = 0; i < 4U; ++i)
+        assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 8U && state.registers[1] == 52U);
+    assert(state.registers[13] == 44U && state.registers[kArmProgramCounter] == 8U);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
