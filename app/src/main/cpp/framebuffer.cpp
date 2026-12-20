@@ -38,6 +38,10 @@ void Framebuffer::drawHorizontalLine(std::size_t x, std::size_t y, std::size_t l
                                      std::uint32_t rgba) noexcept {
     fillRect(x, y, length, 1, rgba);
 }
+void Framebuffer::drawVerticalLine(std::size_t x, std::size_t y, std::size_t length,
+                                   std::uint32_t rgba) noexcept {
+    fillRect(x, y, 1, length, rgba);
+}
 void Framebuffer::clear() noexcept {
     if (!data_) return;
     for (std::size_t y = 0; y < height_; ++y)
