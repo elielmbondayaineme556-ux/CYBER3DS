@@ -275,6 +275,32 @@ int main() {
     assert(state.registers[kArmProgramCounter] == 0x20U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
+    // Thumb immediate word, byte, halfword and SP-relative transfers.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[0] = 0x12345678U;
+    state.registers[1] = 40U;
+    state.registers[13] = 48U;
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    assert(memory.write16(0U, 0x6008U)); // STR r0,[r1,#0]
+    assert(memory.write16(2U, 0x680AU)); // LDR r2,[r1,#0]
+    assert(memory.write16(4U, 0x7048U)); // STRB r0,[r1,#1]
+    assert(memory.write16(6U, 0x784BU)); // LDRB r3,[r1,#1]
+    assert(memory.write16(8U, 0x8048U)); // STRH r0,[r1,#2]
+    assert(memory.write16(10U, 0x884CU)); // LDRH r4,[r1,#2]
+    assert(memory.write16(12U, 0x9000U)); // STR r0,[sp,#0]
+    assert(memory.write16(14U, 0x9D00U)); // LDR r5,[sp,#0]
+    for (unsigned i = 0; i < 8U; ++i)
+        assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[2] == 0x12345678U);
+    assert(state.registers[3] == 0x78U);
+    assert(state.registers[4] == 0x5678U);
+    assert(state.registers[5] == 0x12345678U);
+    assert(state.registers[kArmProgramCounter] == 16U);
+    state.registers[1] = 64U;
+    assert(memory.write16(16U, 0x680AU));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(state.registers[kArmProgramCounter] == 16U);
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
