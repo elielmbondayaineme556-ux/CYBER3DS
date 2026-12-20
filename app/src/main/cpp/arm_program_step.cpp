@@ -97,7 +97,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         if (dest < 0 || dest > 0xFFFFFFFFLL)
             return ArmProgramStepStatus::kProgramCounterOverflow;
         next = static_cast<std::uint32_t>(dest);
-    } else if ((op & 0xE000U) == 0x2000U && ((op >> 11U) & 3U) != 1U) {
+    } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
         const std::uint32_t imm = op & 255U;
@@ -108,12 +108,12 @@ ArmProgramStepStatus executeArmThumbProgramStep(
             writeArmStatusFlag(state, ArmStatusFlag::Negative, false);
             writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
         } else {
-            const bool sub = kind == 3U;
+            const bool sub = kind == 1U || kind == 3U;
             result = sub ? old - imm : old + imm;
             const bool carry = sub ? old >= imm : result < old;
             const bool overflow = sub ? ((old ^ imm) & (old ^ result) & 0x80000000U) != 0U
                                       : (~(old ^ imm) & (old ^ result) & 0x80000000U) != 0U;
-            state.registers[rd] = result;
+            if (kind != 1U) state.registers[rd] = result;
             writeArmStatusFlag(state, ArmStatusFlag::Negative, (result >> 31U) != 0U);
             writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
             writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
