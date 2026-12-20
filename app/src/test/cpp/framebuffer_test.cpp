@@ -1,0 +1,24 @@
+#include "framebuffer.h"
+#include <array>
+#include <cassert>
+#include <limits>
+using namespace cyber3ds;
+int main() {
+    Framebuffer fb;
+    std::array<std::uint8_t, 24> bytes{};
+    bytes.fill(0xAA);
+    std::uint32_t pixel = 0;
+    assert(!fb.getPixel(0, 0, pixel));
+    assert(!fb.bind(bytes.data(), bytes.size(), 0, 2, 12));
+    assert(!fb.bind(bytes.data(), bytes.size(), 2, 2, 7));
+    assert(!fb.bind(bytes.data(), 23, 2, 2, 12));
+    assert(!fb.bind(bytes.data(), bytes.size(), std::numeric_limits<std::size_t>::max(), 2, 12));
+    assert(fb.bind(bytes.data(), bytes.size(), 2, 2, 12));
+    assert(fb.setPixel(1, 1, 0x12345678U));
+    assert(fb.getPixel(1, 1, pixel) && pixel == 0x12345678U);
+    assert(bytes[16] == 0x12 && bytes[19] == 0x78);
+    assert(!fb.setPixel(2, 0, 0) && !fb.getPixel(0, 2, pixel));
+    fb.clear();
+    assert(fb.getPixel(1, 1, pixel) && pixel == 0);
+    assert(bytes[8] == 0xAA && bytes[20] == 0xAA);
+}
