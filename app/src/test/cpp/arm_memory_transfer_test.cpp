@@ -206,6 +206,30 @@ int main() {
     assert(skippedInvalid.status == ArmMemoryTransferStatus::kConditionFailed);
     assert(readArmRegister(state, 1U, value) && value == 60U);
     assert(memory.read32(60U, value) && value == 0x12345678U);
+    // Byte post-indexed decrement uses the original address and updates Rn.
+    assert(writeArmRegister(state, 1U, 25U));
+    assert(writeArmRegister(state, 2U, 0x123456ABU));
+    const auto bytePostStore = executeArmA32MemoryTransfer(
+            0xE4412003U, CpuTarget::kArm11, state, memory);
+    assert(bytePostStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(bytePostStore.address == 25U && !bytePostStore.load);
+    assert(memory.read8(25U, byteValue) && byteValue == 0xABU);
+    assert(readArmRegister(state, 1U, value) && value == 22U);
+    // A pre-indexed byte load with decrement and writeback.
+    const auto bytePreLoad = executeArmA32MemoryTransfer(
+            0xE5713003U, CpuTarget::kArm11, state, memory);
+    assert(bytePreLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(bytePreLoad.address == 19U && bytePreLoad.load);
+    assert(readArmRegister(state, 1U, value) && value == 19U);
+    assert(readArmRegister(state, 3U, value) && value == 0U);
+    // A failed byte store must not change the base or the last valid byte.
+    assert(writeArmRegister(state, 1U, 64U));
+    assert(memory.write8(63U, 0x5AU));
+    const auto byteFailed = executeArmA32MemoryTransfer(
+            0xE4C12001U, CpuTarget::kArm11, state, memory);
+    assert(byteFailed.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(state, 1U, value) && value == 64U);
+    assert(memory.read8(63U, byteValue) && byteValue == 0x5AU);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
