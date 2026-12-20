@@ -141,9 +141,10 @@ int main() {
     ok &= check(malformedCmn.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "CMN avec Rd non nul rejeté");
 
-    const auto unsupportedOpcode = decodeArmA32(0xE0600001U, CpuTarget::kArm11);
-    ok &= check(unsupportedOpcode.status == ArmDecodeStatus::kUnsupportedEncoding,
-                "opcode hors sous-ensemble rejeté");
+    const auto reverseSubtract = decodeArmA32(0xE0600001U, CpuTarget::kArm11);
+    ok &= check(reverseSubtract.status == ArmDecodeStatus::kDecoded &&
+                reverseSubtract.operation == ArmDataOperation::kRsb,
+                "RSB registre reconnu");
 
     return ok ? 0 : 1;
 }
