@@ -39,13 +39,38 @@ int main() {
             CpuTarget::kArm11, state, memory);
     assert(branch.kind == ArmUnifiedStepKind::kBranch);
     assert(branch.executionStatus == ArmExecutionStatus::kExecuted);
-    // A32 B uses PC+8 plus the signed immediate shifted left by two.
     assert(branch.value == 16U);
 
     const auto skippedBranch = executeArmA32UnifiedStep(0x0A000002U,
             CpuTarget::kArm11, state, memory);
     assert(skippedBranch.kind == ArmUnifiedStepKind::kBranch);
     assert(skippedBranch.executionStatus == ArmExecutionStatus::kConditionFailed);
+
+    // A32 BX r4 switches to Thumb using target bit 0.
+    state.registers[4] = 0x00000021U;
+    const auto bxThumb = executeArmA32UnifiedStep(0xE12FFF14U,
+            CpuTarget::kArm11, state, memory);
+    assert(bxThumb.kind == ArmUnifiedStepKind::kBranch);
+    assert(bxThumb.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(bxThumb.value == 0x20U);
+    assert(state.registers[kArmProgramCounter] == 0x20U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
+    // A condition-failed BX must not switch instruction-set state.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto skippedBx = executeArmA32UnifiedStep(0x012FFF14U,
+            CpuTarget::kArm11, state, memory);
+    assert(skippedBx.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
+    // BX pc uses the architectural A32 PC value (current address + 8).
+    state.registers[kArmProgramCounter] = 8U;
+    const auto bxPc = executeArmA32UnifiedStep(0xE12FFF1FU,
+            CpuTarget::kArm11, state, memory);
+    assert(bxPc.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(bxPc.value == 16U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
     const auto unsupported = executeArmA32UnifiedStep(0xE8000000U,
             CpuTarget::kArm11, state, memory);
