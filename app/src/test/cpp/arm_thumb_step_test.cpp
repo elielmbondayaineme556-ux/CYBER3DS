@@ -31,7 +31,7 @@ int main() {
 
     // Out-of-range fetch must not mutate registers or PC.
     const std::uint32_t before = state.registers[0];
-    result = executeArmThumbFetchedStep(8U, state, memory);
+    result = executeArmThumbFetchedStep(16U, state, memory);
     assert(result.fetchStatus == ArmThumbFetchStatus::kMemoryOutOfRange);
     assert(state.registers[0] == before);
     assert(state.registers[kArmProgramCounter] == 2U);
