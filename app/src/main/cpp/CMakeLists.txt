@@ -27,6 +27,7 @@ add_library(cyber3ds_core SHARED
     touch_input.cpp
     input_state.cpp
     input_snapshot.cpp
+    input_port.cpp
     memory_manager.cpp
 )
 
