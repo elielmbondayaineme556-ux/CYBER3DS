@@ -56,19 +56,19 @@ int main() {
     auto tst = decodeArmA32(0xE3100007U, CpuTarget::kArm11);
     result = executeArmDataProcessing(tst, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
-    assert(result.value == 7U);
+    assert(result.value == 4U);
     assert(readArmRegister(state, 0U, value) && value == 12U);
     assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    auto tstZero = decodeArmA32(0xE3100008U, CpuTarget::kArm11);
+    auto tstZero = decodeArmA32(0xE3100003U, CpuTarget::kArm11);
     result = executeArmDataProcessing(tstZero, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
     assert(result.value == 0U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
-    auto teq = decodeArmA32(0xE3300007U, CpuTarget::kArm11);
+    auto teq = decodeArmA32(0xE330000CU, CpuTarget::kArm11);
     result = executeArmDataProcessing(teq, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
     assert(result.value == 0U);
