@@ -44,7 +44,9 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         }
     }
     if (execution == ArmThumbExecuteStatus::kExecuted) {
-        state.registers[kArmProgramCounter] = instructionAddress + 2U;
+        const bool popLoadsPc = (fetched.instructionHalfword & 0xFE00U) == 0xBC00U
+                && (fetched.instructionHalfword & 0x0100U) != 0U;
+        if (!popLoadsPc) state.registers[kArmProgramCounter] = instructionAddress + 2U;
     }
 
     return {ArmThumbFetchStatus::kReady, execution,
