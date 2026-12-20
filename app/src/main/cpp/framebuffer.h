@@ -10,6 +10,9 @@ public:
               std::size_t height, std::size_t stride) noexcept;
     bool setPixel(std::size_t x, std::size_t y, std::uint32_t rgba) noexcept;
     bool getPixel(std::size_t x, std::size_t y, std::uint32_t& rgba) const noexcept;
+    // Fill a rectangle clipped to the visible buffer; padding is untouched.
+    void fillRect(std::size_t x, std::size_t y, std::size_t width,
+                  std::size_t height, std::uint32_t rgba) noexcept;
     void clear() noexcept;
 private:
     std::uint8_t* data_ = nullptr;
