@@ -16,7 +16,12 @@ int main() {
     assert(cpu.registers[15] == 24U && cpu.cpsr == plan.newCpsr);
     assert(irq->spsr == 0x30U);
     const auto fiq = planArmException(ArmExceptionKind::kFiq, 0U, cpu.cpsr, 0U);
-    assert(!enterArmException(cpu, ctx, fiq));
-    assert(cpu.cpsr == plan.newCpsr && cpu.registers[14] == 0x404U);
+    cpu.registers[8] = 0x888U;
+    ctx.fiqR8R12[0] = 0x999U;
+    assert(enterArmException(cpu, ctx, fiq));
+    assert(cpu.registers[8] == 0x999U && ctx.sharedR8R12[0] == 0x888U);
     assert(!enterArmException(cpu, ctx, plan)); // stale plan
+    const auto back = planArmException(ArmExceptionKind::kSoftwareInterrupt, 0U, cpu.cpsr, 0x500U);
+    assert(enterArmException(cpu, ctx, back));
+    assert(cpu.registers[8] == 0x888U && ctx.fiqR8R12[0] == 0x999U);
 }
