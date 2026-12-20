@@ -288,6 +288,7 @@ jobs:
             app/src/main/cpp/arm_thumb_executor.cpp \
             app/src/main/cpp/arm_thumb_memory.cpp \
             app/src/main/cpp/arm_thumb_step.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
             app/src/test/cpp/arm_thumb_memory_test.cpp \
             -o /tmp/cyber3ds-thumb-memory-test
           /tmp/cyber3ds-thumb-memory-test
@@ -404,6 +405,7 @@ jobs:
             app/src/main/cpp/arm_thumb_executor.cpp \
             app/src/main/cpp/arm_thumb_memory.cpp \
             app/src/main/cpp/arm_thumb_step.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
             app/src/test/cpp/arm_thumb_step_test.cpp \
             -o /tmp/cyber3ds-thumb-step-test
           /tmp/cyber3ds-thumb-step-test
