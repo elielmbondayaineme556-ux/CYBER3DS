@@ -110,6 +110,7 @@ int main() {
     auto first = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
                                       {true,false}, 0U, 68U);
     assert(first.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(memory.write32(24U, 0xE1A00000U)); // MOV R0, R0 in IRQ handler
     auto masked = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
                                        {true,false}, 0U, 72U);
     assert(masked.status == ArmInterruptStepStatus::kInstructionExecuted);
