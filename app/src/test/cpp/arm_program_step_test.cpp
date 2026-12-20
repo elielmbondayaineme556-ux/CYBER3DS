@@ -165,6 +165,22 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // Thumb immediate shifts: LSL #0 preserves carry, LSR #32 and ASR #32.
+    assert(writeArmRegister(state, kArmProgramCounter, 0U));
+    state.registers[1] = 0x80000001U;
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    assert(memory.write16(0U, 0x0008U)); // LSLS r0,r1,#0
+    assert(memory.write16(2U, 0x0808U)); // LSRS r0,r1,#32
+    assert(memory.write16(4U, 0x1008U)); // ASRS r0,r1,#32
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0x80000001U && readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0U && readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFFFFU && readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
