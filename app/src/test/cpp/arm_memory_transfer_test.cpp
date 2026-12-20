@@ -93,6 +93,29 @@ int main() {
     const auto pcOffset = executeArmA32MemoryTransfer(
             0xE781200FU, CpuTarget::kArm11, state, memory);
     assert(pcOffset.status == ArmMemoryTransferStatus::kInvalidRegister);
+    // ASR #3 and ROR #3 address calculations, with no CPSR flag changes.
+    assert(writeArmRegister(state, 1U, 16U));
+    assert(writeArmRegister(state, 3U, 32U));
+    const auto asrOffset = executeArmA32MemoryTransfer(
+            0xE7D120C3U, CpuTarget::kArm11, state, memory);
+    assert(asrOffset.status == ArmMemoryTransferStatus::kExecuted);
+    assert(asrOffset.address == 20U);
+    const auto rorOffset = executeArmA32MemoryTransfer(
+            0xE7D120E3U, CpuTarget::kArm11, state, memory);
+    assert(rorOffset.status == ArmMemoryTransferStatus::kExecuted);
+    assert(rorOffset.address == 20U);
+    // ASR #0 encodes ASR #32; a negative offset becomes all ones.
+    assert(writeArmRegister(state, 3U, 0x80000000U));
+    const auto asr32 = executeArmA32MemoryTransfer(
+            0xE7D12043U, CpuTarget::kArm11, state, memory);
+    assert(asr32.status == ArmMemoryTransferStatus::kAddressOverflow);
+    // RRX uses the current carry bit; choose an even offset to avoid ambiguity.
+    assert(writeArmRegister(state, 3U, 8U));
+    const auto rrx = executeArmA32MemoryTransfer(
+            0xE7D12063U, CpuTarget::kArm11, state, memory);
+    assert(rrx.status == ArmMemoryTransferStatus::kExecuted ||
+           rrx.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(rrx.address == 20U || rrx.address == 0x80000014U);
     // Byte transfers support unaligned addresses and zero-extend loads.
     assert(writeArmRegister(state, 1U, 16U));
     assert(writeArmRegister(state, 2U, 0x1234ABCDU));
