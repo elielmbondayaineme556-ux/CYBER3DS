@@ -201,6 +201,32 @@ int main() {
            ArmThumbExecuteStatus::kExecuted); // RORS r2, r1, #1
     assert(state.registers[2] == 0xC0000000U);
 
+
+    // Edge cases: a zero register shift preserves Carry and the source.
+    state.registers[1] = 0U;
+    state.registers[2] = 0xA5A5A5A5U;
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    assert(executeArmThumbInstruction(state, 0x408AU) ==
+           ArmThumbExecuteStatus::kExecuted); // LSLS r2, r1 (zero amount)
+    assert(state.registers[2] == 0xA5A5A5A5U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    // LSL by more than 32 produces zero and clears Carry.
+    state.registers[1] = 33U;
+    state.registers[2] = 0xFFFFFFFFU;
+    assert(executeArmThumbInstruction(state, 0x408AU) ==
+           ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    // ROR by a nonzero multiple of 32 keeps the value and sets Carry to bit 31.
+    state.registers[1] = 32U;
+    state.registers[2] = 0x80000001U;
+    assert(executeArmThumbInstruction(state, 0x41CAU) ==
+           ArmThumbExecuteStatus::kExecuted); // RORS r2, r1
+    assert(state.registers[2] == 0x80000001U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry);
+
     // No execution outside Thumb state; unsupported formats remain rejected.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     assert(executeArmThumbInstruction(state, 0x2001U) ==
