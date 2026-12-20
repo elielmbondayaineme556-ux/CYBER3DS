@@ -115,7 +115,8 @@ public class MainActivity extends Activity {
         lower.setOnTouchListener((view, event) -> {
             if (event.getAction() == android.view.MotionEvent.ACTION_DOWN
                     || event.getAction() == android.view.MotionEvent.ACTION_MOVE
-                    || event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                    || event.getAction() == android.view.MotionEvent.ACTION_UP
+                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
                 android.graphics.drawable.Drawable drawable = lower.getDrawable();
                 if (drawable == null || lower.getWidth() == 0 || lower.getHeight() == 0) return true;
                 float imageWidth = drawable.getIntrinsicWidth();
