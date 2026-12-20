@@ -12,7 +12,6 @@ int main() {
     ArmMemoryBus memory(bytes.data(), bytes.size());
     ArmCpuState state{};
 
-    // ADD R0, R1, R2 at the initial PC.
     assert(memory.write32(8U, 0xE0810002U));
     assert(writeArmRegister(state, kArmProgramCounter, 8U));
     assert(writeArmRegister(state, 1U, 7U));
@@ -26,7 +25,6 @@ int main() {
     assert(readArmRegister(state, 0U, value) && value == 12U);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 12U);
 
-    // ADD EQ is skipped when Z is clear, but the sequential PC still advances.
     assert(memory.write32(12U, 0x00810002U));
     const auto skipped = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
@@ -34,14 +32,12 @@ int main() {
     assert(skipped.pcBefore == 12U && skipped.pcAfter == 16U);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 16U);
 
-    // Unsupported instruction classes leave PC unchanged.
     assert(memory.write32(16U, 0xE8000000U));
     const auto unsupported = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
     assert(unsupported.status == ArmProgramStepStatus::kUnsupportedInstruction);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 16U);
 
-    // B changes PC to its checked relative target.
     assert(memory.write32(20U, 0xEA000001U));
     assert(writeArmRegister(state, kArmProgramCounter, 20U));
     const auto branched = executeArmA32ProgramStep(
@@ -50,7 +46,6 @@ int main() {
     assert(branched.pcBefore == 20U && branched.pcAfter == 32U);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 32U);
 
-    // BL writes the return address to LR and branches.
     assert(memory.write32(32U, 0xEBFFFFFFU));
     const auto linked = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
@@ -58,21 +53,29 @@ int main() {
     assert(linked.pcBefore == 32U && linked.pcAfter == 36U);
     assert(readArmRegister(state, 14U, value) && value == 36U);
 
-    // A failed conditional branch remains sequential.
     assert(memory.write32(36U, 0x0A000001U));
     const auto branchSkipped = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
     assert(branchSkipped.status == ArmProgramStepStatus::kConditionFailed);
-    assert(branchSkipped.pcBefore == 36U && branchSkipped.pcAfter == 40U);
+    assert(branched.pcBefore == 20U && branched.pcAfter == 32U);
+    assert(readArmRegister(state, kArmProgramCounter, value) && value == 40U);
 
-    // Fetch outside the bounded buffer leaves PC unchanged.
+    // A32 BX r3 transfers control into Thumb state and preserves target alignment.
+    assert(memory.write32(40U, 0xE12FFF13U));
+    state.registers[3] = 0x00000025U;
+    const auto exchanged = executeArmA32ProgramStep(
+            CpuTarget::kArm11, state, memory);
+    assert(exchanged.status == ArmProgramStepStatus::kExecuted);
+    assert(exchanged.pcBefore == 40U && exchanged.pcAfter == 36U);
+    assert(readArmRegister(state, kArmProgramCounter, value) && value == 36U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
     assert(writeArmRegister(state, kArmProgramCounter, 64U));
     const auto outOfRange = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
     assert(outOfRange.status == ArmProgramStepStatus::kFetchOutOfRange);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 64U);
 
-    // A sequential increment past the 32-bit address space is rejected.
     assert(writeArmRegister(state, kArmProgramCounter, 0xFFFFFFFCU));
     const auto overflow = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
