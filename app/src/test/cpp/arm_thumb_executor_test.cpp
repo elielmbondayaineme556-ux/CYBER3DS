@@ -227,6 +227,38 @@ int main() {
     assert(state.registers[2] == 0x80000001U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // LSR by more than 32 yields zero and clears Carry.
+    state.registers[1] = 33U;
+    state.registers[2] = 0xFFFFFFFFU;
+    assert(executeArmThumbInstruction(state, 0x40CAU) ==
+           ArmThumbExecuteStatus::kExecuted); // LSRS r2, r1
+    assert(state.registers[2] == 0U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    // ASR by more than 32 sign-fills and copies the sign into Carry.
+    state.registers[1] = 40U;
+    state.registers[2] = 0x80000001U;
+    assert(executeArmThumbInstruction(state, 0x410AU) ==
+           ArmThumbExecuteStatus::kExecuted); // ASRS r2, r1
+    assert(state.registers[2] == 0xFFFFFFFFU);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    // ROR by 64 is a nonzero multiple of 32: preserve value, update Carry.
+    state.registers[1] = 64U;
+    state.registers[2] = 0x80000001U;
+    assert(executeArmThumbInstruction(state, 0x41CAU) ==
+           ArmThumbExecuteStatus::kExecuted); // RORS r2, r1
+    assert(state.registers[2] == 0x80000001U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    // ROR by 33 is equivalent to rotating by one.
+    state.registers[1] = 33U;
+    state.registers[2] = 0x80000001U;
+    assert(executeArmThumbInstruction(state, 0x41CAU) ==
+           ArmThumbExecuteStatus::kExecuted); // RORS r2, r1
+    assert(state.registers[2] == 0xC0000000U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
     // No execution outside Thumb state; unsupported formats remain rejected.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     assert(executeArmThumbInstruction(state, 0x2001U) ==
