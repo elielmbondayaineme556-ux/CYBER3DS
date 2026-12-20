@@ -73,6 +73,7 @@ int main() {
     // A32 BX with an even target keeps A32 state and word-aligns the PC.
     assert(memory.write32(44U, 0xE12FFF15U));
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    assert(writeArmRegister(state, kArmProgramCounter, 44U));
     state.registers[5] = 0x0000002AU;
     const auto exchangedArm = executeArmA32ProgramStep(
             CpuTarget::kArm11, state, memory);
