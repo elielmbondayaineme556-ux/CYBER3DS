@@ -89,12 +89,29 @@ int main() {
     assert(state.registers[kArmProgramCounter] == 8U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
+    // BX preserves condition flags and the source register; bit 0 selects Thumb.
+    writeArmStatusFlag(state, ArmStatusFlag::Negative, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+    state.registers[3] = 0x0000000BU;
+    assert(memory.write16(0U, 0x4718U)); // BX r3
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 10U);
+    assert(state.registers[3] == 0x0000000BU);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
     // BX r8 selects ARM state when target bit 0 is clear and word-aligns PC.
-    state.registers[8] = 0x0000000AU;
+    state.registers[8] = 0x0000000EU;
     assert(memory.write16(2U, 0x4740U)); // BX r8
     result = executeArmThumbFetchedStep(2U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
-    assert(state.registers[kArmProgramCounter] == 8U);
+    assert(state.registers[kArmProgramCounter] == 12U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
     // BX pc uses the Thumb architectural PC value (instruction address + 4).
