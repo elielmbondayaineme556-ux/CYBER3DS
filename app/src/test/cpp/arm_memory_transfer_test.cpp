@@ -97,11 +97,11 @@ int main() {
     assert(writeArmRegister(state, 1U, 16U));
     assert(writeArmRegister(state, 3U, 32U));
     const auto asrOffset = executeArmA32MemoryTransfer(
-            0xE7D120C3U, CpuTarget::kArm11, state, memory);
+            0xE7D121C3U, CpuTarget::kArm11, state, memory);
     assert(asrOffset.status == ArmMemoryTransferStatus::kExecuted);
     assert(asrOffset.address == 20U);
     const auto rorOffset = executeArmA32MemoryTransfer(
-            0xE7D120E3U, CpuTarget::kArm11, state, memory);
+            0xE7D121E3U, CpuTarget::kArm11, state, memory);
     assert(rorOffset.status == ArmMemoryTransferStatus::kExecuted);
     assert(rorOffset.address == 20U);
     // ASR #0 encodes ASR #32; a negative offset becomes all ones.
