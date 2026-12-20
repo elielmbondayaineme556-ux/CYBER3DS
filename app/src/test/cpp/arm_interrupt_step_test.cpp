@@ -42,4 +42,19 @@ int main() {
     assert((cpu.cpsr & 0x20U) == 0U);
     assert(returnFromArmException(cpu, context, 62U));
     assert((cpu.cpsr & 0x20U) != 0U && cpu.registers[15] == 62U);
+    // A pending IRQ is masked in the handler; FIQ still has priority.
+    cpu.cpsr = 0x1FU;
+    cpu.registers[15] = 64U;
+    auto g = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {true,true}, 0U, 68U);
+    assert(g.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert((cpu.cpsr & 0x1FU) == 0x11U && cpu.registers[15] == 28U);
+    assert(cpu.registers[14] == 68U);
+    assert(returnFromArmException(cpu, context, 64U));
+    assert((cpu.cpsr & 0x1FU) == 0x1FU && cpu.registers[15] == 64U);
+    // Masked IRQ must not preempt an ordinary instruction.
+    cpu.cpsr |= 0x80U;
+    assert(memory.write32(64U, 0xE0810002U));
+    auto h = stepArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context, {true,false}, 0U, 68U);
+    assert(h.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(cpu.registers[15] == 68U);
 }
