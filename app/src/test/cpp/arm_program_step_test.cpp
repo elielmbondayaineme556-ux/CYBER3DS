@@ -133,6 +133,15 @@ int main() {
     assert(state.registers[0] == 255U && state.registers[kArmProgramCounter] == 14U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    // BEQ taken and BNE skipped with Z set.
+    assert(writeArmRegister(state, kArmProgramCounter, 16U));
+    assert(memory.write16(16U, 0xD001U));
+    assert(memory.write16(22U, 0xD101U));
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 22U);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(state.registers[kArmProgramCounter] == 24U);
     std::cout << "ARM PC-controlled program step tests passed\n";
     return 0;
 }
