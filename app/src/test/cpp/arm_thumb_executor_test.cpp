@@ -266,5 +266,29 @@ int main() {
     writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
     assert(executeArmThumbInstruction(state, 0xE000U) ==
            ArmThumbExecuteStatus::kUnsupported);
+    // Thumb high-register operations: ADD, CMP and MOV across r8-r14.
+    state.registers[0] = 5U;
+    state.registers[8] = 10U;
+    assert(executeArmThumbInstruction(state, 0x4480U) ==
+           ArmThumbExecuteStatus::kExecuted); // ADD r8, r0
+    assert(state.registers[8] == 15U);
+
+    state.registers[9] = 15U;
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
+    assert(executeArmThumbInstruction(state, 0x45C8U) ==
+           ArmThumbExecuteStatus::kExecuted); // CMP r8, r9
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(state.registers[8] == 15U);
+
+    state.registers[8] = 0xABCDEF01U;
+    assert(executeArmThumbInstruction(state, 0x46C2U) ==
+           ArmThumbExecuteStatus::kExecuted); // MOV r10, r8
+    assert(state.registers[10] == 0xABCDEF01U);
+
+    // High-register operations reject PC operands until PC semantics are implemented.
+    state.registers[15] = 0x100U;
+    assert(executeArmThumbInstruction(state, 0x4478U) ==
+           ArmThumbExecuteStatus::kUnsupported); // ADD r0, pc
     return 0;
 }
