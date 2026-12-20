@@ -66,11 +66,58 @@ ArmExecutionResult executeArmDataProcessing(
             shifterCarry = (operand2 & kNegativeMask) != 0U;
         }
     } else {
-        if (instruction.rotate != 0U) {
-            return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
-        }
-        if (!readArmRegister(state, instruction.rm, operand2)) {
+        std::uint32_t source = 0U;
+        if (!readArmRegister(state, instruction.rm, source)) {
             return {ArmExecutionStatus::kInvalidInstruction, 0U};
+        }
+        const std::uint32_t shiftAmount =
+                (static_cast<std::uint32_t>(instruction.immediate) >> 7U) & 0x1FU;
+        const std::uint32_t shiftType =
+                (static_cast<std::uint32_t>(instruction.immediate) >> 5U) & 0x03U;
+        switch (shiftType) {
+            case 0U: // LSL
+                if (shiftAmount == 0U) {
+                    operand2 = source;
+                } else {
+                    shifterCarry = ((source >> (32U - shiftAmount)) & 1U) != 0U;
+                    operand2 = source << shiftAmount;
+                }
+                break;
+            case 1U: { // LSR; encoded zero means 32
+                const std::uint32_t amount = shiftAmount == 0U ? 32U : shiftAmount;
+                shifterCarry = ((source >> (amount - 1U)) & 1U) != 0U;
+                operand2 = amount == 32U ? 0U : source >> amount;
+                break;
+            }
+            case 2U: { // ASR; encoded zero means 32
+                const std::uint32_t amount = shiftAmount == 0U ? 32U : shiftAmount;
+                const bool negative = (source & kNegativeMask) != 0U;
+                shifterCarry = ((source >> (amount - 1U)) & 1U) != 0U;
+                if (amount == 32U) {
+                    operand2 = negative ? 0xFFFFFFFFU : 0U;
+                } else {
+                    operand2 = source >> amount;
+                    if (negative) operand2 |= 0xFFFFFFFFU << (32U - amount);
+                }
+                break;
+            }
+            case 3U: // ROR; encoded zero is RRX
+                if (shiftAmount == 0U) {
+                    operand2 = (readArmStatusFlag(state, ArmStatusFlag::Carry)
+                            ? kNegativeMask : 0U) | (source >> 1U);
+                    shifterCarry = (source & 1U) != 0U;
+                } else {
+                    operand2 = rotateRight(source,
+                            static_cast<std::uint8_t>(shiftAmount / 2U));
+                    // rotateRight accepts an ARM immediate's halfword count; register
+                    // shifts specify a direct bit count, so use the direct rotation here.
+                    operand2 = (source >> shiftAmount) |
+                            (source << (32U - shiftAmount));
+                    shifterCarry = (operand2 & kNegativeMask) != 0U;
+                }
+                break;
+            default:
+                return {ArmExecutionStatus::kInvalidInstruction, 0U};
         }
     }
 
