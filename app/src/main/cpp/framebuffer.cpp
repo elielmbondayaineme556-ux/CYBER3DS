@@ -34,6 +34,10 @@ void Framebuffer::fillRect(std::size_t x, std::size_t y, std::size_t width,
     for (std::size_t dy = 0; dy < h; ++dy)
         for (std::size_t dx = 0; dx < w; ++dx) setPixel(x + dx, y + dy, rgba);
 }
+void Framebuffer::drawHorizontalLine(std::size_t x, std::size_t y, std::size_t length,
+                                     std::uint32_t rgba) noexcept {
+    fillRect(x, y, length, 1, rgba);
+}
 void Framebuffer::clear() noexcept {
     if (!data_) return;
     for (std::size_t y = 0; y < height_; ++y)
