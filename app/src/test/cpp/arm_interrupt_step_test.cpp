@@ -272,4 +272,23 @@ int main() {
         assert(returnFromArmException(fault, banks, 100U));
         assert(fault.cpsr == 0x1FU && fault.registers[15] == 100U);
     }
+
+    // A failed store must not write memory or commit base writeback.
+    for (bool byte : {false, true}) {
+        ArmCpuState fault{};
+        fault.cpsr = 0x1FU;
+        fault.registers[15] = 104U;
+        fault.registers[1] = 300U;
+        fault.registers[0] = 0x12345678U;
+        ArmExceptionContext banks{};
+        // STR{B} R0, [R1, #4]!
+        assert(memory.write32(104U, byte ? 0xE5E10004U : 0xE5A10004U));
+        auto abort = stepArmWithInterrupts(CpuTarget::kArm11, fault, memory,
+                                            banks, {}, 0U, 0U);
+        assert(abort.status == ArmInterruptStepStatus::kDataAbortTaken);
+        assert(fault.registers[15] == 16U && fault.registers[14] == 112U);
+        assert(fault.registers[1] == 300U && fault.registers[0] == 0x12345678U);
+        assert(returnFromArmException(fault, banks, 104U));
+        assert(fault.cpsr == 0x1FU && fault.registers[15] == 104U);
+    }
 }
