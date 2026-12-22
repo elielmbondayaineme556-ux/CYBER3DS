@@ -1,5 +1,7 @@
 #include "arm_memory_bus.h"
 
+#include <cstdint>
+
 namespace cyber3ds {
 
 ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
@@ -13,35 +15,42 @@ ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
 
 bool ArmMemoryBus::mapBank(std::uint8_t* data, std::size_t size,
                            std::uint32_t base, bool writable) noexcept {
-    if (bankData_ != nullptr || data == nullptr || size == 0U ||
+    if (data == nullptr || size == 0U ||
         size - 1U > 0xFFFFFFFFU - base) return false;
     const std::uint64_t start = base, end = start + size;
     const std::uint64_t ramStart = ramBase_;
-    // Clamp the primary bank to the guest address space.
-    const std::uint64_t ramEnd = ramStart +
-        (sizeBytes_ > 0x100000000ULL - ramStart ? 0x100000000ULL - ramStart : sizeBytes_);
+    const std::uint64_t ramEnd = ramStart + sizeBytes_;
     if (sizeBytes_ != 0U && start < ramEnd && end > ramStart) return false;
 
-    // Guest banks must not alias the same host bytes. Otherwise a writable
-    // primary RAM mapping could silently modify a read-only code bank.
+    const std::uintptr_t candidateHost = reinterpret_cast<std::uintptr_t>(data);
     if (data_ != nullptr && sizeBytes_ != 0U) {
-        const std::uintptr_t primaryHost =
-                reinterpret_cast<std::uintptr_t>(data_);
-        const std::uintptr_t bankHost =
-                reinterpret_cast<std::uintptr_t>(data);
-        const bool hostOverlap = primaryHost <= bankHost
-                ? bankHost - primaryHost < sizeBytes_
-                : primaryHost - bankHost < size;
+        const std::uintptr_t primaryHost = reinterpret_cast<std::uintptr_t>(data_);
+        const bool overlap = primaryHost <= candidateHost
+            ? candidateHost - primaryHost < sizeBytes_
+            : primaryHost - candidateHost < size;
+        if (overlap) return false;
+    }
+    for (const Bank& bank : banks_) {
+        if (bank.data == nullptr) continue;
+        const std::uint64_t bankStart = bank.base;
+        const std::uint64_t bankEnd = bankStart + bank.size;
+        if (start < bankEnd && end > bankStart) return false;
+        const std::uintptr_t bankHost = reinterpret_cast<std::uintptr_t>(bank.data);
+        const bool hostOverlap = bankHost <= candidateHost
+            ? candidateHost - bankHost < bank.size
+            : bankHost - candidateHost < size;
         if (hostOverlap) return false;
     }
 
     const std::uint64_t input = inputPortBase_;
     if (inputPort_ != nullptr && start < input + 12U && end > input) return false;
-    bankData_ = data;
-    bankSize_ = size;
-    bankBase_ = base;
-    bankWritable_ = writable;
-    return true;
+    for (Bank& bank : banks_) {
+        if (bank.data == nullptr) {
+            bank = Bank{data, size, base, writable};
+            return true;
+        }
+    }
+    return false;
 }
 
 bool ArmMemoryBus::contains(std::uint32_t address, std::size_t width) const noexcept {
@@ -59,10 +68,11 @@ std::uint8_t* ArmMemoryBus::resolve(std::uint32_t address, std::size_t width,
         if (offset <= sizeBytes_ && width <= sizeBytes_ - offset)
             return !write || writable_ ? data_ + offset : nullptr;
     }
-    if (bankData_ != nullptr && address >= bankBase_) {
-        const std::size_t offset = address - bankBase_;
-        if (offset <= bankSize_ && width <= bankSize_ - offset)
-            return !write || bankWritable_ ? bankData_ + offset : nullptr;
+    for (const Bank& bank : banks_) {
+        if (bank.data == nullptr || address < bank.base) continue;
+        const std::size_t offset = address - bank.base;
+        if (offset <= bank.size && width <= bank.size - offset)
+            return !write || bank.writable ? bank.data + offset : nullptr;
     }
     return nullptr;
 }
