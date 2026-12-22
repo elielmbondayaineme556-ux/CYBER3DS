@@ -1,4 +1,5 @@
 #include "arm_mixed_program_run.h"
+#include "arm_memory_transfer.h"
 #include "arm_raw_program_loader.h"
 #include "arm_session.h"
 
@@ -298,6 +299,28 @@ int main() {
     assert(topCode[4] == 0U);
     assert(readArmRegister(topState, kArmProgramCounter, value) &&
            value == 0xFFFFFFFCU);
+
+    // Register-offset A32 LDR rejects nonzero reserved bits 11:8 and
+    // leaves CPU state and memory untouched on malformed encodings.
+    std::array<std::uint8_t, 16U> transferBytes{};
+    ArmMemoryBus transferMemory(transferBytes.data(), transferBytes.size());
+    ArmCpuState transferState{};
+    assert(transferMemory.write32(4U, 0xA1B2C3D4U));
+    assert(writeArmRegister(transferState, 1U, 0U));
+    assert(writeArmRegister(transferState, 2U, 4U));
+    const auto validRegisterLdr = executeArmA32MemoryTransfer(
+            0xE7910002U, CpuTarget::kArm11, transferState, transferMemory);
+    assert(validRegisterLdr.status == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(transferState, 0U, value) && value == 0xA1B2C3D4U);
+    assert(writeArmRegister(transferState, 0U, 0x55667788U));
+    const auto beforeMalformedTransfer = transferState;
+    const auto malformedRegisterLdr = executeArmA32MemoryTransfer(
+            0xE7910802U, CpuTarget::kArm11, transferState, transferMemory);
+    assert(malformedRegisterLdr.status ==
+           ArmMemoryTransferStatus::kUnsupportedEncoding);
+    assert(transferState.registers == beforeMalformedTransfer.registers);
+    assert(transferState.cpsr == beforeMalformedTransfer.cpsr);
+    assert(transferMemory.read32(4U, value) && value == 0xA1B2C3D4U);
 
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
