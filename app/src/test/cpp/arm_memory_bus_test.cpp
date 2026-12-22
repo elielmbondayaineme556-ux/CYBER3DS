@@ -73,6 +73,23 @@ int main() {
     assert(!boundary.write16(3U, 0U));
     assert(bytes == saved);
 
+    // A small backing store at a nonzero guest address; no 128 MiB
+    // allocation is required to test the address translation.
+    std::array<std::uint8_t, 8U> bank{};
+    constexpr std::uint32_t guestBase = 0x20000000U;
+    ArmMemoryBus bankBus(bank.data(), bank.size(), nullptr, 0U, guestBase);
+    assert(!bankBus.read8(guestBase - 1U, v8));
+    assert(bankBus.write32(guestBase + 4U, 0x12345678U));
+    assert(bankBus.read32(guestBase + 4U, v32) && v32 == 0x12345678U);
+    assert(bank[4] == 0x78U && bank[7] == 0x12U);
+    assert(!bankBus.write32(guestBase + 5U, 0U));
+    assert(!bankBus.read8(guestBase + 8U, v8));
+    assert(!bankBus.read32(0U, v32));
+    ArmMemoryBus topBus(bank.data(), bank.size(), nullptr, 0U, 0xFFFFFFFCU);
+    assert(topBus.write32(0xFFFFFFFCU, 0xAABBCCDDU));
+    assert(!topBus.write32(0xFFFFFFFEU, 0U));
+    assert(topBus.read32(0xFFFFFFFCU, v32) && v32 == 0xAABBCCDDU);
+
     ArmMemoryBus nullBus(nullptr, 8U);
     assert(nullBus.sizeBytes() == 0U);
     assert(!nullBus.read8(0U, v8));
