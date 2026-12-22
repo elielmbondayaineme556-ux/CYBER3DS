@@ -1,5 +1,6 @@
 #pragma once
 #include "input_port.h"
+#include <array>
 #include <cstddef>
 #include <cstdint>
 namespace cyber3ds {
@@ -8,7 +9,8 @@ namespace cyber3ds {
 class ArmMemoryBus final {
 public:
     ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes, const InputPort* inputPort = nullptr, std::uint32_t inputPortBase = 0U, std::uint32_t ramBase = 0U, bool writable = true) noexcept;
-    // Optional second non-overlapping bank; backing storage remains caller-owned.
+    // Maps up to two additional non-overlapping guest banks. Backing storage
+    // remains caller-owned; all host and guest ranges are checked.
     bool mapBank(std::uint8_t* data, std::size_t sizeBytes,
                  std::uint32_t base, bool writable) noexcept;
     bool read8(std::uint32_t address, std::uint8_t& value) const noexcept;
@@ -20,6 +22,12 @@ public:
     bool canWrite32(std::uint32_t address) const noexcept;
     std::size_t sizeBytes() const noexcept;
 private:
+    struct Bank {
+        std::uint8_t* data = nullptr;
+        std::size_t size = 0U;
+        std::uint32_t base = 0U;
+        bool writable = false;
+    };
     std::uint8_t* resolve(std::uint32_t address, std::size_t width, bool write) const noexcept;
     bool contains(std::uint32_t address, std::size_t width) const noexcept;
     bool isInputPortWindow(std::uint32_t address, std::size_t width) const noexcept;
@@ -27,9 +35,6 @@ private:
     const InputPort* inputPort_; std::uint32_t inputPortBase_;
     std::uint32_t ramBase_;
     bool writable_;
-    std::uint8_t* bankData_ = nullptr;
-    std::size_t bankSize_ = 0U;
-    std::uint32_t bankBase_ = 0U;
-    bool bankWritable_ = false;
+    std::array<Bank, 2U> banks_{};
 };
 }
