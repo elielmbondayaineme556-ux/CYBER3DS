@@ -91,6 +91,16 @@ int main() {
            value == codeBase + 4U);
     assert(mapped.read32(0U, value) && value == 0x12345678U);
 
+    // A fetch outside mapped code must stop without advancing the PC.
+    ArmCpuState unmappedState{};
+    assert(writeArmRegister(unmappedState, kArmProgramCounter, 0x3000U));
+    const auto unmapped = runArmMixedProgram(
+            CpuTarget::kArm11, unmappedState, mapped, 1U);
+    assert(unmapped.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    assert(unmapped.completedSteps == 0U);
+    assert(readArmRegister(unmappedState, kArmProgramCounter, value) &&
+           value == 0x3000U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
