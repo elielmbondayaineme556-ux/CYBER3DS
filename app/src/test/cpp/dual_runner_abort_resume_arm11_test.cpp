@@ -77,4 +77,22 @@ int main() {
     assert(irqState.arm11.registers[0] == 42 && irqState.arm11.registers[15] == 68);
     assert(irqState.arm9.registers[0] == 7 && irqState.arm9.registers[15] == 4);
     assert(irqState.arm9.cpsr == 0x1FU);
+    // FIQ banks r8-r12 and restores the interrupted register set on return.
+    DualCpuState fiqState{};
+    fiqState.arm9.cpsr = fiqState.arm11.cpsr = 0x1FU;
+    fiqState.arm11.registers[15] = 64;
+    fiqState.arm11.registers[8] = 0x1234U;
+    DualCpuBoundary fiq{};
+    fiq.lines.fiq = true;
+    fiq.returnAddress = 68;
+    assert(m11.write32(0x1C, 0xE25EF004U)); // SUBS pc,lr,#4
+    auto entered = stepDualCpu(CpuId::Arm11, fiqState, m11, fiq);
+    assert(entered.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(fiqState.arm11.registers[15] == 0x1CU);
+    assert((fiqState.arm11.cpsr & 0xDFU) == 0xD1U);
+    auto returned = stepDualCpu(CpuId::Arm11, fiqState, m11, {});
+    assert(returned.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(fiqState.arm11.registers[15] == 64 && fiqState.arm11.cpsr == 0x1FU);
+    assert(fiqState.arm11.registers[8] == 0x1234U);
+    assert(fiqState.arm9.cpsr == 0x1FU && fiqState.arm9.registers[15] == 0);
 }
