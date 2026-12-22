@@ -156,4 +156,21 @@ int main() {
     assert(normal.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(maskedBoth.arm11.registers[15] == 68 && maskedBoth.arm11.registers[0] == 42);
     assert(maskedBoth.arm11.cpsr == 0xDFU);
+    // A pending IRQ is accepted after the FIQ handler restores the mask.
+    DualCpuState pending{};
+    pending.arm9.cpsr = pending.arm11.cpsr = 0x1FU;
+    pending.arm11.registers[15] = 64;
+    auto firstFiq = stepDualCpu(CpuId::Arm11, pending, m11, both);
+    assert(firstFiq.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(pending.arm11.registers[15] == 0x1CU);
+    auto leaveFiq = stepDualCpu(CpuId::Arm11, pending, m11, {});
+    assert(leaveFiq.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(pending.arm11.cpsr == 0x1FU && pending.arm11.registers[15] == 64);
+    auto pendingIrq = stepDualCpu(CpuId::Arm11, pending, m11, irq);
+    assert(pendingIrq.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(pending.arm11.registers[15] == 0x18U);
+    auto leaveIrq = stepDualCpu(CpuId::Arm11, pending, m11, {});
+    assert(leaveIrq.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(pending.arm11.cpsr == 0x1FU && pending.arm11.registers[15] == 64);
+    assert(pending.arm9.cpsr == 0x1FU && pending.arm9.registers[15] == 0);
 }
