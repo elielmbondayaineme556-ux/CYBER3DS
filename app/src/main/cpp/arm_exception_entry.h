@@ -36,4 +36,19 @@ inline bool enterArmException(ArmCpuState& cpu, ArmExceptionContext& context,
     cpu.cpsr = plan.newCpsr;
     return true;
 }
+// External interrupt delivery at an instruction boundary. The caller supplies
+// the architecture-specific return address and vector base. Masked interrupts
+// are not consumed; pending interrupt controller state belongs to the caller.
+enum class ArmInterruptDelivery { kDelivered, kMasked, kInvalidKind, kInvalidState };
+inline ArmInterruptDelivery deliverArmInterrupt(ArmCpuState& cpu,
+        ArmExceptionContext& context, ArmExceptionKind kind,
+        std::uint32_t vectorBase, std::uint32_t returnAddress) noexcept {
+    if (kind != ArmExceptionKind::kIrq && kind != ArmExceptionKind::kFiq)
+        return ArmInterruptDelivery::kInvalidKind;
+    const auto mask = kind == ArmExceptionKind::kIrq ? 0x80U : 0x40U;
+    if ((cpu.cpsr & mask) != 0U) return ArmInterruptDelivery::kMasked;
+    const auto plan = planArmException(kind, vectorBase, cpu.cpsr, returnAddress);
+    return enterArmException(cpu, context, plan)
+        ? ArmInterruptDelivery::kDelivered : ArmInterruptDelivery::kInvalidState;
+}
 } // namespace cyber3ds
