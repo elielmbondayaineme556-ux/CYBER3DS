@@ -915,6 +915,14 @@ jobs:
             -o /tmp/cyber3ds-nested-exception-test
           /tmp/cyber3ds-nested-exception-test
 
+      - name: Test interrupt masks
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_interrupt_mask_test.cpp \
+            -o /tmp/cyber3ds-interrupt-mask-test
+          /tmp/cyber3ds-interrupt-mask-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
