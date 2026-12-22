@@ -159,6 +159,11 @@ int main() {
             sessionRam.data(), sessionRam.size(), 0U, sessionBus, sessionState)
             == ArmSessionStatus::kReady);
     assert(!sessionBus.write32(0x2000U, 0U));
+    std::uint32_t mappedWord = 0U;
+    assert(sessionBus.read32(0x2000U, mappedWord));
+    assert(!sessionBus.read32(0x2004U, mappedWord));
+    std::uint16_t mappedHalf = 0U;
+    assert(!sessionBus.read16(0x2003U, mappedHalf));
     assert(writeArmRegister(sessionState, 1U, 3U));
     assert(writeArmRegister(sessionState, 2U, 4U));
     const auto sessionResult = runArmSession(CpuTarget::kArm11,
