@@ -105,6 +105,61 @@ int main() {
     assert(unsupportedBranchTargetState.registers == unsupportedTargetRegistersBefore);
     assert(unsupportedBranchTargetState.cpsr == unsupportedTargetCpsrBefore);
 
+    // BX through a general register must align the target and select the
+    // instruction set from bit zero, without altering unrelated registers.
+    ArmCpuState bxThumbState{};
+    assert(writeArmRegister(bxThumbState, kArmProgramCounter, 0x10U));
+    assert(writeArmRegister(bxThumbState, 2U, 0x21U));
+    assert(writeArmRegister(bxThumbState, 0U, 0xABCDEF01U));
+    const auto bxThumbRegistersBefore = bxThumbState.registers;
+    const auto bxThumb = executeArmA32BranchExchange(0xE12FFF12U, bxThumbState);
+    assert(bxThumb.status == ArmBranchStatus::kExecuted);
+    assert(bxThumb.targetAddress == 0x20U);
+    assert(readArmRegister(bxThumbState, kArmProgramCounter, value) && value == 0x20U);
+    assert(readArmInstructionSetState(bxThumbState) == ArmInstructionSetState::kThumb);
+    assert(bxThumbState.registers[0U] == bxThumbRegistersBefore[0U]);
+
+    ArmCpuState bxA32State{};
+    assert(writeArmRegister(bxA32State, kArmProgramCounter, 0x10U));
+    assert(writeArmRegister(bxA32State, 3U, 0x32U));
+    const auto bxA32 = executeArmA32BranchExchange(0xE12FFF13U, bxA32State);
+    assert(bxA32.status == ArmBranchStatus::kExecuted);
+    assert(bxA32.targetAddress == 0x30U);
+    assert(readArmRegister(bxA32State, kArmProgramCounter, value) && value == 0x30U);
+    assert(readArmInstructionSetState(bxA32State) == ArmInstructionSetState::kA32);
+
+    // A failed conditional BX and the reserved condition encoding must leave
+    // both the program counter and instruction-set state untouched.
+    ArmCpuState failedBxState{};
+    assert(writeArmRegister(failedBxState, kArmProgramCounter, 0x10U));
+    assert(writeArmRegister(failedBxState, 2U, 0x21U));
+    const auto failedBxRegistersBefore = failedBxState.registers;
+    const auto failedBxCpsrBefore = failedBxState.cpsr;
+    const auto failedBx = executeArmA32BranchExchange(0x012FFF12U, failedBxState);
+    assert(failedBx.status == ArmBranchStatus::kConditionFailed);
+    assert(failedBxState.registers == failedBxRegistersBefore);
+    assert(failedBxState.cpsr == failedBxCpsrBefore);
+
+    ArmCpuState invalidBxState{};
+    assert(writeArmRegister(invalidBxState, kArmProgramCounter, 0x10U));
+    assert(writeArmRegister(invalidBxState, 2U, 0x21U));
+    const auto invalidBxRegistersBefore = invalidBxState.registers;
+    const auto invalidBxCpsrBefore = invalidBxState.cpsr;
+    const auto invalidBx = executeArmA32BranchExchange(0xF12FFF12U, invalidBxState);
+    assert(invalidBx.status == ArmBranchStatus::kInvalidCondition);
+    assert(invalidBxState.registers == invalidBxRegistersBefore);
+    assert(invalidBxState.cpsr == invalidBxCpsrBefore);
+
+    // BX PC uses the A32 pipeline value (PC + 8); reject overflow atomically.
+    ArmCpuState bxPcOverflowState{};
+    assert(writeArmRegister(bxPcOverflowState, kArmProgramCounter, 0xFFFFFFF8U));
+    const auto bxPcOverflowRegistersBefore = bxPcOverflowState.registers;
+    const auto bxPcOverflowCpsrBefore = bxPcOverflowState.cpsr;
+    const auto bxPcOverflow = executeArmA32BranchExchange(0xE12FFF1FU, bxPcOverflowState);
+    assert(bxPcOverflow.status == ArmBranchStatus::kAddressOutOfRange);
+    assert(bxPcOverflowState.registers == bxPcOverflowRegistersBefore);
+    assert(bxPcOverflowState.cpsr == bxPcOverflowCpsrBefore);
+
     std::array<std::uint8_t, 128U> bytes{};
     ArmMemoryBus memory(bytes.data(), bytes.size());
     ArmCpuState state{};
