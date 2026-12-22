@@ -1001,6 +1001,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_plan_matrix_test.cpp -o /tmp/cyber3ds-plan-matrix-test
           /tmp/cyber3ds-plan-matrix-test
 
+      - name: Test nested IRQ FIQ return chain
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_irq_fiq_irq_return_chain_test.cpp -o /tmp/cyber3ds-irq-fiq-chain-test
+          /tmp/cyber3ds-irq-fiq-chain-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
