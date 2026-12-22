@@ -64,5 +64,25 @@ int main() {
 
     assert(readLe32(code.data()) == 0x00101000U);
     assert(readLe32(code.data() + 4U) == 0x00001FFCU);
+
+    // A malformed relocation table must be rejected without partially
+    // patching the destination code segment.
+    auto malformed = file;
+    put16(malformed, 72U, 2U); // skip beyond the last code word
+    std::array<std::uint8_t, 8> rejectedCode{};
+    std::array<std::uint8_t, 4> rejectedReadOnly{};
+    std::array<std::uint8_t, 4> rejectedData{};
+    const ThreeDsxSegmentBuffers rejectedBuffers{
+        rejectedCode.data(), rejectedCode.size(),
+        rejectedReadOnly.data(), rejectedReadOnly.size(),
+        rejectedData.data(), rejectedData.size()
+    };
+    assert(loadThreeDsxSegments(malformed.data(), malformed.size(), rejectedBuffers) ==
+           ThreeDsxLoadStatus::kLoaded);
+    const auto originalCode = rejectedCode;
+    assert(applyThreeDsxRelocations(malformed.data(), malformed.size(),
+                                    rejectedBuffers, bases) ==
+           ThreeDsxRelocationStatus::kInvalidRelocationTable);
+    assert(rejectedCode == originalCode);
     return 0;
 }
