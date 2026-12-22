@@ -88,7 +88,7 @@ int main() {
     // An invalid saved mode must leave the CPU unchanged.
     context.banks.banks[2].spsr = 0U;
     auto before = cpu;
-    assert(!returnFromArmException(cpu, context, 100U));
+    assert(!returnFromArmException(cpu, context, 100U);
     assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
     // FIQ must preserve the non-FIQ high registers and user stack/link.
     cpu.cpsr = 0x1FU;
