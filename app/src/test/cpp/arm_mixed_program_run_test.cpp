@@ -363,6 +363,25 @@ int main() {
     assert(bottomLoad.status == ArmMemoryTransferStatus::kExecuted);
     assert(readArmRegister(bottomLoadState, 1U, value) && value == 0x1234ABCDU);
 
+    // Failed condition codes must leave both memory and CPU state untouched
+    // for single and multiple transfers.
+    std::array<std::uint8_t, 8U> conditionBytes{};
+    ArmMemoryBus conditionMemory(conditionBytes.data(), conditionBytes.size());
+    assert(conditionMemory.write32(0U, 0x55667788U));
+    ArmCpuState conditionState{};
+    assert(writeArmRegister(conditionState, 0U, 0xAABBCCDDU));
+    assert(writeArmRegister(conditionState, 1U, 0U));
+    const auto beforeConditionRegisters = conditionState.registers;
+    const auto failedConditionLdr = executeArmA32MemoryTransfer(
+            0x05910000U, CpuTarget::kArm11, conditionState, conditionMemory);
+    assert(failedConditionLdr.status == ArmMemoryTransferStatus::kConditionFailed);
+    assert(conditionState.registers == beforeConditionRegisters);
+    const auto failedConditionStm = executeArmA32MemoryTransfer(
+            0x08910003U, CpuTarget::kArm11, conditionState, conditionMemory);
+    assert(failedConditionStm.status == ArmMemoryTransferStatus::kConditionFailed);
+    assert(conditionState.registers == beforeConditionRegisters);
+    assert(conditionMemory.read32(0U, value) && value == 0x55667788U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
