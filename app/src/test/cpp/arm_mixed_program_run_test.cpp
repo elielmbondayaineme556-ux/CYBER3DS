@@ -385,7 +385,8 @@ int main() {
             0x2000U);
     assert(!overlapBus.mapBank(independentBank.data(), 4U, 0x200CU, false));
     assert(overlapBus.mapBank(independentBank.data(), 4U, 0x3000U, false));
-    assert(overlapBus.read8(0x3000U, value));
+    std::uint8_t byteValue = 0U;
+    assert(overlapBus.read8(0x3000U, byteValue));
 
     // Load a raw A32 program, map it read-only, and execute it.
     const std::array<std::uint8_t, 4U> program{{0x02U, 0x00U, 0x81U, 0xE0U}};
