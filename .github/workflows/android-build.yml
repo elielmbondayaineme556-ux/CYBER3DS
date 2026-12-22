@@ -867,6 +867,14 @@ jobs:
             -o /tmp/cyber3ds-runner-stop-test
           /tmp/cyber3ds-runner-stop-test
 
+      - name: Test independent CPU schedulers
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_scheduler_independence_test.cpp \
+            -o /tmp/cyber3ds-scheduler-independence-test
+          /tmp/cyber3ds-scheduler-independence-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
