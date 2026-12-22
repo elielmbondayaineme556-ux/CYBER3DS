@@ -360,7 +360,7 @@ int main() {
     ArmCpuState bottomLoadState{};
     assert(writeArmRegister(bottomLoadState, 0U, 0U));
     const auto bottomLoad = executeArmA32MemoryTransfer(
-            0xE9100002U, CpuTarget::kArm11, bottomLoadState, bottomTransferMemory);
+            0xE8900002U, CpuTarget::kArm11, bottomLoadState, bottomTransferMemory);
     assert(bottomLoad.status == ArmMemoryTransferStatus::kExecuted);
     assert(readArmRegister(bottomLoadState, 1U, value) && value == 0x1234ABCDU);
 
