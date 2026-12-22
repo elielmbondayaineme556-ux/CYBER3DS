@@ -307,4 +307,22 @@ int main() {
     assert(elevenThumb.arm11.registers[15] == 68 && elevenThumb.arm11.cpsr == 0x3FU);
     assert(elevenThumb.arm9.cpsr == 0x1FU && elevenThumb.arm9.registers[0] == 0xBEEFU);
 
+    // ARM9 IRQ entry and return must preserve the ARM11 state.
+    DualCpuState nineIrq{};
+    nineIrq.arm9.cpsr = nineIrq.arm11.cpsr = 0x1FU;
+    nineIrq.arm9.registers[15] = 64;
+    nineIrq.arm11.registers[0] = 0xCAFEU;
+    nineIrq.arm11.registers[15] = 80;
+    assert(m9.write32(0x18, 0xE25EF004U)); // SUBS pc,lr,#4
+    auto nineIrqEntry = stepDualCpu(CpuId::Arm9, nineIrq, m9, irq);
+    assert(nineIrqEntry.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(nineIrq.arm9.registers[15] == 0x18U);
+    assert(nineIrq.arm9.registers[14] == 68U);
+    assert((nineIrq.arm9.cpsr & 0x9FU) == 0x92U);
+    auto nineIrqReturn = stepDualCpu(CpuId::Arm9, nineIrq, m9, {});
+    assert(nineIrqReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(nineIrq.arm9.registers[15] == 64 && nineIrq.arm9.cpsr == 0x1FU);
+    assert(nineIrq.arm11.registers[0] == 0xCAFEU);
+    assert(nineIrq.arm11.registers[15] == 80 && nineIrq.arm11.cpsr == 0x1FU);
+
 }
