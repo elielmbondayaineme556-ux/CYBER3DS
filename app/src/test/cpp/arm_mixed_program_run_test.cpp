@@ -37,6 +37,39 @@ int main() {
     assert(completed.pcBefore == 48U && completed.pcAfter == 52U);
 
     std::uint32_t value = 0U;
+
+    // A32 B with a zero displacement branches to the architectural PC
+    // value (current instruction address + 8), not merely current PC + 4.
+    std::array<std::uint8_t, 16U> branchBytes{};
+    ArmMemoryBus branchMemory(branchBytes.data(), branchBytes.size());
+    assert(branchMemory.write32(0U, 0xEA000000U)); // B +0
+    ArmCpuState branchState{};
+    assert(writeArmRegister(branchState, kArmProgramCounter, 0U));
+    const auto branch = executeArmA32ProgramStep(
+            CpuTarget::kArm11, branchState, branchMemory);
+    assert(branch.status == ArmProgramStepStatus::kExecuted);
+    assert(branch.pcBefore == 0U && branch.pcAfter == 8U);
+    assert(readArmRegister(branchState, kArmProgramCounter, value) && value == 8U);
+    assert(readArmInstructionSetState(branchState) == ArmInstructionSetState::kA32);
+
+    // A condition-failed A32 branch must not branch or alter condition flags;
+    // it advances by one A32 instruction instead.
+    std::array<std::uint8_t, 16U> failedBranchBytes{};
+    ArmMemoryBus failedBranchMemory(
+            failedBranchBytes.data(), failedBranchBytes.size());
+    assert(failedBranchMemory.write32(0U, 0x0A000000U)); // BEQ +0
+    ArmCpuState failedBranchState{};
+    assert(writeArmRegister(failedBranchState, kArmProgramCounter, 0U));
+    const auto failedBranch = executeArmA32ProgramStep(
+            CpuTarget::kArm11, failedBranchState, failedBranchMemory);
+    assert(failedBranch.status == ArmProgramStepStatus::kConditionFailed);
+    assert(failedBranch.pcBefore == 0U && failedBranch.pcAfter == 4U);
+    assert(readArmRegister(failedBranchState, kArmProgramCounter, value) &&
+            value == 4U);
+    assert(!readArmStatusFlag(failedBranchState, ArmStatusFlag::Zero));
+    assert(readArmInstructionSetState(failedBranchState) ==
+            ArmInstructionSetState::kA32);
+
     assert(readArmRegister(state, 0U, value) && value == 9U);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 52U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
