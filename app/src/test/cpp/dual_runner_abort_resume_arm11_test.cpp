@@ -173,4 +173,11 @@ int main() {
     assert(leaveIrq.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(pending.arm11.cpsr == 0x1FU && pending.arm11.registers[15] == 64);
     assert(pending.arm9.cpsr == 0x1FU && pending.arm9.registers[15] == 0);
+    // An unmasked interrupt in an invalid mode must stop, not run an opcode.
+    DualCpuState invalid{};
+    invalid.arm11.cpsr = 0x00U;
+    invalid.arm11.registers[15] = 64;
+    auto rejected = stepDualCpu(CpuId::Arm11, invalid, m11, irq);
+    assert(rejected.status == ArmInterruptStepStatus::kStopped);
+    assert(invalid.arm11.cpsr == 0 && invalid.arm11.registers[15] == 64);
 }
