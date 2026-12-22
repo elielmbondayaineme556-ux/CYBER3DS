@@ -104,6 +104,7 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror \
             -Iapp/src/main/cpp \
             app/src/main/cpp/cpu_module.cpp \
+            app/src/main/cpp/cpu_module_execution.cpp \
             app/src/main/cpp/arm_decoder.cpp \
             app/src/main/cpp/arm_condition.cpp \
             app/src/main/cpp/arm_cpu_state.cpp \
