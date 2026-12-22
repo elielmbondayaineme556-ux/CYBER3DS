@@ -106,9 +106,10 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         const std::uint32_t bytes = count * 4U;
         std::uint32_t address = sp;
         if (pop) {
-            if ((sp & 3U) != 0U || sp > 0xFFFFFFFFU - bytes ||
-                static_cast<std::uint64_t>(sp) + bytes > memory.sizeBytes())
+            if ((sp & 3U) != 0U || sp > 0xFFFFFFFFU - bytes)
                 return ArmThumbExecuteStatus::kUnsupported;
+            if (static_cast<std::uint64_t>(sp) + bytes > memory.sizeBytes())
+                return ArmThumbExecuteStatus::kDataAbort;
             std::uint32_t cursor = sp;
             for (unsigned reg = 0; reg < 8U; ++reg) {
                 if ((list & (1U << reg)) == 0U) continue;
