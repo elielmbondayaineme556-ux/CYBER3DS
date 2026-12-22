@@ -59,9 +59,9 @@ Le premier essai doit être préparé comme un jalon distinct : il ne sera pas c
 - Inspection de l'en-tête et validation des bornes : présente.
 - Copie des segments Code, ROData et Data vers des tampons bornés : implémentée; BSS initialisée à zéro.
 - Validation de toutes les capacités de sortie avant la première écriture : implémentée.
-- Relocations absolues et relatives : non implémentées.
+- Un premier processeur de relocations absolues et relatives a été ajouté dans `three_dsx_relocation.h`. Il valide d'abord toutes les entrées, puis applique les modifications dans un second passage. Il contrôle les limites des segments, les bases virtuelles alignées sur 4 Kio, les chevauchements mémoire et les types de relocation pris en charge. La validation CI de cette implémentation est encore en cours; ne pas la considérer comme validée avant le résultat du workflow.
 - Alignement des segments, espace d'adressage 3DS, point d'entrée exécutable et environnement système : non implémentés.
-- Le chargeur exige des tampons de destination distincts et non chevauchants, fournis par l'appelant. Il ne revendique aucune exécution de homebrew à ce stade.
+- Le chargeur exige des tampons de destination distincts et non chevauchants, fournis par l'appelant. L'application des relocations est une étape séparée, appelée après la copie des segments. Les tables additionnelles au-delà des deux tables standard sont bornées et ignorées, pas interprétées. Aucun processus 3DS ni environnement système n'est créé; aucune exécution de homebrew n'est revendiquée à ce stade.
 
 ### Critères de réussite du premier essai
 
