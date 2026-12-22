@@ -120,4 +120,24 @@ int main() {
     assert(!maskedFiqResult.stopped && maskedFiqResult.slicesCompleted == 1U);
     assert(maskedFiqState.arm9.registers[0] == 13U);
     assert(maskedFiqState.arm9.registers[15] == 4U); // no FIQ vector entry
+
+    // When both lines are asserted and unmasked, FIQ has priority over IRQ.
+    std::array<std::uint8_t, 128> priorityBytes{};
+    ArmMemoryBus priorityMemory(priorityBytes.data(), priorityBytes.size());
+    assert(priorityMemory.write32(24U, 0xE1A00000U)); // IRQ vector
+    assert(priorityMemory.write32(28U, 0xE1A00000U)); // FIQ vector
+    DualCpuState priorityState{};
+    priorityState.arm9.cpsr = 0x1FU; // System mode, IRQ and FIQ unmasked
+    priorityState.arm9.registers[15] = 64U;
+    const std::array<ArmInterruptLines, 1> bothLines{{{true, true}}};
+    DualCpuInterruptInputs priorityInputs{
+            bothLines.data(), 1U, quietLines.data(), 1U, 0U, 0U};
+    DualCpuExecution priorityRunner(1U);
+    const auto priorityResult = priorityRunner.run(priorityState,
+            arm9Module, arm11Module, priorityMemory, arm11Memory,
+            priorityInputs, 1U);
+    assert(!priorityResult.stopped && priorityResult.slicesCompleted == 1U);
+    assert(priorityState.arm9.registers[15] == 28U); // FIQ wins over IRQ
+    assert((priorityState.arm9.cpsr & 0x40U) != 0U); // FIQ is now masked
+
 }
