@@ -77,8 +77,20 @@ inline DualCpuStepResult stepDualCpuWithPendingInterrupt(
         std::uint32_t vectorBase) noexcept {
     auto& cpu = state.cpu(id);
     const auto pc = cpu.registers[kArmProgramCounter];
+    // Keep the prototype's caller-visible PC+4 convention, but never let
+    // unsigned wraparound turn an invalid return address into low memory.
+    if (pc > (~std::uint32_t{0} - 4U)) {
+        ArmInterruptStepResult stopped{};
+        stopped.status = ArmInterruptStepStatus::kStopped;
+        stopped.instruction.status = ArmMixedProgramRunStatus::kStoppedOnError;
+        stopped.instruction.requestedSteps = 1U;
+        stopped.instruction.pcBefore = stopped.instruction.pcAfter = pc;
+        return {DualCpuStepStatus::kStopped,
+                ArmInterruptDelivery::kInvalidState, stopped};
+    }
+    const auto returnAddress = pc + 4U;
     const auto delivery = deliverPendingDualInterrupt(
-            state, id, vectorBase, pc + 4U);
+            state, id, vectorBase, returnAddress);
     if (delivery == ArmInterruptDelivery::kDelivered)
         return {DualCpuStepStatus::kInterruptDelivered, delivery, {}};
     if (delivery == ArmInterruptDelivery::kInvalidKind ||
@@ -92,7 +104,7 @@ inline DualCpuStepResult stepDualCpuWithPendingInterrupt(
     }
     const auto step = stepArmWithInterrupts(
             id == CpuId::Arm9 ? CpuTarget::kArm9 : CpuTarget::kArm11,
-            cpu, memory, state.exceptions(id), {}, vectorBase, pc + 4U);
+            cpu, memory, state.exceptions(id), {}, vectorBase, returnAddress);
     if (step.status == ArmInterruptStepStatus::kStopped)
         return {DualCpuStepStatus::kStopped, delivery, step};
     return {DualCpuStepStatus::kInstructionCompleted, delivery, step};
