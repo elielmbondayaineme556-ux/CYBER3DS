@@ -140,4 +140,18 @@ int main() {
     assert(priorityState.arm9.registers[15] == 28U); // FIQ wins over IRQ
     assert((priorityState.arm9.cpsr & 0x40U) != 0U); // FIQ is now masked
 
+
+    // Two CPU bus views can address the same caller-owned shared RAM.
+    // This verifies backing-store visibility only, not 3DS arbitration/timing.
+    std::array<std::uint8_t, 64> sharedRam{};
+    ArmMemoryBus arm9SharedBus(sharedRam.data(), sharedRam.size());
+    ArmMemoryBus arm11SharedBus(sharedRam.data(), sharedRam.size());
+    assert(arm9SharedBus.write32(8U, 0x1234ABCDU));
+    std::uint32_t sharedValue = 0U;
+    assert(arm11SharedBus.read32(8U, sharedValue));
+    assert(sharedValue == 0x1234ABCDU);
+    assert(arm11SharedBus.write32(12U, 0xA5A55A5AU));
+    assert(arm9SharedBus.read32(12U, sharedValue));
+    assert(sharedValue == 0xA5A55A5AU);
+
 }
