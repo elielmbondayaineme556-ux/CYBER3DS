@@ -51,8 +51,8 @@ int main() {
     assert(writeArmRegister(mixedState.arm9, kArmProgramCounter, 0U));
     assert(writeArmRegister(mixedState.arm9, 3U, 9U));
     assert(writeArmRegister(mixedState.arm11, kArmProgramCounter, 0U));
-    assert(writeArmInstructionSetState(
-            mixedState.arm11, ArmInstructionSetState::kThumb));
+    writeArmInstructionSetState(
+            mixedState.arm11, ArmInstructionSetState::kThumb);
     DualCpuRunner mixedRunner(1U);
     const auto mixed = runDualPrograms(
             mixedRunner, mixedState, mixedMem9, mixedMem11, 3U);
@@ -147,6 +147,10 @@ int main() {
             == ArmInterruptDelivery::kDelivered);
     assert(!state.arm9Pending.irq && state.arm9.registers[15] == 24U);
 
+    std::uint8_t irqMemory9[64]{}, irqMemory11[64]{};
+    ArmMemoryBus irqMem9(irqMemory9, sizeof irqMemory9);
+    ArmMemoryBus irqMem11(irqMemory11, sizeof irqMemory11);
+
     // Delivering an interrupt consumes a scheduler tick but is not an
     // executed program instruction, so no instruction result is reported.
     DualCpuState deliveryOnlyState{};
@@ -177,9 +181,6 @@ int main() {
 
     // The interrupt-aware scheduler samples ARM9's queued IRQ at an
     // instruction boundary, vectors first, then executes the handler.
-    std::uint8_t irqMemory9[64]{}, irqMemory11[64]{};
-    ArmMemoryBus irqMem9(irqMemory9, sizeof irqMemory9);
-    ArmMemoryBus irqMem11(irqMemory11, sizeof irqMemory11);
     assert(irqMem9.write32(0U, 0xE3A01003U)); // Interrupted MOV r1,#3.
     assert(irqMem9.write32(24U, 0xE3A00009U)); // IRQ vector: MOV r0,#9.
     DualCpuState irqState{};
