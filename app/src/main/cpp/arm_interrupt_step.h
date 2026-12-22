@@ -44,7 +44,8 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             const bool readable = thumb ? memory.read16(pc, half) : memory.read32(pc, word);
             if (!readable) {
                 // Do not wrap the architectural Prefetch Abort return address.
-                if (pc > 0xFFFFFFFBU) {
+                std::uint32_t prefetchReturn = 0U;
+                if (!checkedArmExceptionReturnAddress(pc, 4U, prefetchReturn)) {
                     ArmMixedProgramRunResult stopped{};
                     stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;
                     stopped.requestedSteps = 1U;
@@ -55,7 +56,7 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                 }
                 if (enterArmException(cpu, context,
                         planArmException(ArmExceptionKind::kPrefetchAbort, vectorBase,
-                                         cpu.cpsr, pc + 4U)))
+                                         cpu.cpsr, prefetchReturn)))
                     return {ArmInterruptStepStatus::kPrefetchAbortTaken, {}};
                 // A failed exception entry must not fall through to execution.
                 ArmMixedProgramRunResult stopped{};
@@ -174,10 +175,11 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
         // Data Abort LR is the faulting instruction + 8. Never wrap this
         // architectural return address at the top of the 32-bit address space.
         // Both bounded executors leave CPU state untouched on a failed transfer.
-        if (pc > 0xFFFFFFF7U)
+        std::uint32_t dataAbortReturn = 0U;
+        if (!checkedArmExceptionReturnAddress(pc, 8U, dataAbortReturn))
             return {ArmInterruptStepStatus::kStopped, result};
         if (enterArmException(cpu, context, planArmException(
-                ArmExceptionKind::kDataAbort, vectorBase, cpu.cpsr, pc + 8U)))
+                ArmExceptionKind::kDataAbort, vectorBase, cpu.cpsr, dataAbortReturn)))
             return {ArmInterruptStepStatus::kDataAbortTaken, result};
     }
     return {result.status == ArmMixedProgramRunStatus::kStepLimitReached
