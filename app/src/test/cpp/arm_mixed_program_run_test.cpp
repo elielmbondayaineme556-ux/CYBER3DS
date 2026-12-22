@@ -13,6 +13,8 @@
 int main() {
     using namespace cyber3ds;
 
+    std::uint32_t value = 0U;
+
     // A32 branch target arithmetic must accept the highest aligned address
     // and reject a positive overflow without changing CPU state.
     ArmCpuState upperValidBranchState{};
@@ -183,8 +185,6 @@ int main() {
     assert(completed.hasLastStep);
     assert(completed.lastInstructionSet == ArmInstructionSetState::kA32);
     assert(completed.pcBefore == 48U && completed.pcAfter == 52U);
-
-    std::uint32_t value = 0U;
 
     // A32 B with a zero displacement branches to the architectural PC
     // value (current instruction address + 8), not merely current PC + 4.
@@ -506,10 +506,10 @@ int main() {
 
     // Guest-disjoint banks must also use non-overlapping host storage.
     std::array<std::uint8_t, 32U> aliasedStorage{};
-    ArmMemoryBus aliasBus(aliasedStorage.data(), 16U);
-    assert(!aliasBus.mapBank(aliasedStorage.data() + 8U, 8U,
+    ArmMemoryBus separateAliasBus(aliasedStorage.data(), 16U);
+    assert(!separateAliasBus.mapBank(aliasedStorage.data() + 8U, 8U,
             0x7000U, false));
-    assert(aliasBus.mapBank(aliasedStorage.data() + 16U, 8U,
+    assert(separateAliasBus.mapBank(aliasedStorage.data() + 16U, 8U,
             0x7000U, false));
 
     // A primary bank near the top of the guest address space is truncated.
