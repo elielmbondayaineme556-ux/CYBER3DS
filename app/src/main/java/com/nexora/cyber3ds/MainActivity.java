@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     }
 
     private native int[] nativePreview(int screen);
+    private native int[] nativeDualScreenPreview();
     private native void nativeUpdateTouch(int x, int y, boolean pressed);
     private native String nativeGetTouchStatus();
     private native void nativeUpdateButtons(int mask);
@@ -113,28 +114,26 @@ public class MainActivity extends Activity {
         lower.setAdjustViewBounds(true);
         lower.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         lower.setVisibility(View.GONE);
-        lower.setOnTouchListener((view, event) -> {
+        preview.setOnTouchListener((view, event) -> {
             if (event.getAction() == android.view.MotionEvent.ACTION_DOWN
                     || event.getAction() == android.view.MotionEvent.ACTION_MOVE
                     || event.getAction() == android.view.MotionEvent.ACTION_UP
                     || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                android.graphics.drawable.Drawable drawable = lower.getDrawable();
-                if (drawable == null || lower.getWidth() == 0 || lower.getHeight() == 0) return true;
+                android.graphics.drawable.Drawable drawable = preview.getDrawable();
+                if (drawable == null || preview.getWidth() == 0 || preview.getHeight() == 0) return true;
                 float imageWidth = drawable.getIntrinsicWidth();
                 float imageHeight = drawable.getIntrinsicHeight();
-                float scale = Math.min(lower.getWidth() / imageWidth, lower.getHeight() / imageHeight);
-                float drawnWidth = imageWidth * scale;
-                float drawnHeight = imageHeight * scale;
-                float left = (lower.getWidth() - drawnWidth) / 2f;
-                float top = (lower.getHeight() - drawnHeight) / 2f;
+                float scale = Math.min(preview.getWidth() / imageWidth, preview.getHeight() / imageHeight);
+                float left = (preview.getWidth() - imageWidth * scale) / 2f;
+                float top = (preview.getHeight() - imageHeight * scale) / 2f;
                 float imageX = (event.getX() - left) / scale;
                 float imageY = (event.getY() - top) / scale;
-                boolean inside = imageX >= 0 && imageX < 320 && imageY >= 0 && imageY < 240;
+                boolean inside = imageX >= 40 && imageX < 360 && imageY >= 240 && imageY < 480;
                 boolean pressed = event.getAction() != android.view.MotionEvent.ACTION_UP
                         && event.getAction() != android.view.MotionEvent.ACTION_CANCEL;
                 if (NATIVE_LIBRARY_LOADED) {
-                    nativeUpdateTouch(inside ? (int) imageX : 0,
-                            inside ? (int) imageY : 0, inside && pressed);
+                    nativeUpdateTouch(inside ? (int) imageX - 40 : 0,
+                            inside ? (int) imageY - 240 : 0, inside && pressed);
                     statusInfo.setText(nativeGetInputSnapshot());
                 }
                 return true;
@@ -147,16 +146,16 @@ public class MainActivity extends Activity {
                 return;
             }
             try {
-                int[] pixels = nativePreview(0);
-                int[] bottom = nativePreview(1);
-                if (pixels == null || pixels.length != 400 * 240 || bottom == null || bottom.length != 320 * 240) {
-                    statusInfo.setText("Aperçu indisponible.");
+                int[] pixels = nativeDualScreenPreview();
+                if (pixels == null || pixels.length != 400 * 480) {
+                    statusInfo.setText("Aperçu combiné indisponible.");
                     return;
                 }
-                preview.setImageBitmap(android.graphics.Bitmap.createBitmap(pixels, 400, 240, android.graphics.Bitmap.Config.ARGB_8888));
-                lower.setImageBitmap(android.graphics.Bitmap.createBitmap(bottom, 320, 240, android.graphics.Bitmap.Config.ARGB_8888));
+                preview.setImageBitmap(android.graphics.Bitmap.createBitmap(
+                        pixels, 400, 480, android.graphics.Bitmap.Config.ARGB_8888));
                 preview.setVisibility(View.VISIBLE);
-                lower.setVisibility(View.VISIBLE);
+                lower.setVisibility(View.GONE);
+                statusInfo.setText("Deux écrans réunis : touche la zone inférieure pour tester l'entrée tactile.");
             } catch (UnsatisfiedLinkError error) {
                 statusInfo.setText("Fonction d’aperçu indisponible.");
             }
