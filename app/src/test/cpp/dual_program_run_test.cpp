@@ -331,4 +331,50 @@ int main() {
         assert(exceptionBank(exceptionContext.banks, testCase.mode)->lr
                 == 0x55550000U + testCase.mode);
     }
+
+    // Invalid exception targets must be rejected without partially changing
+    // the active CPU or any banked register state.
+    ArmCpuState invalidEntryCpu{};
+    ArmExceptionContext invalidEntryContext{};
+    invalidEntryCpu.cpsr = 0x10U;
+    invalidEntryCpu.registers[8] = 0x8888U;
+    invalidEntryCpu.registers[13] = 0x1313U;
+    invalidEntryCpu.registers[14] = 0x1414U;
+    invalidEntryCpu.registers[15] = 0x1515U;
+    const auto invalidEntryPlan = ArmExceptionPlan{
+            0x28U, 0x10U, 0x16U, 0x2020U};
+    assert(!enterArmException(invalidEntryCpu, invalidEntryContext,
+            invalidEntryPlan));
+    assert(invalidEntryCpu.cpsr == 0x10U);
+    assert(invalidEntryCpu.registers[8] == 0x8888U);
+    assert(invalidEntryCpu.registers[13] == 0x1313U);
+    assert(invalidEntryCpu.registers[14] == 0x1414U);
+    assert(invalidEntryCpu.registers[15] == 0x1515U);
+    assert(invalidEntryContext.userSystem.sp == 0U);
+    assert(invalidEntryContext.userSystem.lr == 0U);
+
+    // An invalid saved mode on exception return must likewise leave the
+    // current exception state and its bank untouched.
+    ArmCpuState invalidReturnCpu{};
+    ArmExceptionContext invalidReturnContext{};
+    invalidReturnCpu.cpsr = 0x12U;
+    invalidReturnCpu.registers[8] = 0x8888U;
+    invalidReturnCpu.registers[13] = 0x1313U;
+    invalidReturnCpu.registers[14] = 0x1414U;
+    invalidReturnCpu.registers[15] = 0x1515U;
+    auto* invalidReturnBank = exceptionBank(invalidReturnContext.banks, 0x12U);
+    assert(invalidReturnBank != nullptr);
+    invalidReturnBank->sp = 0x1212U;
+    invalidReturnBank->lr = 0x1222U;
+    invalidReturnBank->spsr = 0x16U;
+    assert(!returnFromArmException(invalidReturnCpu, invalidReturnContext,
+            0x3030U));
+    assert(invalidReturnCpu.cpsr == 0x12U);
+    assert(invalidReturnCpu.registers[8] == 0x8888U);
+    assert(invalidReturnCpu.registers[13] == 0x1313U);
+    assert(invalidReturnCpu.registers[14] == 0x1414U);
+    assert(invalidReturnCpu.registers[15] == 0x1515U);
+    assert(invalidReturnBank->sp == 0x1212U);
+    assert(invalidReturnBank->lr == 0x1222U);
+    assert(invalidReturnBank->spsr == 0x16U);
 }
