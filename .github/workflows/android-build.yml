@@ -981,6 +981,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_user_bank_roundtrip_test.cpp -o /tmp/cyber3ds-bank-roundtrip-test
           /tmp/cyber3ds-bank-roundtrip-test
 
+      - name: Test all exception kinds roundtrip
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_kinds_roundtrip_test.cpp -o /tmp/cyber3ds-kinds-roundtrip-test
+          /tmp/cyber3ds-kinds-roundtrip-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
