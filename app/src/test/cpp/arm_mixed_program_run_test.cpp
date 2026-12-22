@@ -1,3 +1,4 @@
+#include "arm_branch.h"
 #include "arm_mixed_program_run.h"
 #include "arm_memory_transfer.h"
 #include "arm_raw_program_loader.h"
@@ -11,6 +12,44 @@
 
 int main() {
     using namespace cyber3ds;
+
+    // A32 branch target arithmetic must accept the highest aligned address
+    // and reject a positive overflow without changing CPU state.
+    ArmCpuState upperValidBranchState{};
+    assert(writeArmRegister(upperValidBranchState, 0U, 0x12345678U));
+    const auto upperValidRegistersBefore = upperValidBranchState.registers;
+    const auto upperValidCpsrBefore = upperValidBranchState.cpsr;
+    const auto upperValidBranch = executeArmA32Branch(
+            0xFFFFFFF0U, 0xEA000001U, CpuTarget::kArm11,
+            upperValidBranchState); // B +1 -> 0xFFFFFFFC
+    assert(upperValidBranch.status == ArmBranchStatus::kExecuted);
+    assert(upperValidBranch.targetAddress == 0xFFFFFFFCU);
+    assert(upperValidBranchState.registers == upperValidRegistersBefore);
+    assert(upperValidBranchState.cpsr == upperValidCpsrBefore);
+
+    ArmCpuState upperOverflowBranchState{};
+    assert(writeArmRegister(upperOverflowBranchState, 14U, 0x87654321U));
+    const auto upperOverflowRegistersBefore = upperOverflowBranchState.registers;
+    const auto upperOverflowCpsrBefore = upperOverflowBranchState.cpsr;
+    const auto upperOverflowBranch = executeArmA32Branch(
+            0xFFFFFFF8U, 0xEA7FFFFFU, CpuTarget::kArm11,
+            upperOverflowBranchState); // Largest positive B displacement
+    assert(upperOverflowBranch.status == ArmBranchStatus::kAddressOutOfRange);
+    assert(upperOverflowBranch.targetAddress == 0U);
+    assert(upperOverflowBranchState.registers == upperOverflowRegistersBefore);
+    assert(upperOverflowBranchState.cpsr == upperOverflowCpsrBefore);
+
+    // BL must not write LR when its destination address is out of range.
+    ArmCpuState upperOverflowLinkState{};
+    assert(writeArmRegister(upperOverflowLinkState, 14U, 0x13579BDFU));
+    const auto upperOverflowLinkRegistersBefore = upperOverflowLinkState.registers;
+    const auto upperOverflowLinkCpsrBefore = upperOverflowLinkState.cpsr;
+    const auto upperOverflowLink = executeArmA32Branch(
+            0xFFFFFFF8U, 0xEB7FFFFFU, CpuTarget::kArm11,
+            upperOverflowLinkState); // BL with overflowing target
+    assert(upperOverflowLink.status == ArmBranchStatus::kAddressOutOfRange);
+    assert(upperOverflowLinkState.registers == upperOverflowLinkRegistersBefore);
+    assert(upperOverflowLinkState.cpsr == upperOverflowLinkCpsrBefore);
 
     std::array<std::uint8_t, 128U> bytes{};
     ArmMemoryBus memory(bytes.data(), bytes.size());
