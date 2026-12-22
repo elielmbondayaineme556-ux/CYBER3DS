@@ -295,6 +295,49 @@ int main() {
     assert(failedStm.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
     assert(memory.read32(60U, value) && value == 0x55555555U);
     assert(readArmRegister(state, 1U, value) && value == 60U);
+    // A32 LDM/STM must use secondary guest-memory banks, not sizeBytes().
+    std::array<std::uint8_t, 8U> secondaryBank{};
+    assert(memory.mapBank(secondaryBank.data(), secondaryBank.size(), 0x1000U, true));
+    assert(memory.write32(0x1000U, 0x13572468U));
+    assert(memory.write32(0x1004U, 0x24681357U));
+    assert(writeArmRegister(state, 1U, 0x1000U));
+    const auto bankLdm = executeArmA32MemoryTransfer(
+            0xE8B1000CU, CpuTarget::kArm11, state, memory);
+    assert(bankLdm.status == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(state, 1U, value) && value == 0x1008U);
+    assert(readArmRegister(state, 2U, value) && value == 0x13572468U);
+    assert(readArmRegister(state, 3U, value) && value == 0x24681357U);
+    assert(writeArmRegister(state, 1U, 0x1000U));
+    assert(writeArmRegister(state, 2U, 0xAAAAAAAAU));
+    assert(writeArmRegister(state, 3U, 0xBBBBBBBBU));
+    const auto bankStm = executeArmA32MemoryTransfer(
+            0xE8A1000CU, CpuTarget::kArm9, state, memory);
+    assert(bankStm.status == ArmMemoryTransferStatus::kExecuted);
+    assert(memory.read32(0x1000U, value) && value == 0xAAAAAAAAU);
+    assert(memory.read32(0x1004U, value) && value == 0xBBBBBBBBU);
+    assert(readArmRegister(state, 1U, value) && value == 0x1008U);
+    // A failed second word must leave the first word and CPU state untouched.
+    std::array<std::uint8_t, 4U> shortBank{};
+    ArmMemoryBus shortMemory(bytes.data(), bytes.size());
+    assert(shortMemory.mapBank(shortBank.data(), shortBank.size(), 0x2000U, true));
+    assert(shortMemory.write32(0x2000U, 0x55667788U));
+    assert(writeArmRegister(state, 1U, 0x2000U));
+    assert(writeArmRegister(state, 2U, 0xDEADBEEFU));
+    assert(writeArmRegister(state, 3U, 0xCAFEBABEU));
+    const auto shortStm = executeArmA32MemoryTransfer(
+            0xE8A1000CU, CpuTarget::kArm11, state, shortMemory);
+    assert(shortStm.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(shortMemory.read32(0x2000U, value) && value == 0x55667788U);
+    assert(readArmRegister(state, 1U, value) && value == 0x2000U);
+    // A failed second LDM read must not commit the first destination register.
+    assert(writeArmRegister(state, 2U, 0x11112222U));
+    assert(writeArmRegister(state, 3U, 0x33334444U));
+    const auto shortLdm = executeArmA32MemoryTransfer(
+            0xE8B1000CU, CpuTarget::kArm11, state, shortMemory);
+    assert(shortLdm.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(state, 1U, value) && value == 0x2000U);
+    assert(readArmRegister(state, 2U, value) && value == 0x11112222U);
+    assert(readArmRegister(state, 3U, value) && value == 0x33334444U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
