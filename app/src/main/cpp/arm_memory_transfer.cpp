@@ -35,11 +35,38 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
         unsigned count = 0U;
         for (unsigned i = 0; i < 15U; ++i) if (list & (1U << i)) ++count;
         const std::uint32_t size = count * 4U;
-        if ((up && base > 0xFFFFFFFFU - size) || (!up && base < size))
+        // Compute the first and last accessed byte independently from the
+        // optional writeback value. Without W, a valid final word at the
+        // top/bottom of the 32-bit address space must not be rejected merely
+        // because the post-transfer base would wrap.
+        const std::uint64_t base64 = base;
+        const std::uint64_t startDelta = up
+                ? (pre ? 4U : 0U)
+                : (pre ? size : size - 4U);
+        std::uint64_t start64 = 0U;
+        if (up) {
+            start64 = base64 + startDelta;
+        } else {
+            if (base64 < startDelta)
+                return rejected(ArmMemoryTransferStatus::kAddressOverflow);
+            start64 = base64 - startDelta;
+        }
+        const std::uint64_t lastByte = start64 + size - 1U;
+        if (start64 > 0xFFFFFFFFULL || lastByte > 0xFFFFFFFFULL)
             return rejected(ArmMemoryTransferStatus::kAddressOverflow);
-        const std::uint32_t end = up ? base + size : base - size;
-        const std::uint32_t start = up ? base + (pre ? 4U : 0U)
-                                       : end + (pre ? 0U : 4U);
+        std::uint32_t end = base;
+        if (wb) {
+            if (up) {
+                if (base64 + size > 0xFFFFFFFFULL)
+                    return rejected(ArmMemoryTransferStatus::kAddressOverflow);
+                end = base + size;
+            } else {
+                if (base64 < size)
+                    return rejected(ArmMemoryTransferStatus::kAddressOverflow);
+                end = base - size;
+            }
+        }
+        const std::uint32_t start = static_cast<std::uint32_t>(start64);
         std::uint32_t values[15]{};
         unsigned n = 0U;
         if (!loadMultiple) {
