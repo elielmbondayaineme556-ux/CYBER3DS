@@ -205,6 +205,14 @@ int main() {
     assert(end.completedSteps == 0U);
     assert(readArmRegister(sequenceState, kArmProgramCounter, value) && value == 0x2008U);
 
+    // Unknown CPU targets must not execute even in Thumb mode.
+    const auto beforeUnknown = thumbState;
+    const auto unknown = runArmSession(CpuTarget::kUnknown, thumbState, thumbMemory, 1U);
+    assert(unknown.status == ArmMixedProgramRunStatus::kInvalidTarget);
+    assert(unknown.completedSteps == 0U && !unknown.hasLastStep);
+    assert(thumbState.registers == beforeUnknown.registers);
+    assert(thumbState.cpsr == beforeUnknown.cpsr);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
