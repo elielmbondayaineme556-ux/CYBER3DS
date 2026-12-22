@@ -543,6 +543,13 @@ jobs:
             -o /tmp/cyber3ds-arm-interrupt-step-test
           /tmp/cyber3ds-arm-interrupt-step-test
 
+      - name: Test dual CPU scheduling foundation
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_scheduler_test.cpp \
+            -o /tmp/cyber3ds-dual-cpu-test
+          /tmp/cyber3ds-dual-cpu-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
