@@ -113,23 +113,27 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         if (count == 0U) return ArmThumbExecuteStatus::kUnsupported;
         const std::uint32_t sp = state.registers[13];
         const std::uint32_t bytes = count * 4U;
-        std::uint32_t address = sp;
+        if ((sp & 3U) != 0U) return ArmThumbExecuteStatus::kUnsupported;
         if (pop) {
-            if ((sp & 3U) != 0U || sp > 0xFFFFFFFFU - bytes)
+            if (sp > 0xFFFFFFFFU - bytes)
                 return ArmThumbExecuteStatus::kUnsupported;
-            if (static_cast<std::uint64_t>(sp) + bytes > memory.sizeBytes())
-                return ArmThumbExecuteStatus::kDataAbort;
+            // Read the entire stack frame before changing any architectural state.
+            std::uint32_t values[9]{};
             std::uint32_t cursor = sp;
-            for (unsigned reg = 0; reg < 8U; ++reg) {
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
                 if ((list & (1U << reg)) == 0U) continue;
-                std::uint32_t value = 0U;
-                if (!memory.read32(cursor, value)) return ArmThumbExecuteStatus::kDataAbort;
-                state.registers[reg] = value;
+                if (!memory.read32(cursor, values[reg]))
+                    return ArmThumbExecuteStatus::kDataAbort;
                 cursor += 4U;
             }
+            if (extra && !memory.read32(cursor, values[8]))
+                return ArmThumbExecuteStatus::kDataAbort;
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) != 0U)
+                    state.registers[reg] = values[reg];
+            }
             if (extra) {
-                std::uint32_t value = 0U;
-                if (!memory.read32(cursor, value)) return ArmThumbExecuteStatus::kDataAbort;
+                const std::uint32_t value = values[8];
                 const bool thumb = (value & 1U) != 0U;
                 state.registers[15] = thumb ? (value & ~1U) : (value & ~3U);
                 writeArmInstructionSetState(state, thumb
@@ -137,12 +141,20 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
             }
             state.registers[13] = sp + bytes;
         } else {
-            if ((sp & 3U) != 0U || sp < bytes) return ArmThumbExecuteStatus::kUnsupported;
-            address = sp - bytes;
-            if (static_cast<std::uint64_t>(address) + bytes > memory.sizeBytes())
-                return ArmThumbExecuteStatus::kUnsupported;
+            if (sp < bytes) return ArmThumbExecuteStatus::kUnsupported;
+            const std::uint32_t address = sp - bytes;
+            // Validate every destination before the first stack write.
             std::uint32_t cursor = address;
-            for (unsigned reg = 0; reg < 8U; ++reg) {
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) == 0U) continue;
+                if (!memory.canWrite32(cursor))
+                    return ArmThumbExecuteStatus::kDataAbort;
+                cursor += 4U;
+            }
+            if (extra && !memory.canWrite32(cursor))
+                return ArmThumbExecuteStatus::kDataAbort;
+            cursor = address;
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
                 if ((list & (1U << reg)) == 0U) continue;
                 if (!memory.write32(cursor, state.registers[reg]))
                     return ArmThumbExecuteStatus::kDataAbort;
