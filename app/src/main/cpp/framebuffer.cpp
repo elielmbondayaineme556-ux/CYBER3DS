@@ -32,8 +32,20 @@ void Framebuffer::fillRect(std::size_t x, std::size_t y, std::size_t width,
     if (!data_ || x >= width_ || y >= height_) return;
     const auto w = width < width_ - x ? width : width_ - x;
     const auto h = height < height_ - y ? height : height_ - y;
-    for (std::size_t dy = 0; dy < h; ++dy)
-        for (std::size_t dx = 0; dx < w; ++dx) setPixel(x + dx, y + dy, rgba);
+    const std::uint8_t r = static_cast<std::uint8_t>(rgba >> 24);
+    const std::uint8_t g = static_cast<std::uint8_t>(rgba >> 16);
+    const std::uint8_t b = static_cast<std::uint8_t>(rgba >> 8);
+    const std::uint8_t a = static_cast<std::uint8_t>(rgba);
+    for (std::size_t dy = 0; dy < h; ++dy) {
+        auto* row = data_ + (y + dy) * stride_ + x * 4U;
+        for (std::size_t dx = 0; dx < w; ++dx) {
+            auto* pixel = row + dx * 4U;
+            pixel[0] = r;
+            pixel[1] = g;
+            pixel[2] = b;
+            pixel[3] = a;
+        }
+    }
 }
 void Framebuffer::drawHorizontalLine(std::size_t x, std::size_t y, std::size_t length,
                                      std::uint32_t rgba) noexcept {
