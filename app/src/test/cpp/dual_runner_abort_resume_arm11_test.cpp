@@ -28,10 +28,13 @@ int main() {
     auto first = runner.run(state, 2, execute);
     assert(!first.stopped && first.slicesCompleted == 2);
     assert(state.arm11.registers[15] == 16 && state.arm9.registers[0] == 7);
+    assert(state.arm9.registers[15] == 4 && state.arm9.cpsr == 0x1FU);
+    assert(state.arm11.registers[1] == 300);
     auto second = runner.run(state, 2, execute);
     assert(!second.stopped && second.slicesCompleted == 2);
     assert(state.arm11.registers[15] == 64 && state.arm11.cpsr == 0x1FU);
     assert(state.arm9.registers[0] == 8 && state.arm9.registers[15] == 8);
+    assert(state.arm9.cpsr == 0x1FU && state.arm11.registers[1] == 300);
     state.arm11.registers[1] = 128;
     assert(m11.write32(128, 123));
     auto third = runner.run(state, 1, execute);
