@@ -43,6 +43,16 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             std::uint32_t word = 0U;
             const bool readable = thumb ? memory.read16(pc, half) : memory.read32(pc, word);
             if (!readable) {
+                // Do not wrap the architectural Prefetch Abort return address.
+                if (pc > 0xFFFFFFFBU) {
+                    ArmMixedProgramRunResult stopped{};
+                    stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;
+                    stopped.requestedSteps = 1U;
+                    stopped.hasLastStep = true;
+                    stopped.lastInstructionSet = readArmInstructionSetState(cpu);
+                    stopped.pcBefore = stopped.pcAfter = pc;
+                    return {ArmInterruptStepStatus::kStopped, stopped};
+                }
                 if (enterArmException(cpu, context,
                         planArmException(ArmExceptionKind::kPrefetchAbort, vectorBase,
                                          cpu.cpsr, pc + 4U)))
