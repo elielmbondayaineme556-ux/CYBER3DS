@@ -48,6 +48,16 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         state.registers[kArmProgramCounter] = target & ~1U;
         branchTaken = true;
         execution = ArmThumbExecuteStatus::kExecuted;
+    } else if ((fetched.instructionHalfword & 0xF800U) == 0xE800U &&
+               (fetched.instructionHalfword & 1U) == 0U) {
+        // ARMv5T Thumb BLX suffix: switch to ARM and word-align the target.
+        const std::uint32_t target = state.registers[14]
+                + ((fetched.instructionHalfword & 0x07FFU) << 1U);
+        state.registers[14] = (instructionAddress + 2U) | 1U;
+        state.registers[kArmProgramCounter] = target & ~3U;
+        writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+        branchTaken = true;
+        execution = ArmThumbExecuteStatus::kExecuted;
     }
     // Thumb-1 unconditional branch (B): sign-extend imm11, then scale by two.
     if (execution == ArmThumbExecuteStatus::kExecuted) {
