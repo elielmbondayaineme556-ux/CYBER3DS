@@ -36,4 +36,30 @@ inline ArmInterruptDelivery deliverDualInterrupt(DualCpuState& state, CpuId id,
     return deliverArmInterrupt(state.cpu(id), state.exceptions(id), kind,
                                vectorBase, returnAddress);
 }
+// Queue interrupt lines independently for each CPU. Masked or invalid
+// delivery remains pending; only successful exception entry consumes it.
+inline void requestDualInterrupt(DualCpuState& state, CpuId id,
+                                 ArmExceptionKind kind) noexcept {
+    auto& pending = state.pending(id);
+    if (kind == ArmExceptionKind::kIrq) pending.irq = true;
+    if (kind == ArmExceptionKind::kFiq) pending.fiq = true;
+}
+inline ArmInterruptDelivery deliverPendingDualInterrupt(
+        DualCpuState& state, CpuId id, std::uint32_t vectorBase,
+        std::uint32_t returnAddress) noexcept {
+    auto& pending = state.pending(id);
+    if (pending.fiq && !(state.cpu(id).cpsr & 0x40U)) {
+        const auto result = deliverDualInterrupt(state, id, ArmExceptionKind::kFiq,
+                                                 vectorBase, returnAddress);
+        if (result == ArmInterruptDelivery::kDelivered) pending.fiq = false;
+        return result;
+    }
+    if (pending.irq) {
+        const auto result = deliverDualInterrupt(state, id, ArmExceptionKind::kIrq,
+                                                 vectorBase, returnAddress);
+        if (result == ArmInterruptDelivery::kDelivered) pending.irq = false;
+        return result;
+    }
+    return ArmInterruptDelivery::kMasked;
+}
 } // namespace cyber3ds
