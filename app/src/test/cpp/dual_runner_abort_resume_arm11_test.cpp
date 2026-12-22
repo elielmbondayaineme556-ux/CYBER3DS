@@ -188,4 +188,20 @@ int main() {
     assert(fetchFailure.status == ArmInterruptStepStatus::kStopped);
     assert(badFetch.arm11.cpsr == 0 && badFetch.arm11.registers[15] == 512);
     assert(badFetch.arm9.registers[15] == 0);
+    // A valid prefetch abort enters the abort vector and can return to retry.
+    DualCpuState prefetch{};
+    prefetch.arm11.cpsr = prefetch.arm9.cpsr = 0x1FU;
+    prefetch.arm11.registers[15] = 512;
+    auto abort = stepDualCpu(CpuId::Arm11, prefetch, m11, {});
+    assert(abort.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
+    assert(prefetch.arm11.registers[15] == 0x0CU);
+    assert(prefetch.arm11.registers[14] == 516);
+    assert((prefetch.arm11.cpsr & 0x1FU) == 0x17U);
+    assert(prefetch.arm9.cpsr == 0x1FU && prefetch.arm9.registers[15] == 0);
+    assert(m11.write32(0x0C, 0xE25EF004U)); // SUBS pc,lr,#4
+    auto retry = stepDualCpu(CpuId::Arm11, prefetch, m11, {});
+    assert(retry.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(prefetch.arm11.registers[15] == 512 && prefetch.arm11.cpsr == 0x1FU);
+    auto stillFaulted = stepDualCpu(CpuId::Arm11, prefetch, m11, {});
+    assert(stillFaulted.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
 }
