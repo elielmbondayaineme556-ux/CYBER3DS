@@ -274,4 +274,13 @@ int main() {
     assert(thumbDataReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(nineThumbData.arm9.registers[15] == 66 && nineThumbData.arm9.cpsr == 0x3FU);
     assert(nineThumbData.arm11.cpsr == 0x1FU && nineThumbData.arm11.registers[0] == 0xABCDU);
+    // Repair the address and retry the Thumb load after the data abort.
+    nineThumbData.arm9.registers[1] = 128;
+    assert(m9.write32(128, 0x12345678U));
+    auto thumbLoadRetry = stepDualCpu(CpuId::Arm9, nineThumbData, m9, {});
+    assert(thumbLoadRetry.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(nineThumbData.arm9.registers[0] == 0x12345678U);
+    assert(nineThumbData.arm9.registers[15] == 68 && nineThumbData.arm9.cpsr == 0x3FU);
+    assert(nineThumbData.arm11.cpsr == 0x1FU && nineThumbData.arm11.registers[0] == 0xABCDU);
+
 }
