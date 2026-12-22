@@ -219,6 +219,16 @@ int main() {
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // ROR by 33 is a one-bit rotate; ROR by 64 is a full rotation.
+    writeArmRegister(state, 3U, 33U);
+    result = executeArmDataProcessing(regRor32, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xC0000000U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    writeArmRegister(state, 3U, 64U);
+    result = executeArmDataProcessing(regRor32, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
     auto invalidTst = decodeArmA32(0xE3000007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
 
