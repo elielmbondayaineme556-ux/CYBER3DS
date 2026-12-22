@@ -254,13 +254,15 @@ int main() {
     std::array<std::uint8_t, 128> reverseSharedRam{};
     ArmMemoryBus reverseArm9Bus(reverseSharedRam.data(), reverseSharedRam.size());
     ArmMemoryBus reverseArm11Bus(reverseSharedRam.data(), reverseSharedRam.size());
-    assert(reverseArm9Bus.write32(0U, 0xE1A00000U)); // ARM9: MOV R0,R0
-    assert(reverseArm9Bus.write32(4U, 0xE5914000U)); // ARM9: LDR R4,[R1]
+    // Keep both instruction streams in distinct shared-RAM addresses:
+    // the two CPU bus views share bytes, including executable code.
+    assert(reverseArm9Bus.write32(16U, 0xE1A00000U)); // ARM9: MOV R0,R0
+    assert(reverseArm9Bus.write32(20U, 0xE5914000U)); // ARM9: LDR R4,[R1]
     assert(reverseArm11Bus.write32(0U, 0xE5812000U)); // ARM11: STR R2,[R1]
     assert(reverseArm11Bus.write32(4U, 0xE1A00000U)); // ARM11: MOV R0,R0
     DualCpuState reverseState{};
     reverseState.arm9.cpsr = 0x1FU;
-    reverseState.arm9.registers[15] = 0U;
+    reverseState.arm9.registers[15] = 16U;
     reverseState.arm9.registers[1] = 68U;
     reverseState.arm11.cpsr = 0x1FU;
     reverseState.arm11.registers[15] = 0U;
