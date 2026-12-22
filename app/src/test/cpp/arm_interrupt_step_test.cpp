@@ -351,4 +351,20 @@ int main() {
             assert(state.cpsr == before.cpsr && state.registers == before.registers);
         }
     }
+    // A failed condition must suppress a faulting memory access.
+    for (bool store : {false, true}) {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x1FU; // EQ fails when Z is clear
+        state.registers[15] = 96U;
+        state.registers[1] = 300U; // outside the bus
+        state.registers[0] = 42U;
+        assert(memory.write32(96U, store ? 0x05810000U : 0x05910000U));
+        auto skipped = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                              banks, {}, 0U, 0U);
+        assert(skipped.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(state.registers[15] == 100U && state.cpsr == 0x1FU);
+        assert(state.registers[0] == 42U && state.registers[1] == 300U);
+    }
+
 }
