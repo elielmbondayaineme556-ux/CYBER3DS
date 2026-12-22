@@ -29,6 +29,7 @@ add_library(cyber3ds_core SHARED
     framebuffer.cpp
     dual_screen_display.cpp
     gpu_rasterizer.cpp
+    gpu_command_processor.cpp
     touch_input.cpp
     input_state.cpp
     input_snapshot.cpp
