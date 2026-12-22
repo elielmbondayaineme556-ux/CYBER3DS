@@ -128,6 +128,22 @@ int main() {
             2U, 0x2000U, 0x2000U, ArmInstructionSetState::kA32,
             loaded) == ArmRawLoadStatus::kInvalidSize);
 
+    // Thumb entry is halfword aligned, and CPSR.T is initialized.
+    const std::array<std::uint8_t, 2U> thumbProgram{{0x07U, 0x20U}};
+    std::array<std::uint8_t, 8U> thumbCode{}, thumbData{};
+    ArmCpuState thumbState{};
+    assert(loadArmRawProgram(thumbProgram.data(), thumbProgram.size(),
+            thumbCode.data(), thumbCode.size(), 0x4000U, 0x4000U,
+            ArmInstructionSetState::kThumb, thumbState) == ArmRawLoadStatus::kLoaded);
+    ArmMemoryBus thumbMemory(thumbData.data(), thumbData.size());
+    assert(thumbMemory.mapBank(thumbCode.data(), thumbCode.size(), 0x4000U, false));
+    const auto thumbResult = runArmMixedProgram(CpuTarget::kArm11,
+            thumbState, thumbMemory, 1U);
+    assert(thumbResult.completedSteps == 1U);
+    assert(readArmRegister(thumbState, 0U, value) && value == 7U);
+    assert(readArmRegister(thumbState, kArmProgramCounter, value) && value == 0x4002U);
+    assert(readArmInstructionSetState(thumbState) == ArmInstructionSetState::kThumb);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
