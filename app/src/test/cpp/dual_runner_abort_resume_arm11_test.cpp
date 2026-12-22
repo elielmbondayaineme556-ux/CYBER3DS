@@ -239,4 +239,21 @@ int main() {
     assert(thumbReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(thumbFetch.arm11.registers[15] == 514 && thumbFetch.arm11.cpsr == 0x3FU);
     assert(thumbFetch.arm9.cpsr == 0x1FU && thumbFetch.arm9.registers[15] == 0);
+    // Thumb prefetch abort on ARM9 restores T and preserves ARM11.
+    DualCpuState nineThumb{};
+    nineThumb.arm9.cpsr = 0x3FU;
+    nineThumb.arm11.cpsr = 0x1FU;
+    nineThumb.arm9.registers[15] = 514;
+    nineThumb.arm11.registers[0] = 0x1234U;
+    nineThumb.arm11.registers[15] = 64;
+    auto nineThumbAbort = stepDualCpu(CpuId::Arm9, nineThumb, m9, highVectors);
+    assert(nineThumbAbort.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
+    assert(nineThumb.arm9.registers[15] == 0x4CU);
+    assert(nineThumb.arm9.registers[14] == 518);
+    assert((nineThumb.arm9.cpsr & 0x3FU) == 0x17U);
+    auto nineThumbReturn = stepDualCpu(CpuId::Arm9, nineThumb, m9, {});
+    assert(nineThumbReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(nineThumb.arm9.registers[15] == 514 && nineThumb.arm9.cpsr == 0x3FU);
+    assert(nineThumb.arm11.cpsr == 0x1FU && nineThumb.arm11.registers[0] == 0x1234U);
+    assert(nineThumb.arm11.registers[15] == 64);
 }
