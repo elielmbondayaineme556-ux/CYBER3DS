@@ -65,4 +65,22 @@ int main() {
     exceptionBank(ctx.banks, 0x11U)->spsr = 0x1FU;
     assert(returnFromArmException(cpu, ctx, 0x90BU));
     assert(cpu.registers[15] == 0x908U && !(cpu.cpsr & 0x20U));
+
+    // User and system modes have no SPSR and cannot perform exception return.
+    for (const auto mode : {0x10U, 0x1FU}) {
+        cpu.cpsr = mode;
+        const auto active = cpu;
+        const auto context = ctx;
+        assert(!returnFromArmException(cpu, ctx, 0x123U));
+        assert(cpu.cpsr == active.cpsr && cpu.registers == active.registers);
+        assert(ctx.userSystem.sp == context.userSystem.sp);
+        assert(ctx.userSystem.lr == context.userSystem.lr);
+        assert(ctx.fiqR8R12 == context.fiqR8R12);
+        assert(ctx.sharedR8R12 == context.sharedR8R12);
+        for (unsigned n = 0; n < ctx.banks.banks.size(); ++n) {
+            assert(ctx.banks.banks[n].sp == context.banks.banks[n].sp);
+            assert(ctx.banks.banks[n].lr == context.banks.banks[n].lr);
+            assert(ctx.banks.banks[n].spsr == context.banks.banks[n].spsr);
+        }
+    }
 }
