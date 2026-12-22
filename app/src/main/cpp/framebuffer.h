@@ -21,6 +21,8 @@ public:
     bool blit(const std::uint8_t* source, std::size_t bytes, std::size_t width,
               std::size_t height, std::size_t stride, std::size_t x, std::size_t y) noexcept;
     void clear() noexcept;
+    std::size_t width() const noexcept { return width_; }
+    std::size_t height() const noexcept { return height_; }
 private:
     std::uint8_t* data_ = nullptr;
     std::size_t width_ = 0, height_ = 0, stride_ = 0;
