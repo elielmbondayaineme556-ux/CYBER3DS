@@ -69,5 +69,28 @@ int main() {
     assert(inspectThreeDsx(badExtended.data(), badExtended.size(), info) ==
            ThreeDsxStatus::kInvalidExtendedHeader);
 
+    auto metadataBeforePayload = validFile();
+    metadataBeforePayload.resize(44U + 24U + 8U, 0U);
+    put16(metadataBeforePayload, 4U, 44U);
+    put32(metadataBeforePayload, 32U, 60U);
+    put32(metadataBeforePayload, 36U, 4U);
+    assert(inspectThreeDsx(metadataBeforePayload.data(), metadataBeforePayload.size(), info) ==
+           ThreeDsxStatus::kInvalidExtendedHeader);
+
+    auto validExtended = validFile();
+    validExtended.resize(44U + 24U + 8U + 8U, 0U);
+    put16(validExtended, 4U, 44U);
+    put32(validExtended, 32U, 76U);
+    put32(validExtended, 36U, 4U);
+    put32(validExtended, 40U, 80U);
+    assert(inspectThreeDsx(validExtended.data(), validExtended.size(), info) ==
+           ThreeDsxStatus::kValid);
+    assert(info.minimumFileSize == 76U);
+
+    auto overlappingMetadata = validExtended;
+    put32(overlappingMetadata, 40U, 78U);
+    assert(inspectThreeDsx(overlappingMetadata.data(), overlappingMetadata.size(), info) ==
+           ThreeDsxStatus::kInvalidExtendedHeader);
+
     return 0;
 }
