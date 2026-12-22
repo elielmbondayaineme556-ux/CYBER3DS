@@ -38,7 +38,7 @@ static std::vector<std::uint8_t> makeFile() {
 
 int main() {
     auto file = makeFile();
-    std::array<std::uint8_t, 4> code{};
+    std::array<std::uint8_t, 8> code{};
     std::array<std::uint8_t, 4> rodata{};
     std::array<std::uint8_t, 4> data{};
     ThreeDsxSegmentBuffers buffers{
@@ -55,7 +55,7 @@ int main() {
 
     auto badPatch = makeFile();
     put16(badPatch, 72U, 2U); // skip two words, patch one: outside 8-byte code segment
-    std::array<std::uint8_t, 4> untouched{};
+    std::array<std::uint8_t, 8> untouched{};
     untouched.fill(0xA5U);
     ThreeDsxSegmentBuffers badBuffers{
         untouched.data(), untouched.size(), rodata.data(), rodata.size(), data.data(), data.size()
@@ -69,7 +69,7 @@ int main() {
 
     auto badSubtype = makeFile();
     put32(badSubtype, 56U, 0x20001000U);
-    std::array<std::uint8_t, 4> badCode{};
+    std::array<std::uint8_t, 8> badCode{};
     ThreeDsxSegmentBuffers subtypeBuffers{
         badCode.data(), badCode.size(), rodata.data(), rodata.size(), data.data(), data.size()
     };
