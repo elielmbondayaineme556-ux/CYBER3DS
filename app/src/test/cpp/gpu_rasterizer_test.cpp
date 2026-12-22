@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 int main() {
@@ -45,6 +46,14 @@ int main() {
             oversizedDepth.data(), oversizedDepth.size(), a, b, c));
     const cyber3ds::RasterVertex invalid{1.0F, 1.0F, 2.0F, 0xFFFFFFFFU};
     assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), invalid, b, c));
+    const cyber3ds::RasterVertex nanVertex{
+        std::numeric_limits<float>::quiet_NaN(), 1.0F, 0.2F, 0xFFFFFFFFU};
+    const cyber3ds::RasterVertex infiniteVertex{
+        1.0F, std::numeric_limits<float>::infinity(), 0.2F, 0xFFFFFFFFU};
+    assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), nanVertex, b, c));
+    assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), infiniteVertex, b, c));
 
     // Vertex RGBA values are interpolated across the triangle.
     std::fill(pixels.begin(), pixels.end(), 0U);
