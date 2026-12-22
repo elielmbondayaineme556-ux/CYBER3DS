@@ -194,6 +194,14 @@ int main() {
     result = executeArmDataProcessing(regAsr, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFFU);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    writeArmRegister(state, 3U, 33U);
+    result = executeArmDataProcessing(regLsr, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    auto regAsr = decodeArmA32(0xE1B00352U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(regAsr, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFFU);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     auto regRor = decodeArmA32(0xE1B00372U, CpuTarget::kArm11);
     result = executeArmDataProcessing(regRor, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
