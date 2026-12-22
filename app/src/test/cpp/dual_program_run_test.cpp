@@ -147,6 +147,18 @@ int main() {
             == ArmInterruptDelivery::kDelivered);
     assert(!state.arm9Pending.irq && state.arm9.registers[15] == 24U);
 
+    // Delivering an interrupt consumes a scheduler tick but is not an
+    // executed program instruction, so no instruction result is reported.
+    DualCpuState deliveryOnlyState{};
+    deliveryOnlyState.arm9.cpsr = 0x10U;
+    requestDualInterrupt(deliveryOnlyState, CpuId::Arm9, ArmExceptionKind::kIrq);
+    DualCpuRunner deliveryOnlyRunner(1U);
+    const auto deliveryOnly = runDualProgramsWithInterrupts(
+            deliveryOnlyRunner, deliveryOnlyState, irqMem9, irqMem11, 1U, 0U);
+    assert(!deliveryOnly.scheduler.stopped);
+    assert(deliveryOnlyState.arm9.registers[15] == 24U);
+    assert(!deliveryOnly.hasProgramResult);
+
     // The interrupt-aware scheduler samples ARM9's queued IRQ at an
     // instruction boundary, vectors first, then executes the handler.
     std::uint8_t irqMemory9[64]{}, irqMemory11[64]{};
