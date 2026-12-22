@@ -18,22 +18,21 @@ static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) 
     b[p + 3U] = static_cast<std::uint8_t>(v >> 24U);
 }
 static std::vector<std::uint8_t> makeFile() {
-    // Header + 3 relocation headers + code(4) + rodata(4) + data(4)
+    // Header + 3 relocation headers + code(8) + rodata(4) + data(4)
     // + code absolute table(1 entry) + code relative table(1 entry).
-    std::vector<std::uint8_t> b(32U + 24U + 12U + 8U, 0U);
+    std::vector<std::uint8_t> b(32U + 24U + 16U + 8U, 0U);
     b[0] = '3'; b[1] = 'D'; b[2] = 'S'; b[3] = 'X';
     put16(b, 4U, 32U); put16(b, 6U, 8U);
-    put32(b, 16U, 4U); put32(b, 20U, 4U); put32(b, 24U, 4U);
-    // Code segment begins at 56. Its first two words are image offsets:
-    // absolute relocation targets rodata (offset 0x1000); relative targets data (0x2000).
+    put32(b, 16U, 8U); put32(b, 20U, 4U); put32(b, 24U, 4U);
+    // Code segment begins at 56. Absolute target is rodata; relative target is data.
     put32(b, 56U, 0x00001000U);
     put32(b, 60U, 0x10002000U);
     // Code relocation header: one absolute and one relative entry.
     put32(b, 32U, 1U);
     put32(b, 36U, 1U);
     // Each table entry: skip 0 words, patch 1 word.
-    put16(b, 68U, 0U); put16(b, 70U, 1U);
     put16(b, 72U, 0U); put16(b, 74U, 1U);
+    put16(b, 76U, 1U); put16(b, 78U, 1U);
     return b;
 }
 
@@ -51,14 +50,11 @@ int main() {
     assert(applyThreeDsxRelocations(file.data(), file.size(), buffers, bases) ==
            ThreeDsxRelocationStatus::kApplied);
     assert(readLe32(code.data()) == 0x00101000U);
-    // Relative target data address - address of code word at +4.
-    assert(readLe32(code.data() + 4U - 4U) == 0x00101000U);
-    // Keep a separate code word to verify a relative relocation in the second word.
-    // The first word is absolute; second word is at code+4 and therefore needs an 8-byte code segment.
-    // This fixture intentionally verifies the out-of-range guard below instead.
+    // Relative target data address - address of the second code word.
+    assert(readLe32(code.data() + 4U) == 0x00001FFCU);
 
     auto badPatch = makeFile();
-    put16(badPatch, 68U, 1U); // skip one word, patch one: outside 4-byte code segment
+    put16(badPatch, 72U, 2U); // skip two words, patch one: outside 8-byte code segment
     std::array<std::uint8_t, 4> untouched{};
     untouched.fill(0xA5U);
     ThreeDsxSegmentBuffers badBuffers{
