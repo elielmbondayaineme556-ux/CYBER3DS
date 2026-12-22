@@ -338,6 +338,29 @@ int main() {
     assert(readArmRegister(state, 1U, value) && value == 0x2000U);
     assert(readArmRegister(state, 2U, value) && value == 0x11112222U);
     assert(readArmRegister(state, 3U, value) && value == 0x33334444U);
+    // LDMIB R1!, {R2,R3}: increment-before addressing.
+    assert(writeArmRegister(state, 1U, 12U));
+    assert(memory.write32(16U, 0x10203040U));
+    assert(memory.write32(20U, 0x50607080U));
+    const auto ldmib = executeArmA32MemoryTransfer(
+            0xE9B1000CU, CpuTarget::kArm11, state, memory);
+    assert(ldmib.status == ArmMemoryTransferStatus::kExecuted);
+    assert(ldmib.address == 16U);
+    assert(readArmRegister(state, 1U, value) && value == 20U);
+    assert(readArmRegister(state, 2U, value) && value == 0x10203040U);
+    assert(readArmRegister(state, 3U, value) && value == 0x50607080U);
+
+    // STMDB R1!, {R2,R3}: decrement-before stores in ascending register order.
+    assert(writeArmRegister(state, 1U, 24U));
+    assert(writeArmRegister(state, 2U, 0x0A0B0C0DU));
+    assert(writeArmRegister(state, 3U, 0x1A1B1C1DU));
+    const auto stmdb = executeArmA32MemoryTransfer(
+            0xE921000CU, CpuTarget::kArm9, state, memory);
+    assert(stmdb.status == ArmMemoryTransferStatus::kExecuted && !stmdb.load);
+    assert(stmdb.address == 16U);
+    assert(memory.read32(16U, value) && value == 0x0A0B0C0DU);
+    assert(memory.read32(20U, value) && value == 0x1A1B1C1DU);
+    assert(readArmRegister(state, 1U, value) && value == 16U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
