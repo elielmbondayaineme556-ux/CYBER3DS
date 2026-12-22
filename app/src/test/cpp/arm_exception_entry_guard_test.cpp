@@ -1,0 +1,29 @@
+#include "arm_exception_entry.h"
+#include <cassert>
+using namespace cyber3ds;
+int main() {
+    ArmCpuState cpu{};
+    ArmExceptionContext ctx{};
+    cpu.cpsr = 0x1FU;
+    cpu.registers[8] = 0x88U;
+    cpu.registers[13] = 0x100U;
+    cpu.registers[14] = 0x200U;
+    cpu.registers[15] = 0x300U;
+    auto plan = planArmException(ArmExceptionKind::kIrq, 0, cpu.cpsr, 0x304U);
+    plan.savedCpsr ^= 1U;
+    assert(!enterArmException(cpu, ctx, plan));
+    assert(cpu.cpsr == 0x1FU && cpu.registers[8] == 0x88U);
+    assert(cpu.registers[13] == 0x100U && cpu.registers[14] == 0x200U);
+    assert(cpu.registers[15] == 0x300U && ctx.userSystem.sp == 0);
+    plan.savedCpsr = cpu.cpsr;
+    plan.newCpsr = 0x10U; // No exception bank
+    assert(!enterArmException(cpu, ctx, plan));
+    assert(cpu.cpsr == 0x1FU && ctx.userSystem.sp == 0);
+    plan = planArmException(ArmExceptionKind::kIrq, 0, cpu.cpsr, 0x304U);
+    cpu.cpsr = 0U; // Invalid outgoing mode
+    plan.savedCpsr = 0U;
+    assert(!enterArmException(cpu, ctx, plan));
+    assert(cpu.cpsr == 0U && cpu.registers[15] == 0x300U);
+    auto* bank = exceptionBank(ctx.banks, 0x12U);
+    assert(bank && bank->lr == 0U && bank->spsr == 0U);
+}
