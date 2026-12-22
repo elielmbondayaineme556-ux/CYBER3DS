@@ -31,4 +31,12 @@ inline ArmSessionStatus prepareArmSession(
     return ArmSessionStatus::kReady;
 }
 
+// Run an already prepared session for a bounded number of instructions.
+// The caller retains state for inspection or a subsequent run.
+inline ArmMixedProgramRunResult runArmSession(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& bus,
+        std::uint32_t maxSteps) noexcept {
+    return runArmMixedProgram(target, state, bus, maxSteps);
+}
+
 } // namespace cyber3ds
