@@ -557,6 +557,13 @@ jobs:
             -o /tmp/cyber3ds-dual-state-test
           /tmp/cyber3ds-dual-state-test
 
+      - name: Test bounded dual CPU runner
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_runner_test.cpp \
+            -o /tmp/cyber3ds-dual-runner-test
+          /tmp/cyber3ds-dual-runner-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
