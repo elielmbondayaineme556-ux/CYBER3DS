@@ -204,4 +204,24 @@ int main() {
     assert(prefetch.arm11.registers[15] == 512 && prefetch.arm11.cpsr == 0x1FU);
     auto stillFaulted = stepDualCpu(CpuId::Arm11, prefetch, m11, {});
     assert(stillFaulted.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
+    // ARM9 prefetch abort must leave ARM11 untouched, including its registers.
+    DualCpuState nineFetch{};
+    nineFetch.arm9.cpsr = nineFetch.arm11.cpsr = 0x1FU;
+    nineFetch.arm9.registers[15] = 512;
+    nineFetch.arm11.registers[0] = 0xABCDU;
+    nineFetch.arm11.registers[15] = 64;
+    DualCpuBoundary highVectors{};
+    highVectors.vectorBase = 0x40U;
+    auto nineAbort = stepDualCpu(CpuId::Arm9, nineFetch, m9, highVectors);
+    assert(nineAbort.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
+    assert(nineFetch.arm9.registers[15] == 0x4CU);
+    assert(nineFetch.arm9.registers[14] == 516);
+    assert((nineFetch.arm9.cpsr & 0x1FU) == 0x17U);
+    assert(nineFetch.arm11.cpsr == 0x1FU && nineFetch.arm11.registers[0] == 0xABCDU);
+    assert(nineFetch.arm11.registers[15] == 64);
+    assert(m9.write32(0x4C, 0xE25EF004U)); // SUBS pc,lr,#4
+    auto nineReturn = stepDualCpu(CpuId::Arm9, nineFetch, m9, {});
+    assert(nineReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(nineFetch.arm9.registers[15] == 512 && nineFetch.arm9.cpsr == 0x1FU);
+    assert(nineFetch.arm11.registers[0] == 0xABCDU && nineFetch.arm11.registers[15] == 64);
 }
