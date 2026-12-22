@@ -19,8 +19,11 @@ inline ArmSessionStatus prepareArmSession(
         ArmMemoryBus& bus, ArmCpuState& state) noexcept {
     if (!ram || ramSize == 0U || ramSize - 1U > 0xFFFFFFFFU - ramBase)
         return ArmSessionStatus::kInvalidMemoryMap;
+    // Only loaded bytes are mapped: unused capacity must not be executable.
+    if (length == 0U || length > codeCapacity)
+        return ArmSessionStatus::kInvalidProgram;
     ArmMemoryBus candidate(ram, ramSize, nullptr, 0U, ramBase);
-    if (!candidate.mapBank(code, codeCapacity, codeBase, false))
+    if (!candidate.mapBank(code, length, codeBase, false))
         return ArmSessionStatus::kInvalidMemoryMap;
     ArmCpuState initial{};
     if (loadArmRawProgram(program, length, code, codeCapacity, codeBase,
