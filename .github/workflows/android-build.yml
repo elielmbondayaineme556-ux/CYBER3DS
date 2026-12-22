@@ -660,6 +660,13 @@ jobs:
             -o /tmp/cyber3ds-dual-resume-test
           /tmp/cyber3ds-dual-resume-test
 
+      - name: Test stage 8 scheduler stop and resume
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_scheduling_regression_test.cpp \
+            -o /tmp/cyber3ds-scheduling-regression-test
+          /tmp/cyber3ds-scheduling-regression-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
