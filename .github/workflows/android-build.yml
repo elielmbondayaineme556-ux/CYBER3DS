@@ -1561,6 +1561,14 @@ jobs:
             -o /tmp/cyber3ds-3dsx-relocation-test
           /tmp/cyber3ds-3dsx-relocation-test
 
+      - name: Test native 3DSX load and relocation pipeline
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/three_dsx_load_pipeline_test.cpp \
+            -o /tmp/cyber3ds-3dsx-load-pipeline-test
+          /tmp/cyber3ds-3dsx-load-pipeline-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
