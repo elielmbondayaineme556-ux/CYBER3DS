@@ -24,4 +24,17 @@ int main() {
     assert(failed.hasProgramResult);
     assert(failed.lastProgram.status == ArmMixedProgramRunStatus::kStoppedOnError);
     assert(state.arm11.registers[15] == 0U);
+    // A zero quantum is normalized to one instruction per slice.
+    runner.reset();
+    state = DualCpuState{};
+    assert(mem9.write32(0U, 0xE3A00001U));
+    assert(mem9.write32(4U, 0xE3A01003U));
+    DualCpuRunner single(0U);
+    auto first = runDualPrograms(single, state, mem9, mem11, 1U);
+    assert(!first.scheduler.stopped && state.arm9.registers[15] == 4U);
+    auto second = runDualPrograms(single, state, mem9, mem11, 1U);
+    assert(!second.scheduler.stopped && second.scheduler.lastCpu == CpuId::Arm11);
+    auto third = runDualPrograms(single, state, mem9, mem11, 1U);
+    assert(!third.scheduler.stopped && state.arm9.registers[1] == 3U);
+    assert(state.arm9.registers[15] == 8U && state.arm11.registers[15] == 4U);
 }
