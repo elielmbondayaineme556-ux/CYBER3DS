@@ -28,6 +28,7 @@ add_library(cyber3ds_core SHARED
     arm_mixed_program_run.cpp
     framebuffer.cpp
     dual_screen_display.cpp
+    gpu_rasterizer.cpp
     touch_input.cpp
     input_state.cpp
     input_snapshot.cpp
