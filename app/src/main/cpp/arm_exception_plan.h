@@ -26,6 +26,9 @@ inline ArmExceptionPlan planArmException(ArmExceptionKind kind,
         default:
             return {vectorBase, cpsr, cpsr, returnAddress, false};
     }
+    // Reject vector arithmetic overflow instead of wrapping into low memory.
+    if (vectorBase > (~std::uint32_t{0} - offset))
+        return {vectorBase, cpsr, cpsr, returnAddress, false};
     // ARM exception entry: ARM state, IRQ masked; FIQ also masked for FIQ.
     const std::uint32_t next = (cpsr & ~0x3FU) | mode | 0x80U |
             (kind == ArmExceptionKind::kFiq ? 0x40U : 0U);
