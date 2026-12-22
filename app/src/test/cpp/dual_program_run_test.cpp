@@ -37,6 +37,36 @@ int main() {
     auto third = runDualPrograms(single, state, mem9, mem11, 1U);
     assert(!third.scheduler.stopped && state.arm9.registers[1] == 3U);
     assert(state.arm9.registers[15] == 8U && state.arm11.registers[15] == 4U);
+    // ARM9 may switch from A32 to Thumb without changing ARM11's
+    // independent instruction-set state; the scheduler then resumes ARM9
+    // in Thumb on its next slice.
+    std::uint8_t mixed9[32]{}, mixed11[16]{};
+    ArmMemoryBus mixedMem9(mixed9, sizeof mixed9);
+    ArmMemoryBus mixedMem11(mixed11, sizeof mixed11);
+    assert(mixedMem9.write32(0U, 0xE12FFF13U)); // BX R3 -> Thumb address 8.
+    assert(mixedMem9.write16(8U, 0x200BU)); // MOVS R0, #11.
+    assert(mixedMem11.write16(0U, 0x2007U)); // MOVS R0, #7.
+    DualCpuState mixedState{};
+    assert(writeArmRegister(mixedState.arm9, kArmProgramCounter, 0U));
+    assert(writeArmRegister(mixedState.arm9, 3U, 9U));
+    assert(writeArmRegister(mixedState.arm11, kArmProgramCounter, 0U));
+    assert(writeArmInstructionSetState(
+            mixedState.arm11, ArmInstructionSetState::kThumb));
+    DualCpuRunner mixedRunner(1U);
+    const auto mixed = runDualPrograms(
+            mixedRunner, mixedState, mixedMem9, mixedMem11, 3U);
+    assert(!mixed.scheduler.stopped && mixed.scheduler.slicesCompleted == 3U);
+    assert(mixed.scheduler.lastCpu == CpuId::Arm9);
+    assert(readArmRegister(mixedState.arm9, 0U, value) && value == 11U);
+    assert(readArmRegister(mixedState.arm9, kArmProgramCounter, value) &&
+            value == 10U);
+    assert(readArmInstructionSetState(mixedState.arm9) ==
+            ArmInstructionSetState::kThumb);
+    assert(readArmRegister(mixedState.arm11, 0U, value) && value == 7U);
+    assert(readArmRegister(mixedState.arm11, kArmProgramCounter, value) &&
+            value == 2U);
+    assert(readArmInstructionSetState(mixedState.arm11) ==
+            ArmInstructionSetState::kThumb);
     // A failure on ARM11 must preserve the completed ARM9 slice.
     single.reset();
     state = DualCpuState{};
