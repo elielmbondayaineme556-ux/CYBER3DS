@@ -217,7 +217,7 @@ int main() {
     assert(mem.write16(0,0xBD01));
     s.registers[13]=32; s.registers[15]=0;
     a=executeArmThumbFetchedStep(0,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[13]==32U);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[13]==32U);
     // STMIA r1!, {r0, r2}: ascending register order and base writeback.
     s.registers[1]=8; s.registers[0]=0x11112222U; s.registers[2]=0x33334444U;
     assert(mem.write16(0,0xC105)); // STMIA r1!, {r0, r2}
