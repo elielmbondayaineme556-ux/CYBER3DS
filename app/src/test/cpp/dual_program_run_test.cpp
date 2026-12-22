@@ -167,4 +167,23 @@ int main() {
     assert(!irqState.arm9Pending.irq);
     assert(irqState.arm11.registers[15] == 0U);
     assert(!irqState.arm11Pending.irq && !irqState.arm11Pending.fiq);
+
+    // The scheduler must execute the IRQ handler's exception return, then
+    // resume the interrupted ARM9 instruction on the next abstract tick.
+    assert(irqMem9.write32(4U, 0xE3A02005U)); // Resumed MOV r2,#5.
+    assert(irqMem9.write32(24U, 0xE1B0F00EU)); // Handler: MOVS PC,LR.
+    DualCpuState resumeState{};
+    resumeState.arm9.cpsr = 0x10U;
+    resumeState.arm11.cpsr = 0x10U;
+    requestDualInterrupt(resumeState, CpuId::Arm9, ArmExceptionKind::kIrq);
+    DualCpuRunner resumeRunner(3U);
+    const auto resumed = runDualProgramsWithInterrupts(
+            resumeRunner, resumeState, irqMem9, irqMem11, 1U, 0U);
+    assert(!resumed.scheduler.stopped && resumed.scheduler.slicesCompleted == 1U);
+    assert(resumeState.arm9.cpsr == 0x10U);
+    assert(resumeState.arm9.registers[15] == 8U);
+    assert(resumeState.arm9.registers[2] == 5U);
+    assert(resumeState.arm9.registers[1] == 0U);
+    assert(!resumeState.arm9Pending.irq);
+    assert(resumeState.arm11.registers[15] == 0U);
 }
