@@ -41,4 +41,11 @@ int main() {
     assert(!third.stopped && third.slicesCompleted == 1);
     assert(state.arm11.registers[0] == 123 && state.arm11.registers[15] == 68);
     assert(state.arm9.registers[0] == 8 && state.arm9.registers[15] == 8);
+    // Retrying ARM11 must not alter ARM9 state or its separate memory.
+    assert(n == 5 && state.arm9.cpsr == 0x1FU);
+    assert(state.arm11.cpsr == 0x1FU && state.arm11.registers[1] == 128);
+    std::uint32_t value = 0;
+    assert(m9.read32(128, value) && value == 0);
+    assert(m11.read32(128, value) && value == 123);
+    assert(m9.read32(0, value) && value == 0xE3A00007U);
 }
