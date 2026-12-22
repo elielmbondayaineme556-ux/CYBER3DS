@@ -851,6 +851,14 @@ jobs:
             -o /tmp/cyber3ds-fiq-roundtrip-test
           /tmp/cyber3ds-fiq-roundtrip-test
 
+      - name: Test exception return guards
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_return_guard_test.cpp \
+            -o /tmp/cyber3ds-return-guard-test
+          /tmp/cyber3ds-return-guard-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
