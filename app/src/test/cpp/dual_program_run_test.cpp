@@ -145,4 +145,26 @@ int main() {
     assert(deliverPendingDualInterrupt(state, CpuId::Arm9, 0U, 0x408U)
             == ArmInterruptDelivery::kDelivered);
     assert(!state.arm9Pending.irq && state.arm9.registers[15] == 24U);
+
+    // The interrupt-aware scheduler samples ARM9's queued IRQ at an
+    // instruction boundary, vectors first, then executes the handler.
+    std::uint8_t irqMemory9[64]{}, irqMemory11[64]{};
+    ArmMemoryBus irqMem9(irqMemory9, sizeof irqMemory9);
+    ArmMemoryBus irqMem11(irqMemory11, sizeof irqMemory11);
+    assert(irqMem9.write32(0U, 0xE3A01003U)); // Interrupted MOV r1,#3.
+    assert(irqMem9.write32(24U, 0xE3A00009U)); // IRQ vector: MOV r0,#9.
+    DualCpuState irqState{};
+    irqState.arm9.cpsr = 0x10U;
+    irqState.arm11.cpsr = 0x10U;
+    requestDualInterrupt(irqState, CpuId::Arm9, ArmExceptionKind::kIrq);
+    DualCpuRunner irqRunner(2U);
+    const auto irqRun = runDualProgramsWithInterrupts(
+            irqRunner, irqState, irqMem9, irqMem11, 1U, 0U);
+    assert(!irqRun.scheduler.stopped && irqRun.scheduler.slicesCompleted == 1U);
+    assert(irqState.arm9.registers[15] == 28U);
+    assert(irqState.arm9.registers[0] == 9U);
+    assert(irqState.arm9.registers[1] == 0U); // Interrupted opcode was not run.
+    assert(!irqState.arm9Pending.irq);
+    assert(irqState.arm11.registers[15] == 0U);
+    assert(!irqState.arm11Pending.irq && !irqState.arm11Pending.fiq);
 }
