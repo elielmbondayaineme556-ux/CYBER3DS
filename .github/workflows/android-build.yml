@@ -966,6 +966,11 @@ jobs:
             -o /tmp/cyber3ds-zero-budget-test
           /tmp/cyber3ds-zero-budget-test
 
+      - name: Test exception return PC alignment
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_return_alignment_test.cpp -o /tmp/cyber3ds-return-alignment-test
+          /tmp/cyber3ds-return-alignment-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
