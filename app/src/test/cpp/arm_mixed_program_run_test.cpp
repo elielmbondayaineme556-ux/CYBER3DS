@@ -482,6 +482,33 @@ int main() {
     assert(readArmRegister(abortState, 0U, value) && value == 0xA5A5A5A5U);
     assert(readArmRegister(abortState, kArmProgramCounter, value) && value == 0U);
 
+    // Thumb PUSH/POP must preflight the complete stack transfer before
+    // changing the stack pointer, registers, or memory.
+    std::array<std::uint8_t, 16U> thumbStackBytes{};
+    ArmMemoryBus thumbStackMemory(thumbStackBytes.data(), thumbStackBytes.size());
+    ArmCpuState failedPushState{};
+    writeArmInstructionSetState(
+            failedPushState, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(failedPushState, 13U, 20U));
+    assert(writeArmRegister(failedPushState, 0U, 0xCAFEBABEU));
+    const auto failedPush = executeArmThumbProgramStep(
+            CpuTarget::kArm11, failedPushState, thumbStackMemory);
+    assert(failedPush == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(readArmRegister(failedPushState, 13U, value) && value == 20U);
+    assert(readArmRegister(failedPushState, 0U, value) && value == 0xCAFEBABEU);
+    for (const auto byte : thumbStackBytes) assert(byte == 0U);
+
+    ArmCpuState failedPopState{};
+    writeArmInstructionSetState(
+            failedPopState, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(failedPopState, 13U, 16U));
+    assert(writeArmRegister(failedPopState, 0U, 0x12345678U));
+    const auto failedPop = executeArmThumbProgramStep(
+            CpuTarget::kArm11, failedPopState, thumbStackMemory);
+    assert(failedPop == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(readArmRegister(failedPopState, 13U, value) && value == 16U);
+    assert(readArmRegister(failedPopState, 0U, value) && value == 0x12345678U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
