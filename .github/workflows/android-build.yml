@@ -952,6 +952,13 @@ jobs:
             -o /tmp/cyber3ds-same-mode-test
           /tmp/cyber3ds-same-mode-test
 
+      - name: Test dual CPU runner resume
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_runner_resume_test.cpp \
+            -o /tmp/cyber3ds-runner-resume-test
+          /tmp/cyber3ds-runner-resume-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
