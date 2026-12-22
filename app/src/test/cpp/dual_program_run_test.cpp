@@ -376,6 +376,19 @@ int main() {
     assert(invalidEntryCpu.registers[14] == 0x1414U);
     assert(invalidEntryCpu.registers[15] == 0x1515U);
 
+    // A vector-base addition that would wrap uint32 must be rejected.
+    const auto overflowingVectorPlan = planArmException(
+            ArmExceptionKind::kIrq, 0xFFFFFFF0U, invalidEntryCpu.cpsr, 0x2020U);
+    assert(!overflowingVectorPlan.valid);
+    assert(!enterArmException(invalidEntryCpu, invalidEntryContext,
+            overflowingVectorPlan));
+    assert(invalidEntryCpu.cpsr == 0x10U);
+    assert(invalidEntryCpu.registers[13] == 0x1313U);
+    assert(invalidEntryCpu.registers[14] == 0x1414U);
+    assert(invalidEntryCpu.registers[15] == 0x1515U);
+    assert(invalidEntryContext.userSystem.sp == 0U);
+    assert(invalidEntryContext.userSystem.lr == 0U);
+
     // Unknown exception enum values must produce an invalid plan and be
     // rejected without changing CPU or bank state.
     const auto unknownKind = static_cast<ArmExceptionKind>(0xFFU);
