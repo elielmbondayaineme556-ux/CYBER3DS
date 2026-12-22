@@ -33,3 +33,34 @@ Concevoir et tester une synchronisation explicite entre ARM9, ARM11, mémoire et
 ## Limites matérielles
 
 La cible Android de référence est un appareil ARM 32 bits avec 2 Go de RAM. Cette contrainte impose des mesures sur appareil réel. Elle ne permet pas, à elle seule, de conclure qu'une émulation 3DS complète sera suffisamment rapide ou compatible.
+
+
+## Plan du premier test de jeu (nouveau jalon)
+
+Le premier essai doit être préparé comme un jalon distinct : il ne sera pas confondu avec les tests unitaires ARM ni avec la simple compilation de l'APK.
+
+### État préalable constaté
+
+- L'application Android affiche encore explicitement « aucune émulation de jeu pour le moment » dans `MainActivity`.
+- Le seul chargeur identifié (`arm_raw_program_loader.h`) copie un programme ARM brut de test dans une mémoire fournie par l'appelant. Son commentaire précise qu'il ne parse pas un exécutable 3DS.
+- Aucun parseur de conteneur 3DS/NCCH/NCSD, aucun chargeur de programme 3DSX et aucune chaîne de démarrage de titre 3DS n'ont été identifiés dans cette branche.
+- Le compositeur double écran et les modules GPU actuels sont des fondations/prototypes, pas une implémentation complète du GPU PICA200.
+
+### Jalons obligatoires avant un premier jeu 3DS
+
+1. Définir un format de test légal et reproductible, sans firmware, clés ni jeu commercial distribués par le projet.
+2. Ajouter la sélection de fichier Android et une détection de format qui refuse clairement les fichiers non pris en charge.
+3. Implémenter et tester le chargement du format homebrew retenu, avec validation des tailles, adresses, segments et points d'entrée.
+4. Fournir l'environnement d'exécution requis : mémoire, exceptions, interruptions, entrées et services système minimaux explicitement documentés.
+5. Relier le programme chargé au CPU ARM9/ARM11 et à un chemin graphique réellement alimenté par le programme, sans afficher un aperçu synthétique comme s'il s'agissait du jeu.
+6. Réaliser un test sur appareil Android 32 bits avec un homebrew que l'utilisateur est autorisé à utiliser; enregistrer le nom/version du test, les étapes, les journaux, le résultat et les limites.
+
+### Critères de réussite du premier essai
+
+- Le fichier est reconnu ou rejeté avec un motif explicite.
+- Le programme démarre depuis son point d'entrée attendu et exécute des instructions observables.
+- L'affichage et les entrées proviennent de l'exécution du programme, et non d'une image de démonstration codée en dur.
+- Aucun crash ni corruption mémoire pendant le scénario défini; les performances sont mesurées sur l'appareil cible.
+- Le rapport distingue « programme homebrew de test démarré » de « compatibilité générale des jeux 3DS ».
+
+**État actuel : non prêt pour un test de jeu 3DS.** Le jalon est ajouté à la feuille de route, mais aucun jeu n'a été lancé et aucun parseur/chargeur de titre 3DS n'est présent dans l'état de code inspecté. Le premier test doit attendre la mise en place et la validation de ces composants.
