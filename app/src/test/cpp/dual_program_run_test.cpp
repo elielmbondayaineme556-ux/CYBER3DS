@@ -165,8 +165,10 @@ int main() {
     overflowPcState.arm9.cpsr = 0x10U;
     overflowPcState.arm9.registers[15] = 0xFFFFFFFCU;
     requestDualInterrupt(overflowPcState, CpuId::Arm9, ArmExceptionKind::kIrq);
+    std::uint8_t overflowPcMemory[4]{};
+    ArmMemoryBus overflowPcBus(overflowPcMemory, sizeof overflowPcMemory);
     const auto overflowPcStep = stepDualCpuWithPendingInterrupt(
-            overflowPcState, CpuId::Arm9, irqMem9, 0U);
+            overflowPcState, CpuId::Arm9, overflowPcBus, 0U);
     assert(overflowPcStep.status == DualCpuStepStatus::kStopped);
     assert(overflowPcStep.interrupt == ArmInterruptDelivery::kInvalidState);
     assert(overflowPcState.arm9.registers[15] == 0xFFFFFFFCU);
