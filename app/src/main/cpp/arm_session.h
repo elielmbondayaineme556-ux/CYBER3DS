@@ -1,0 +1,34 @@
+#pragma once
+#include "arm_raw_program_loader.h"
+#include "arm_mixed_program_run.h"
+
+namespace cyber3ds {
+
+// Prepare a fresh test session. All buffers remain caller-owned and must
+// outlive the bus. Code is mapped read-only; RAM is writable. On failure,
+// the output bus, CPU state and code buffer are unchanged.
+enum class ArmSessionStatus : std::uint8_t {
+    kReady, kInvalidMemoryMap, kInvalidProgram
+};
+
+inline ArmSessionStatus prepareArmSession(
+        const std::uint8_t* program, std::size_t length,
+        std::uint8_t* code, std::size_t codeCapacity, std::uint32_t codeBase,
+        std::uint32_t entry, ArmInstructionSetState instructionSet,
+        std::uint8_t* ram, std::size_t ramSize, std::uint32_t ramBase,
+        ArmMemoryBus& bus, ArmCpuState& state) noexcept {
+    if (!ram || ramSize == 0U || ramSize - 1U > 0xFFFFFFFFU - ramBase)
+        return ArmSessionStatus::kInvalidMemoryMap;
+    ArmMemoryBus candidate(ram, ramSize, nullptr, 0U, ramBase);
+    if (!candidate.mapBank(code, codeCapacity, codeBase, false))
+        return ArmSessionStatus::kInvalidMemoryMap;
+    ArmCpuState initial{};
+    if (loadArmRawProgram(program, length, code, codeCapacity, codeBase,
+                          entry, instructionSet, initial) != ArmRawLoadStatus::kLoaded)
+        return ArmSessionStatus::kInvalidProgram;
+    bus = candidate;
+    state = initial;
+    return ArmSessionStatus::kReady;
+}
+
+} // namespace cyber3ds
