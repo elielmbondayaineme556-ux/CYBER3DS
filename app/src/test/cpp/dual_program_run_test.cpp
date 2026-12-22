@@ -353,6 +353,25 @@ int main() {
     assert(invalidEntryContext.userSystem.sp == 0U);
     assert(invalidEntryContext.userSystem.lr == 0U);
 
+    // Exception vectors must be word-aligned and entered in ARM state with
+    // IRQ masked. Malformed plans are rejected before touching CPU state.
+    auto malformedPlan = planArmException(
+            ArmExceptionKind::kIrq, 0U, invalidEntryCpu.cpsr, 0x2020U);
+    malformedPlan.newCpsr |= 0x20U; // Thumb state is not valid on exception entry.
+    assert(!enterArmException(invalidEntryCpu, invalidEntryContext, malformedPlan));
+    malformedPlan = planArmException(
+            ArmExceptionKind::kIrq, 0U, invalidEntryCpu.cpsr, 0x2020U);
+    malformedPlan.newCpsr &= ~0x80U; // IRQ mask must be set.
+    assert(!enterArmException(invalidEntryCpu, invalidEntryContext, malformedPlan));
+    malformedPlan = planArmException(
+            ArmExceptionKind::kIrq, 0U, invalidEntryCpu.cpsr, 0x2020U);
+    malformedPlan.vector |= 0x1U;
+    assert(!enterArmException(invalidEntryCpu, invalidEntryContext, malformedPlan));
+    assert(invalidCpu.cpsr == 0x10U);
+    assert(invalidCpu.registers[13] == 0x1313U);
+    assert(invalidCpu.registers[14] == 0x1414U);
+    assert(invalidCpu.registers[15] == 0x1515U);
+
     // An invalid saved mode on exception return must likewise leave the
     // current exception state and its bank untouched.
     ArmCpuState invalidReturnCpu{};
