@@ -945,6 +945,13 @@ jobs:
             -o /tmp/cyber3ds-entry-guard-test
           /tmp/cyber3ds-entry-guard-test
 
+      - name: Test same-mode IRQ exception
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_same_mode_test.cpp \
+            -o /tmp/cyber3ds-same-mode-test
+          /tmp/cyber3ds-same-mode-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
