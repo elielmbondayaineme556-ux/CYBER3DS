@@ -90,6 +90,14 @@ int main() {
     assert(!topBus.write32(0xFFFFFFFEU, 0U));
     assert(topBus.read32(0xFFFFFFFCU, v32) && v32 == 0xAABBCCDDU);
 
+    // A device window at the top of the address space must not wrap to zero.
+    ArmMemoryBus topDevice(bank.data(), bank.size(), &port, 0xFFFFFFFCU, 0U);
+    assert(topDevice.read32(0xFFFFFFFCU, v32) && v32 == 0x81U);
+    assert(!topDevice.read32(0xFFFFFFFEU, v32));
+    assert(!topDevice.write32(0xFFFFFFFCU, 0U));
+    assert(topDevice.write32(0U, 0x11223344U));
+    assert(topDevice.read32(0U, v32) && v32 == 0x11223344U);
+
     ArmMemoryBus nullBus(nullptr, 8U);
     assert(nullBus.sizeBytes() == 0U);
     assert(!nullBus.read8(0U, v8));
