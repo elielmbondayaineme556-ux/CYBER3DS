@@ -21,6 +21,20 @@ bool ArmMemoryBus::mapBank(std::uint8_t* data, std::size_t size,
     const std::uint64_t ramEnd = ramStart +
         (sizeBytes_ > 0x100000000ULL - ramStart ? 0x100000000ULL - ramStart : sizeBytes_);
     if (sizeBytes_ != 0U && start < ramEnd && end > ramStart) return false;
+
+    // Guest banks must not alias the same host bytes. Otherwise a writable
+    // primary RAM mapping could silently modify a read-only code bank.
+    if (data_ != nullptr && sizeBytes_ != 0U) {
+        const std::uintptr_t primaryHost =
+                reinterpret_cast<std::uintptr_t>(data_);
+        const std::uintptr_t bankHost =
+                reinterpret_cast<std::uintptr_t>(data);
+        const bool hostOverlap = primaryHost <= bankHost
+                ? bankHost - primaryHost < sizeBytes_
+                : primaryHost - bankHost < size;
+        if (hostOverlap) return false;
+    }
+
     const std::uint64_t input = inputPortBase_;
     if (inputPort_ != nullptr && start < input + 12U && end > input) return false;
     bankData_ = data;
