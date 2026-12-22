@@ -923,6 +923,14 @@ jobs:
             -o /tmp/cyber3ds-interrupt-mask-test
           /tmp/cyber3ds-interrupt-mask-test
 
+      - name: Test exception vector base
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_vector_test.cpp \
+            -o /tmp/cyber3ds-vector-test
+          /tmp/cyber3ds-vector-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
