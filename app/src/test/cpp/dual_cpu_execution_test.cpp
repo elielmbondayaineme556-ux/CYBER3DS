@@ -34,10 +34,6 @@ int main() {
     assert(state.arm9.registers[0] == 12U);
     assert(state.arm11.registers[0] == 23U);
 
-    // Interrupt state is kept per CPU; an ARM9 pending IRQ does not leak.
-    state.arm9Pending.irq = true;
-    assert(state.arm9Pending.irq && !state.arm11Pending.irq);
-
     // Missing samples stop safely without entering the next slice.
     // ARM9 has one sample; ARM11 has none, so its next slice must stop.
     DualCpuInterruptInputs incomplete{lines.data(), 1U, lines.data(), 0U, 0U, 0U};
@@ -45,4 +41,8 @@ int main() {
     auto bounded = runner.run(state, arm9Module, arm11Module,
             arm9Memory, arm11Memory, incomplete, 2U);
     assert(bounded.stopped && bounded.slicesCompleted == 1U);
+
+    // Interrupt state is kept per CPU; an ARM9 pending IRQ does not leak.
+    state.arm9Pending.irq = true;
+    assert(state.arm9Pending.irq && !state.arm11Pending.irq);
 }
