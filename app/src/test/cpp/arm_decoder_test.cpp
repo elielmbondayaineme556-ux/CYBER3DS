@@ -52,7 +52,7 @@ int main() {
     ok &= check(malformedTst.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "TST avec Rd non nul rejeté");
 
-    const auto malformedTestFlags = decodeArmA32(0xE2100001U, CpuTarget::kArm11);
+    const auto malformedTestFlags = decodeArmA32(0xE3000001U, CpuTarget::kArm11);
     ok &= check(malformedTestFlags.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "TST sans mise à jour des indicateurs rejeté");
 
