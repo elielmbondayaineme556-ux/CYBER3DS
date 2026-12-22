@@ -15,7 +15,7 @@ static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) 
     for (unsigned i = 0; i < 4U; ++i) b[p + i] = static_cast<std::uint8_t>(v >> (i * 8U));
 }
 static std::vector<std::uint8_t> validFile() {
-    std::vector<std::uint8_t> b(32U + 24U + 4U, 0U);
+    std::vector<std::uint8_t> b(32U + 24U + 8U, 0U);
     b[0] = '3'; b[1] = 'D'; b[2] = 'S'; b[3] = 'X';
     put16(b, 4U, 32U); put16(b, 6U, 8U);
     put32(b, 16U, 4U); // code
