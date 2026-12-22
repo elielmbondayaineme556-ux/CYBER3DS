@@ -1,0 +1,66 @@
+#include "gpu_rasterizer.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace cyber3ds {
+namespace {
+float edge(const RasterVertex& a, const RasterVertex& b,
+           float x, float y) noexcept {
+    return (x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x);
+}
+std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
+    return static_cast<std::uint8_t>(color >> shift);
+}
+}
+bool rasterizeTriangle(Framebuffer& target, std::size_t width,
+        std::size_t height, float* depthBuffer, std::size_t depthCount,
+        const RasterVertex& a, const RasterVertex& b,
+        const RasterVertex& c) noexcept {
+    if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
+        !depthBuffer || depthCount < width * height) return false;
+    const RasterVertex vertices[] = {a, b, c};
+    for (const auto& v : vertices) {
+        if (!std::isfinite(v.x) || !std::isfinite(v.y) ||
+            !std::isfinite(v.depth) || v.depth < 0.0F || v.depth > 1.0F)
+            return false;
+    }
+    const float area = edge(a, b, c.x, c.y);
+    if (!std::isfinite(area) || std::fabs(area) < 0.000001F) return true;
+    const float minX = std::min({a.x, b.x, c.x});
+    const float maxX = std::max({a.x, b.x, c.x});
+    const float minY = std::min({a.y, b.y, c.y});
+    const float maxY = std::max({a.y, b.y, c.y});
+    if (maxX < 0.0F || maxY < 0.0F ||
+        minX >= static_cast<float>(width) || minY >= static_cast<float>(height))
+        return true;
+    const auto x0 = static_cast<std::size_t>(std::max(0.0F, std::floor(minX)));
+    const auto y0 = static_cast<std::size_t>(std::max(0.0F, std::floor(minY)));
+    const auto x1 = static_cast<std::size_t>(std::min(static_cast<float>(width - 1U), std::ceil(maxX)));
+    const auto y1 = static_cast<std::size_t>(std::min(static_cast<float>(height - 1U), std::ceil(maxY)));
+    for (std::size_t y = y0; y <= y1; ++y) {
+        for (std::size_t x = x0; x <= x1; ++x) {
+            const float px = static_cast<float>(x) + 0.5F;
+            const float py = static_cast<float>(y) + 0.5F;
+            const float wa = edge(b, c, px, py) / area;
+            const float wb = edge(c, a, px, py) / area;
+            const float wc = edge(a, b, px, py) / area;
+            if (wa < 0.0F || wb < 0.0F || wc < 0.0F) continue;
+            const float z = wa * a.depth + wb * b.depth + wc * c.depth;
+            const std::size_t index = y * width + x;
+            if (z >= depthBuffer[index]) continue;
+            const unsigned shifts[] = {24U, 16U, 8U, 0U};
+            std::uint32_t rgba = 0U;
+            for (const unsigned shift : shifts) {
+                const float value = wa * channel(a.rgba, shift) +
+                        wb * channel(b.rgba, shift) + wc * channel(c.rgba, shift);
+                rgba = (rgba << 8U) | static_cast<std::uint8_t>(
+                        std::max(0.0F, std::min(255.0F, value)));
+            }
+            if (!target.setPixel(x, y, rgba)) return false;
+            depthBuffer[index] = z;
+        }
+    }
+    return true;
+}
+} // namespace cyber3ds
