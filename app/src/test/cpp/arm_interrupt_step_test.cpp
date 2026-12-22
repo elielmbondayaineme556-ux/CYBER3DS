@@ -408,4 +408,28 @@ int main() {
         assert(state.cpsr == 0x1FU && state.registers[15] == 100U);
         assert(state.registers[13] == 0x1234U && state.registers[14] == 0x5678U);
     }
+
+    // Data abort handler returns using SUBS PC, LR, #8 and retries the load.
+    {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x1FU;
+        state.registers[15] = 100U;
+        state.registers[1] = 300U;
+        assert(memory.write32(100U, 0xE5910000U)); // LDR R0, [R1]
+        assert(memory.write32(16U, 0xE25EF008U)); // SUBS PC, LR, #8
+        auto fault = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                            banks, {}, 0U, 0U);
+        assert(fault.status == ArmInterruptStepStatus::kDataAbortTaken);
+        auto ret = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                          banks, {}, 0U, 0U);
+        assert(ret.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(state.registers[15] == 100U && state.cpsr == 0x1FU);
+        state.registers[1] = 200U;
+        assert(memory.write32(200U, 123U));
+        auto retry = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                             banks, {}, 0U, 0U);
+        assert(retry.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(state.registers[0] == 123U && state.registers[15] == 104U);
+    }
 }
