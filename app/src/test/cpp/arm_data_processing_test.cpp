@@ -204,6 +204,21 @@ int main() {
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // Register ROR by 32 preserves the value and takes C from bit 31.
+    writeArmRegister(state, 2U, 0x80000001U);
+    writeArmRegister(state, 3U, 32U);
+    auto regRor32 = decodeArmA32(0xE1B00372U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(regRor32, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+
+    // A zero register-controlled shift leaves the shifter carry unchanged.
+    writeArmRegister(state, 3U, 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
+    result = executeArmDataProcessing(regRor32, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+
     auto invalidTst = decodeArmA32(0xE3000007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
 
