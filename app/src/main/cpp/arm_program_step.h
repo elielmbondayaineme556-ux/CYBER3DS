@@ -29,8 +29,9 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept;
 
 // Executes at most one supported A32 instruction at the current PC.
-// Advances PC by four only after execution or a failed condition check.
-// This is not a continuous CPU loop, branch engine, MMU, or game emulator.
+// Advances PC sequentially by four, or uses the validated branch/BX target.
+// A failed condition advances sequentially; rejected instructions leave PC unchanged.
+// This is not a continuous CPU loop, full MMU, or game emulator.
 ArmProgramStepResult executeArmA32ProgramStep(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept;
 
