@@ -931,6 +931,13 @@ jobs:
             -o /tmp/cyber3ds-vector-test
           /tmp/cyber3ds-vector-test
 
+      - name: Test invalid exception return mode
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_exception_return_invalid_mode_test.cpp \
+            -o /tmp/cyber3ds-invalid-return-test
+          /tmp/cyber3ds-invalid-return-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
