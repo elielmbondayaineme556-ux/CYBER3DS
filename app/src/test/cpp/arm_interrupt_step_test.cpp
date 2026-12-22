@@ -457,4 +457,22 @@ int main() {
         assert(retry.status == ArmInterruptStepStatus::kInstructionExecuted);
         assert(state.registers[0] == 123U && state.registers[15] == 102U);
     }
+
+    // Thumb stores that fail on the bus must enter the data-abort vector.
+    for (std::uint16_t op : {std::uint16_t(0x6008U), std::uint16_t(0x7008U),
+                             std::uint16_t(0x8008U), std::uint16_t(0x9000U)}) {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x3FU;
+        state.registers[15] = 100U;
+        state.registers[1] = 300U;
+        state.registers[13] = 300U;
+        assert(memory.write16(100U, op));
+        auto fault = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                           banks, {}, 0U, 0U);
+        assert(fault.status == ArmInterruptStepStatus::kDataAbortTaken);
+        assert(state.registers[15] == 16U && state.registers[14] == 108U);
+        assert(returnFromArmException(state, banks, 100U));
+        assert(state.cpsr == 0x3FU);
+    }
 }
