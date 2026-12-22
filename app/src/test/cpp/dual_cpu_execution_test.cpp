@@ -101,4 +101,23 @@ int main() {
     assert(fiqState.arm9Exceptions.sharedR8R12[0] == 88U);
     assert(fiqState.arm11.registers[0] == 9U); // ARM11 did not receive ARM9 FIQ
     assert(fiqState.arm11.registers[15] == 4U);
+
+
+    // A pending FIQ remains masked when CPSR.F is set; the instruction runs.
+    std::array<std::uint8_t, 128> maskedFiqBytes{};
+    ArmMemoryBus maskedFiqMemory(maskedFiqBytes.data(), maskedFiqBytes.size());
+    assert(maskedFiqMemory.write32(0U, 0xE0810002U)); // ADD R0,R1,R2
+    DualCpuState maskedFiqState{};
+    maskedFiqState.arm9.cpsr = 0x5FU; // System mode with FIQ masked
+    maskedFiqState.arm9.registers[15] = 0U;
+    maskedFiqState.arm9.registers[1] = 6U;
+    maskedFiqState.arm9.registers[2] = 7U;
+    maskedFiqState.arm9Pending.fiq = true;
+    DualCpuExecution maskedFiqRunner(1U);
+    const auto maskedFiqResult = maskedFiqRunner.run(maskedFiqState,
+            arm9Module, arm11Module, maskedFiqMemory, arm11Memory,
+            irqInputs, 1U);
+    assert(!maskedFiqResult.stopped && maskedFiqResult.slicesCompleted == 1U);
+    assert(maskedFiqState.arm9.registers[0] == 13U);
+    assert(maskedFiqState.arm9.registers[15] == 4U); // no FIQ vector entry
 }
