@@ -467,6 +467,21 @@ int main() {
     assert(readArmRegister(integrationState, 0U, value) && value == 0x13579BDFU);
     assert(readArmRegister(integrationState, kArmProgramCounter, value) && value == 8U);
 
+    // A32 data aborts must not commit the destination register or advance PC.
+    std::array<std::uint8_t, 16U> abortBytes{};
+    ArmMemoryBus abortMemory(abortBytes.data(), abortBytes.size());
+    assert(abortMemory.write32(0U, 0xE5910000U)); // LDR R0, [R1]
+    ArmCpuState abortState{};
+    assert(writeArmRegister(abortState, kArmProgramCounter, 0U));
+    assert(writeArmRegister(abortState, 0U, 0xA5A5A5A5U));
+    assert(writeArmRegister(abortState, 1U, 16U)); // Exactly beyond the mapped bus.
+    const auto dataAbort = executeArmA32ProgramStep(
+            CpuTarget::kArm11, abortState, abortMemory);
+    assert(dataAbort.status == ArmProgramStepStatus::kDataAbort);
+    assert(dataAbort.pcBefore == 0U && dataAbort.pcAfter == 0U);
+    assert(readArmRegister(abortState, 0U, value) && value == 0xA5A5A5A5U);
+    assert(readArmRegister(abortState, kArmProgramCounter, value) && value == 0U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
