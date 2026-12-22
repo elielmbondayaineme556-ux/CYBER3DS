@@ -75,4 +75,30 @@ int main() {
     assert(irqState.arm9.registers[15] == 24U); // ARM9 entered IRQ vector
     assert(irqState.arm11.registers[0] == 23U); // ARM11 executed normally
     assert(irqState.arm11.registers[15] == 4U);
+
+    // FIQ delivery uses the FIQ vector and swaps the banked R8-R12 set.
+    std::array<std::uint8_t, 128> fiqArm9Bytes{};
+    std::array<std::uint8_t, 128> fiqArm11Bytes{};
+    ArmMemoryBus fiqArm9Memory(fiqArm9Bytes.data(), fiqArm9Bytes.size());
+    ArmMemoryBus fiqArm11Memory(fiqArm11Bytes.data(), fiqArm11Bytes.size());
+    assert(fiqArm9Memory.write32(28U, 0xE1A00000U)); // FIQ vector: MOV R0,R0
+    assert(fiqArm11Memory.write32(0U, 0xE0810002U));
+    DualCpuState fiqState{};
+    fiqState.arm9.cpsr = 0x1FU; // FIQ unmasked
+    fiqState.arm9.registers[15] = 64U;
+    fiqState.arm9.registers[8] = 88U;
+    fiqState.arm11.cpsr = 0x1FU;
+    fiqState.arm11.registers[15] = 0U;
+    fiqState.arm11.registers[1] = 4U;
+    fiqState.arm11.registers[2] = 5U;
+    fiqState.arm9Pending.fiq = true;
+    DualCpuExecution fiqRunner(1U);
+    const auto fiqResult = fiqRunner.run(fiqState, arm9Module, arm11Module,
+            fiqArm9Memory, fiqArm11Memory, irqInputs, 2U);
+    assert(!fiqResult.stopped && fiqResult.slicesCompleted == 2U);
+    assert(fiqState.arm9.registers[15] == 28U); // ARM9 entered FIQ vector
+    assert(fiqState.arm9.registers[8] == 0U); // switched to FIQ R8 bank
+    assert(fiqState.arm9Exceptions.sharedR8R12[0] == 88U);
+    assert(fiqState.arm11.registers[0] == 9U); // ARM11 did not receive ARM9 FIQ
+    assert(fiqState.arm11.registers[15] == 4U);
 }
