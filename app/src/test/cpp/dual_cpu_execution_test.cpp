@@ -247,4 +247,37 @@ int main() {
     assert(interleavedArm9Bus.read32(64U, interleavedValue));
     assert(interleavedValue == 0x6A5B4C3DU);
 
+
+    // Reverse direction: ARM11 stores first, then ARM9 observes the value
+    // on its next scheduler slice. Two leading/trailing NOPs preserve the
+    // scheduler's ARM9 -> ARM11 alternation and exercise both CPU runners.
+    std::array<std::uint8_t, 128> reverseSharedRam{};
+    ArmMemoryBus reverseArm9Bus(reverseSharedRam.data(), reverseSharedRam.size());
+    ArmMemoryBus reverseArm11Bus(reverseSharedRam.data(), reverseSharedRam.size());
+    assert(reverseArm9Bus.write32(0U, 0xE1A00000U)); // ARM9: MOV R0,R0
+    assert(reverseArm9Bus.write32(4U, 0xE5914000U)); // ARM9: LDR R4,[R1]
+    assert(reverseArm11Bus.write32(0U, 0xE5812000U)); // ARM11: STR R2,[R1]
+    assert(reverseArm11Bus.write32(4U, 0xE1A00000U)); // ARM11: MOV R0,R0
+    DualCpuState reverseState{};
+    reverseState.arm9.cpsr = 0x1FU;
+    reverseState.arm9.registers[15] = 0U;
+    reverseState.arm9.registers[1] = 68U;
+    reverseState.arm11.cpsr = 0x1FU;
+    reverseState.arm11.registers[15] = 0U;
+    reverseState.arm11.registers[1] = 68U;
+    reverseState.arm11.registers[2] = 0xB16B00B5U;
+    const std::array<ArmInterruptLines, 2> reverseLines{};
+    DualCpuInterruptInputs reverseInputs{
+            reverseLines.data(), 2U, reverseLines.data(), 2U, 0U, 0U};
+    DualCpuExecution reverseRunner(1U);
+    const auto reverseResult = reverseRunner.run(
+            reverseState, arm9Module, arm11Module,
+            reverseArm9Bus, reverseArm11Bus, reverseInputs, 4U);
+    assert(!reverseResult.stopped && reverseResult.slicesCompleted == 4U);
+    assert(reverseResult.arm9Cycles == 2U && reverseResult.arm11Cycles == 2U);
+    assert(reverseState.arm9.registers[4] == 0xB16B00B5U);
+    std::uint32_t reverseValue = 0U;
+    assert(reverseArm11Bus.read32(68U, reverseValue));
+    assert(reverseValue == 0xB16B00B5U);
+
 }
