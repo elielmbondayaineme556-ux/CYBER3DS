@@ -211,6 +211,21 @@ int main() {
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // The register shift amount is limited to its low eight bits.
+    writeArmRegister(state, 3U, 255U);
+    result = executeArmDataProcessing(regLsl, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    result = executeArmDataProcessing(regLsr, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    result = executeArmDataProcessing(regAsr, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFFU);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    result = executeArmDataProcessing(regRor, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 3U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+
     // Register ROR by 32 preserves the value and takes C from bit 31.
     writeArmRegister(state, 2U, 0x80000001U);
     writeArmRegister(state, 3U, 32U);
