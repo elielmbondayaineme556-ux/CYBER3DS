@@ -120,7 +120,10 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
             if (extra) {
                 std::uint32_t value = 0U;
                 if (!memory.read32(cursor, value)) return ArmThumbExecuteStatus::kUnsupported;
-                state.registers[15] = value & ~1U;
+                const bool thumb = (value & 1U) != 0U;
+                state.registers[15] = thumb ? (value & ~1U) : (value & ~3U);
+                writeArmInstructionSetState(state, thumb
+                        ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
             }
             state.registers[13] = sp + bytes;
         } else {
