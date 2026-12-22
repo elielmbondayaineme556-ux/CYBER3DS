@@ -334,4 +334,21 @@ int main() {
         assert(skipped.status == ArmInterruptStepStatus::kInstructionExecuted);
         assert(state.registers[15] == 100U && state.cpsr == before.cpsr);
     }
+
+    // A synchronous exception in an invalid mode must stop without mutation.
+    for (bool thumb : {false, true}) {
+        for (bool udf : {false, true}) {
+            ArmCpuState state{};
+            ArmExceptionContext banks{};
+            state.cpsr = thumb ? 0x20U : 0U; // invalid mode
+            state.registers[15] = 96U;
+            if (thumb) assert(memory.write16(96U, udf ? 0xDE00U : 0xDF00U));
+            else assert(memory.write32(96U, udf ? 0xE7F000F0U : 0xEF000000U));
+            const auto before = state;
+            auto result = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                                 banks, {}, 0U, 0U);
+            assert(result.status == ArmInterruptStepStatus::kStopped);
+            assert(state.cpsr == before.cpsr && state.registers == before.registers);
+        }
+    }
 }
