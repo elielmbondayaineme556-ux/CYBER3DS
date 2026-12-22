@@ -39,7 +39,8 @@ int main() {
     assert(state.arm9Pending.irq && !state.arm11Pending.irq);
 
     // Missing samples stop safely without entering the next slice.
-    DualCpuInterruptInputs incomplete{lines.data(), 1U, lines.data(), 1U, 0U, 0U};
+    // ARM9 has one sample; ARM11 has none, so its next slice must stop.
+    DualCpuInterruptInputs incomplete{lines.data(), 1U, lines.data(), 0U, 0U, 0U};
     runner.reset();
     auto bounded = runner.run(state, arm9Module, arm11Module,
             arm9Memory, arm11Memory, incomplete, 2U);
