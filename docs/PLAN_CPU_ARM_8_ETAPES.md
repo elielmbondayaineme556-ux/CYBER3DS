@@ -11,7 +11,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 |---|---|---|
 | 1 | État CPU, registres, CPSR/SPSR et banques de registres | Fondations présentes avec tests d'état et de banques. Vérifier encore les interactions entre modes et les cas limites. |
 | 2 | Décodage des instructions A32 | Sous-ensemble de traitement de données décodé; encodages invalides et non pris en charge rejetés. Le jeu d'instructions complet reste absent. |
-| 3 | ALU, calculs arithmétiques et indicateurs NZCV | Opérations arithmétiques et tests de limites présents; poursuite des vérifications des indicateurs. |
+| 3 | ALU, calculs arithmétiques et indicateurs NZCV | Opérations arithmétiques et tests de limites présents. Le test exhaustif des 16 combinaisons NZCV et des conditions A32 complémentaires a réussi dans le job CI 51185220998 (étape native ARM condition evaluator, succès); la compilation APK de ce même run reste en cours. L'intégration complète des indicateurs dans toutes les instructions reste à vérifier. |
 | 4 | Instructions A32 de traitement de données et barrel shifter | Sous-ensemble présent : opérations logiques et arithmétiques, immédiats, registres et décalages. Les instructions non prises en charge doivent rester explicitement rejetées. |
 | 5 | Bus mémoire, lectures/écritures et transferts multiples | Bus et sous-ensemble de transferts présents; les règles mémoire réelles de la 3DS, les permissions et l'intégration MMU restent à établir. |
 | 6 | Branchements, PC, appels et retours | Branchements A32 et plusieurs formes Thumb/interworking présents; pipeline et toutes les règles architecturales doivent encore être vérifiés. |
