@@ -18,6 +18,7 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         const RasterVertex& a, const RasterVertex& b,
         const RasterVertex& c) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
+        width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
     const RasterVertex vertices[] = {a, b, c};
     for (const auto& v : vertices) {
