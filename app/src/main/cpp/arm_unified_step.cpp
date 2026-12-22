@@ -16,6 +16,13 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
         std::uint32_t word, CpuTarget target, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept {
     if ((word & 0x0FFFFFF0U) == 0x012FFF10U) {
+        if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11) {
+            return {ArmUnifiedStepKind::kBranch,
+                    ArmDecodeStatus::kUnsupportedTarget,
+                    ArmExecutionStatus::kInvalidInstruction,
+                    ArmMemoryTransferStatus::kUnsupportedEncoding,
+                    0U, 0U};
+        }
         const ArmBranchResult result =
                 executeArmA32BranchExchange(word, state);
         const ArmExecutionStatus status =
