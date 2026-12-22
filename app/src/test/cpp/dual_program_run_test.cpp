@@ -235,4 +235,29 @@ int main() {
     assert(priorityState.arm9.registers[4] == 4U);
     assert(!priorityState.arm9Pending.fiq && !priorityState.arm9Pending.irq);
     assert(priorityState.arm11.registers[15] == 0U);
+
+    // Nested mode transition: FIQ entry from IRQ mode must preserve the IRQ
+    // banked stack/link registers, then restore them when returning to IRQ.
+    DualCpuState nestedState{};
+    nestedState.arm9.cpsr = 0x12U; // IRQ mode, IRQ unmasked.
+    nestedState.arm9.registers[13] = 0x1300U;
+    nestedState.arm9.registers[14] = 0x1400U;
+    nestedState.arm9.registers[8] = 0x8800U;
+    assert(deliverDualInterrupt(nestedState, CpuId::Arm9,
+            ArmExceptionKind::kFiq, 0U, 0x1500U)
+            == ArmInterruptDelivery::kDelivered);
+    assert(nestedState.arm9.cpsr == 0xD1U);
+    assert(nestedState.arm9.registers[15] == 28U);
+    assert(nestedState.arm9.registers[13] != 0x1300U);
+    assert(nestedState.arm9.registers[8] == 0U);
+    assert(nestedState.arm9Exceptions.banks.irq.sp == 0x1300U);
+    assert(nestedState.arm9Exceptions.banks.irq.lr == 0x1400U);
+    nestedState.arm9.registers[8] = 0xF800U;
+    assert(returnFromArmException(nestedState.arm9,
+            nestedState.arm9Exceptions, 0x1500U));
+    assert(nestedState.arm9.cpsr == 0x12U);
+    assert(nestedState.arm9.registers[13] == 0x1300U);
+    assert(nestedState.arm9.registers[14] == 0x1400U);
+    assert(nestedState.arm9.registers[8] == 0x8800U);
+    assert(nestedState.arm9Exceptions.fiqR8R12[0] == 0xF800U);
 }
