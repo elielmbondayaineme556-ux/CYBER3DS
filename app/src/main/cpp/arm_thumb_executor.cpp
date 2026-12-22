@@ -37,6 +37,15 @@ ArmThumbExecuteStatus executeArmThumbInstruction(
         return ArmThumbExecuteStatus::kInvalidState;
     }
 
+    // Thumb-1 ADD/SUB SP, #imm7*4 (format 13). No condition flags change.
+    if ((instruction & 0xFF00U) == 0xB000U) {
+        const std::uint32_t offset = (instruction & 0x007FU) * 4U;
+        const bool subtract = (instruction & 0x0080U) != 0U;
+        const std::uint32_t sp = state.registers[13];
+        state.registers[13] = subtract ? sp - offset : sp + offset;
+        return ArmThumbExecuteStatus::kExecuted;
+    }
+
     // Thumb format 5: high-register ADD, CMP and MOV.
     // PC operands are left unsupported until branch/interworking semantics are modelled.
     if ((instruction & 0xFC00U) == 0x4400U) {
