@@ -4,6 +4,14 @@
 
 > **État du projet :** développement expérimental 0.97.0-dev. Le socle natif comprend un sous-ensemble d'instructions ARM/Thumb, un bus mémoire borné, un exécuteur de programmes borné qui peut passer entre A32 et Thumb via BX, et des tests automatisés. Ce n'est pas encore un émulateur 3DS complet et aucun jeu 3DS n'est actuellement exécuté.
 
+## Validation de la version 1.01.0-dev
+
+Le build de la branche `cyber3ds-1.01.0-arm-arithmetic-ops` au commit `97d599d` a réussi dans GitHub Actions. Les tests natifs et la compilation de l'APK de débogage ont réussi. L'utilisateur a confirmé que l'application fonctionne correctement sur son téléphone ; cela ne constitue pas une validation de l'exécution de jeux 3DS.
+
+Prochaine priorité : relier progressivement les composants du moteur à une machine 3DS testable, puis valider les fonctions sur l'appareil. L'émulation complète et la compatibilité des jeux restent à démontrer.
+
+[Compilation et APK de test](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51066505463)
+
 ## État de la version 0.97.0-dev
 
 La version 0.97.0-dev ajoute un exécuteur borné capable d'enchaîner des instructions A32 et Thumb et de suivre les changements d'état effectués par BX. La CI inclut un test natif dédié à cette séquence mixte, à valider avant diffusion de l'APK. Cette étape reste un prototype CPU partiel ; elle ne fournit ni compatibilité complète ARM11, ni GPU PICA200, ni chargement de jeux 3DS. La version 0.96.0-dev a été installée et déclarée fonctionnelle par l'utilisateur ; la 0.97.0-dev doit encore passer les tests CI et un essai sur appareil.
