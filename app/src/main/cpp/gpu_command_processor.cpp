@@ -1,30 +1,33 @@
 #include "gpu_command_processor.h"
 #include <algorithm>
+#include <limits>
 
 namespace cyber3ds {
 bool GpuCommandProcessor::enqueueClear(std::uint32_t rgba) noexcept {
-    if (commands_.size() >= kMaxCommands) return false;
+    if (commandCount_ >= kMaxCommands) return false;
     GpuCommand command;
     command.type = GpuCommandType::Clear;
     command.color = rgba;
-    commands_.push_back(command);
+    commands_[commandCount_++] = command;
     return true;
 }
 bool GpuCommandProcessor::enqueueTriangle(const RasterVertex& a,
         const RasterVertex& b, const RasterVertex& c) noexcept {
-    if (commands_.size() >= kMaxCommands) return false;
+    if (commandCount_ >= kMaxCommands) return false;
     GpuCommand command;
     command.type = GpuCommandType::Triangle;
     command.a = a; command.b = b; command.c = c;
-    commands_.push_back(command);
+    commands_[commandCount_++] = command;
     return true;
 }
-void GpuCommandProcessor::reset() noexcept { commands_.clear(); }
+void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; }
 bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount) noexcept {
-    if (!width || !height || width > static_cast<std::size_t>(-1) / height ||
+    if (!width || !height ||
+        width > std::numeric_limits<std::size_t>::max() / height ||
         !depthBuffer || depthCount < width * height) return false;
-    for (const auto& command : commands_) {
+    for (std::size_t i = 0U; i < commandCount_; ++i) {
+        const auto& command = commands_[i];
         if (command.type == GpuCommandType::Clear) {
             target.fillRect(0U, 0U, width, height, command.color);
             std::fill(depthBuffer, depthBuffer + width * height, 1.0F);
@@ -35,7 +38,7 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
             return false;
         }
     }
-    commands_.clear();
+    reset();
     return true;
 }
 } // namespace cyber3ds
