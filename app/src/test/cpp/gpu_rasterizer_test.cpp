@@ -1,4 +1,5 @@
 #include "gpu_rasterizer.h"
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <vector>
@@ -54,5 +55,28 @@ int main() {
     assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
             depth.size(), red, green, blue));
     assert(frame.getPixel(2U, 2U, color) && color == 0x7F3F3FFFU);
+
+    // Degenerate and fully off-screen triangles must be harmless no-ops.
+    std::fill(pixels.begin(), pixels.end(), 0U);
+    std::fill(depth.begin(), depth.end(), 1.0F);
+    const cyber3ds::RasterVertex lineA{1.0F, 1.0F, 0.2F, 0xFFFFFFFFU};
+    const cyber3ds::RasterVertex lineB{3.0F, 3.0F, 0.2F, 0xFFFFFFFFU};
+    const cyber3ds::RasterVertex lineC{5.0F, 5.0F, 0.2F, 0xFFFFFFFFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), lineA, lineB, lineC));
+    assert(std::all_of(pixels.begin(), pixels.end(),
+            [](std::uint8_t value) { return value == 0U; }));
+    assert(std::all_of(depth.begin(), depth.end(),
+            [](float value) { return value == 1.0F; }));
+
+    const cyber3ds::RasterVertex offA{20.0F, 20.0F, 0.2F, 0xFFFFFFFFU};
+    const cyber3ds::RasterVertex offB{24.0F, 20.0F, 0.2F, 0xFFFFFFFFU};
+    const cyber3ds::RasterVertex offC{20.0F, 24.0F, 0.2F, 0xFFFFFFFFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), offA, offB, offC));
+    assert(std::all_of(pixels.begin(), pixels.end(),
+            [](std::uint8_t value) { return value == 0U; }));
+    assert(std::all_of(depth.begin(), depth.end(),
+            [](float value) { return value == 1.0F; }));
     return 0;
 }
