@@ -208,4 +208,43 @@ int main() {
     assert(repeatState.arm9.registers[15] == 8U);
     assert(repeatState.arm11.registers[15] == 8U);
 
+    // End-to-end interleaving: ARM9 executes STR, then ARM11 executes LDR
+    // through separate bus views backed by the same caller-owned RAM.
+    // This validates sequential cross-CPU visibility through the real
+    // interrupt-aware program runner, not hardware bus arbitration.
+    std::array<std::uint8_t, 128> interleavedSharedRam{};
+    ArmMemoryBus interleavedArm9Bus(
+            interleavedSharedRam.data(), interleavedSharedRam.size());
+    ArmMemoryBus interleavedArm11Bus(
+            interleavedSharedRam.data(), interleavedSharedRam.size());
+    assert(interleavedArm9Bus.write32(0U, 0xE5812000U)); // STR R2,[R1]
+    assert(interleavedArm11Bus.write32(4U, 0xE5913000U)); // LDR R3,[R1]
+    DualCpuState interleavedState{};
+    interleavedState.arm9.cpsr = 0x1FU;
+    interleavedState.arm9.registers[15] = 0U;
+    interleavedState.arm9.registers[1] = 64U;
+    interleavedState.arm9.registers[2] = 0x6A5B4C3DU;
+    interleavedState.arm11.cpsr = 0x1FU;
+    interleavedState.arm11.registers[15] = 4U;
+    interleavedState.arm11.registers[1] = 64U;
+    const std::array<ArmInterruptLines, 1> interleavedLines{};
+    DualCpuInterruptInputs interleavedInputs{
+            interleavedLines.data(), 1U,
+            interleavedLines.data(), 1U, 0U, 0U};
+    DualCpuExecution interleavedRunner(1U);
+    const auto interleavedResult = interleavedRunner.run(
+            interleavedState, arm9Module, arm11Module,
+            interleavedArm9Bus, interleavedArm11Bus,
+            interleavedInputs, 2U);
+    assert(!interleavedResult.stopped);
+    assert(interleavedResult.slicesCompleted == 2U);
+    assert(interleavedResult.arm9Cycles == 1U &&
+           interleavedResult.arm11Cycles == 1U);
+    assert(interleavedState.arm9.registers[15] == 4U);
+    assert(interleavedState.arm11.registers[15] == 8U);
+    assert(interleavedState.arm11.registers[3] == 0x6A5B4C3DU);
+    std::uint32_t interleavedValue = 0U;
+    assert(interleavedArm9Bus.read32(64U, interleavedValue));
+    assert(interleavedValue == 0x6A5B4C3DU);
+
 }
