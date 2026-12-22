@@ -550,6 +550,13 @@ jobs:
             -o /tmp/cyber3ds-dual-cpu-test
           /tmp/cyber3ds-dual-cpu-test
 
+      - name: Test independent dual CPU state
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_state_test.cpp \
+            -o /tmp/cyber3ds-dual-state-test
+          /tmp/cyber3ds-dual-state-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
