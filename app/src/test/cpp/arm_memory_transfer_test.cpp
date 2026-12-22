@@ -361,6 +361,35 @@ int main() {
     assert(memory.read32(16U, value) && value == 0x0A0B0C0DU);
     assert(memory.read32(20U, value) && value == 0x1A1B1C1DU);
     assert(readArmRegister(state, 1U, value) && value == 16U);
+    // Increment-before LDM must not partially commit registers when the
+    // second word is outside a short secondary bank.
+    std::array<std::uint8_t, 4U> ibShortBank{};
+    ArmMemoryBus ibShortMemory(bytes.data(), bytes.size());
+    assert(ibShortMemory.mapBank(ibShortBank.data(), ibShortBank.size(), 0x3000U, true));
+    assert(ibShortMemory.write32(0x3000U, 0xAABBCCDDU));
+    assert(writeArmRegister(state, 1U, 0x2FFCU));
+    assert(writeArmRegister(state, 2U, 0x11111111U));
+    assert(writeArmRegister(state, 3U, 0x22222222U));
+    const auto failedLdmib = executeArmA32MemoryTransfer(
+            0xE9B1000CU, CpuTarget::kArm11, state, ibShortMemory);
+    assert(failedLdmib.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(state, 1U, value) && value == 0x2FFCU);
+    assert(readArmRegister(state, 2U, value) && value == 0x11111111U);
+    assert(readArmRegister(state, 3U, value) && value == 0x22222222U);
+
+    // Decrement-before STM must validate every destination before writing.
+    std::array<std::uint8_t, 4U> dbShortBank{};
+    ArmMemoryBus dbShortMemory(bytes.data(), bytes.size());
+    assert(dbShortMemory.mapBank(dbShortBank.data(), dbShortBank.size(), 0x4000U, true));
+    assert(dbShortMemory.write32(0x4000U, 0x55667788U));
+    assert(writeArmRegister(state, 1U, 0x4008U));
+    assert(writeArmRegister(state, 2U, 0x0A0B0C0DU));
+    assert(writeArmRegister(state, 3U, 0x1A1B1C1DU));
+    const auto failedStmdb = executeArmA32MemoryTransfer(
+            0xE921000CU, CpuTarget::kArm9, state, dbShortMemory);
+    assert(failedStmdb.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(dbShortMemory.read32(0x4000U, value) && value == 0x55667788U);
+    assert(readArmRegister(state, 1U, value) && value == 0x4008U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
