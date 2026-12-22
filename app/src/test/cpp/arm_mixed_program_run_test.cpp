@@ -561,6 +561,29 @@ int main() {
     assert(readArmInstructionSetState(interworkState) ==
             ArmInstructionSetState::kThumb);
 
+    // An even value popped into PC switches from Thumb to A32 and
+    // aligns the resulting program counter to a four-byte boundary.
+    std::array<std::uint8_t, 96U> a32ReturnBytes{};
+    ArmMemoryBus a32ReturnMemory(a32ReturnBytes.data(), a32ReturnBytes.size());
+    assert(a32ReturnMemory.write16(0U, 0xB501U)); // PUSH {R0, LR}
+    assert(a32ReturnMemory.write16(2U, 0xBD01U)); // POP {R0, PC}
+    ArmCpuState a32ReturnState{};
+    writeArmInstructionSetState(a32ReturnState, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(a32ReturnState, 13U, 64U));
+    assert(writeArmRegister(a32ReturnState, 0U, 0x24681357U));
+    assert(writeArmRegister(a32ReturnState, 14U, 0x00000022U));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, a32ReturnState,
+            a32ReturnMemory) == ArmProgramStepStatus::kExecuted);
+    assert(writeArmRegister(a32ReturnState, 0U, 0U));
+    const auto a32ReturnPop = executeArmThumbProgramStep(
+            CpuTarget::kArm11, a32ReturnState, a32ReturnMemory);
+    assert(a32ReturnPop == ArmProgramStepStatus::kExecuted);
+    assert(readArmRegister(a32ReturnState, 0U, value) && value == 0x24681357U);
+    assert(readArmRegister(a32ReturnState, 13U, value) && value == 64U);
+    assert(readArmRegister(a32ReturnState, kArmProgramCounter, value) && value == 0x20U);
+    assert(readArmInstructionSetState(a32ReturnState) ==
+            ArmInstructionSetState::kA32);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
