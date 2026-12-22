@@ -1439,6 +1439,7 @@ jobs:
           /tmp/cyber3ds-runner-abort-resume-arm11-test
 
       - name: Test bounded interrupt-aware ARM program runner
+        # Validate the current branch head, including checked exception return addresses.
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
             -Iapp/src/main/cpp \
