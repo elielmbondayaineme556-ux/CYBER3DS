@@ -1553,6 +1553,14 @@ jobs:
             -o /tmp/cyber3ds-3dsx-segment-loader-test
           /tmp/cyber3ds-3dsx-segment-loader-test
 
+      - name: Test native 3DSX relocations
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/three_dsx_relocation_test.cpp \
+            -o /tmp/cyber3ds-3dsx-relocation-test
+          /tmp/cyber3ds-3dsx-relocation-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
