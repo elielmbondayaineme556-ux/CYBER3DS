@@ -205,6 +205,21 @@ int main() {
     assert(end.completedSteps == 0U);
     assert(readArmRegister(sequenceState, kArmProgramCounter, value) && value == 0x2008U);
 
+    // A Thumb fetch failure after a successful step reports the failing PC,
+    // not the previous instruction's starting address.
+    std::array<std::uint8_t, 4U> failureCode{{0x07U, 0x20U, 0x00U, 0xDEU}};
+    std::array<std::uint8_t, 8U> failureRam{};
+    ArmMemoryBus failureBus(failureRam.data(), failureRam.size());
+    assert(failureBus.mapBank(failureCode.data(), failureCode.size(), 0x5000U, false));
+    ArmCpuState failureState{};
+    writeArmInstructionSetState(failureState, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(failureState, kArmProgramCounter, 0x5000U));
+    const auto failure = runArmSession(CpuTarget::kArm11, failureState, failureBus, 2U);
+    assert(failure.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    assert(failure.completedSteps == 1U && failure.hasLastStep);
+    assert(failure.pcBefore == 0x5002U && failure.pcAfter == 0x5002U);
+    assert(readArmRegister(failureState, kArmProgramCounter, value) && value == 0x5002U);
+
     // Unknown CPU targets must not execute even in Thumb mode.
     const auto beforeUnknown = thumbState;
     const auto unknown = runArmSession(CpuTarget::kUnknown, thumbState, thumbMemory, 1U);
