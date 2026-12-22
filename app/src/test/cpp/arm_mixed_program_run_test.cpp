@@ -258,6 +258,19 @@ int main() {
     assert(thumbState.registers == beforeUnknown.registers);
     assert(thumbState.cpsr == beforeUnknown.cpsr);
 
+    // A short program may fit at the top of the 32-bit address space even
+    // when the caller-provided destination capacity extends beyond it.
+    // Only loaded bytes need a guest address; unused host capacity is not mapped.
+    std::array<std::uint8_t, 8U> topCode{};
+    ArmCpuState topState{};
+    assert(loadArmRawProgram(program.data(), program.size(), topCode.data(),
+            topCode.size(), 0xFFFFFFFCU, 0xFFFFFFFCU,
+            ArmInstructionSetState::kA32, topState) == ArmRawLoadStatus::kLoaded);
+    assert(topCode[0] == program[0] && topCode[3] == program[3]);
+    assert(topCode[4] == 0U);
+    assert(readArmRegister(topState, kArmProgramCounter, value) &&
+           value == 0xFFFFFFFCU);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
