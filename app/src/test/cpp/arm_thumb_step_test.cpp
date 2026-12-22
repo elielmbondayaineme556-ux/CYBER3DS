@@ -145,5 +145,24 @@ int main() {
     result = executeArmThumbFetchedStep(4U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[14] == 0xFFFFF008U);
+    // BLX immediate: Thumb prefix and suffix enter ARM state.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    assert(memory.write16(0U, 0xF000U));
+    assert(memory.write16(2U, 0xE802U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[14] == 5U && state.registers[15] == 8U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+    // Odd BLX suffix is reserved; do not change the CPU state.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    const auto beforeInvalidBlx = state;
+    assert(memory.write16(2U, 0xE801U));
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+    assert(state.registers[14] == beforeInvalidBlx.registers[14]);
+    assert(state.registers[15] == beforeInvalidBlx.registers[15]);
+    assert(state.cpsr == beforeInvalidBlx.cpsr);
     return 0;
 }
