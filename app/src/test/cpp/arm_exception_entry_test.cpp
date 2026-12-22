@@ -81,4 +81,16 @@ int main() {
     assert(exceptionBank(interruptCtx.banks, 0x12U)->spsr == 0x50U);
     assert(deliverArmInterrupt(interruptCpu, interruptCtx, ArmExceptionKind::kSoftwareInterrupt, 0U, 0U)
             == ArmInterruptDelivery::kInvalidKind);
+    // FIQ may interrupt an IRQ handler when FIQ is enabled.
+    interruptCpu.registers[8] = 0x123U;
+    interruptCtx.fiqR8R12[0] = 0x456U;
+    assert(deliverArmInterrupt(interruptCpu, interruptCtx, ArmExceptionKind::kFiq, 0U, 0x1CU)
+            == ArmInterruptDelivery::kDelivered);
+    assert(interruptCpu.registers[8] == 0x456U);
+    assert(interruptCtx.sharedR8R12[0] == 0x123U);
+    assert((interruptCpu.cpsr & 0xC0U) == 0xC0U);
+    const auto fiqBefore = interruptCpu;
+    assert(deliverArmInterrupt(interruptCpu, interruptCtx, ArmExceptionKind::kIrq, 0U, 0U)
+            == ArmInterruptDelivery::kMasked);
+    assert(interruptCpu.cpsr == fiqBefore.cpsr && interruptCpu.registers == fiqBefore.registers);
 }
