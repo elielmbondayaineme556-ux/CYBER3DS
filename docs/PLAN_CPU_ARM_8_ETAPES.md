@@ -16,7 +16,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 | 5 | Bus mémoire, lectures/écritures et transferts multiples | Bus et sous-ensemble de transferts présents; les règles mémoire réelles de la 3DS, les permissions et l'intégration MMU restent à établir. |
 | 6 | Branchements, PC, appels et retours | Branchements A32 et plusieurs formes Thumb/interworking présents; pipeline et toutes les règles architecturales doivent encore être vérifiés. |
 | 7 | Thumb, interworking, exceptions et interruptions | Plusieurs briques et tests existent. Une boucle bornée échantillonne les lignes d'interruption et compte cycles, instructions et exceptions. Le test d'intégration IRQ dual-CPU (livraison ARM9 et exécution indépendante ARM11) a réussi en CI; le test d'une FIQ masquée a réussi en CI; le test de priorité simultanée FIQ/IRQ a réussi en CI (102/102 vérifications). La couverture architecturale complète reste à consolider. |
-| 8 | Boucle d'exécution, ordonnanceur ARM9/ARM11 et intégration | Exécuteurs séquentiels et ordonnanceur à deux CPU présents sous forme expérimentale. L'adaptateur dual-CPU est relié aux modules ARM9/ARM11; l'alternance, les états séparés et la livraison IRQ isolée ont passé les tests CI. Le test FIQ masquée a réussi; le test de priorité simultanée FIQ/IRQ a réussi en CI; le test de visibilité d'une RAM partagée entre deux vues de bus est en cours. La synchronisation matérielle, les périphériques et la validation de bout en bout restent à démontrer. |
+| 8 | Boucle d'exécution, ordonnanceur ARM9/ARM11 et intégration | Exécuteurs séquentiels et ordonnanceur à deux CPU présents sous forme expérimentale. L'adaptateur dual-CPU est relié aux modules ARM9/ARM11; l'alternance, les états séparés et la livraison IRQ isolée ont passé les tests CI. Le test FIQ masquée a réussi; le test de priorité simultanée FIQ/IRQ a réussi en CI; le test de visibilité d'une RAM partagée entre deux vues de bus a réussi en CI (102/102 vérifications); un test complémentaire d'instructions STR/LDR exécutées par ARM9 et ARM11 sur cette RAM partagée est en cours. La synchronisation matérielle, les périphériques et la validation de bout en bout restent à démontrer. |
 
 ## Règles de validation
 
@@ -28,7 +28,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 
 ## Prochaine priorité
 
-Terminer la validation de la RAM partagée, puis concevoir une synchronisation explicite avec mémoire et périphériques. La visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter cette étape comme achevée avant les tests de bout en bout.
+Terminer le test STR/LDR inter-CPU sur RAM partagée, puis concevoir une synchronisation explicite avec mémoire et périphériques. La visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter cette étape comme achevée avant les tests de bout en bout.
 
 ## Limites matérielles
 
