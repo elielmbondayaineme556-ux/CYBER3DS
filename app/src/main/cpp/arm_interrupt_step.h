@@ -16,8 +16,20 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
         ArmCpuState& cpu, ArmMemoryBus& memory, ArmExceptionContext& context,
         const ArmInterruptLines& lines, std::uint32_t vectorBase,
         std::uint32_t returnAddress) noexcept {
+    const bool interruptEligible =
+            (lines.fiq && !(cpu.cpsr & 0x40U)) ||
+            (lines.irq && !(cpu.cpsr & 0x80U));
     if (dispatchArmInterrupt(cpu, context, lines, vectorBase, returnAddress))
         return {ArmInterruptStepStatus::kInterruptTaken, {}};
+    // An eligible interrupt that cannot enter its exception mode is an
+    // invalid CPU state, not a masked interrupt. Do not execute an opcode.
+    if (interruptEligible) {
+        ArmMixedProgramRunResult stopped{};
+        stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;
+        stopped.requestedSteps = 1U;
+        stopped.pcBefore = stopped.pcAfter = cpu.registers[kArmProgramCounter];
+        return {ArmInterruptStepStatus::kStopped, stopped};
+    }
     // SWI is synchronous: only recognize it after interrupt sampling and
     // a successful aligned fetch. A failed A32 condition is not an exception.
     const auto pc = cpu.registers[kArmProgramCounter];
