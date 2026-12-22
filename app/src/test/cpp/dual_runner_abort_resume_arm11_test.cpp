@@ -256,4 +256,22 @@ int main() {
     assert(nineThumb.arm9.registers[15] == 514 && nineThumb.arm9.cpsr == 0x3FU);
     assert(nineThumb.arm11.cpsr == 0x1FU && nineThumb.arm11.registers[0] == 0x1234U);
     assert(nineThumb.arm11.registers[15] == 64);
+    // Thumb LDR data abort on ARM9: return to the faulting halfword.
+    assert(m9.write16(66, 0x6808U)); // LDR r0,[r1,#0]
+    DualCpuState nineThumbData{};
+    nineThumbData.arm9.cpsr = 0x3FU;
+    nineThumbData.arm9.registers[15] = 66;
+    nineThumbData.arm9.registers[1] = 300;
+    nineThumbData.arm11.cpsr = 0x1FU;
+    nineThumbData.arm11.registers[0] = 0xABCDU;
+    auto thumbDataAbort = stepDualCpu(CpuId::Arm9, nineThumbData, m9, {});
+    assert(thumbDataAbort.status == ArmInterruptStepStatus::kDataAbortTaken);
+    assert(nineThumbData.arm9.registers[15] == 0x10U);
+    assert(nineThumbData.arm9.registers[14] == 74);
+    assert((nineThumbData.arm9.cpsr & 0x3FU) == 0x17U);
+    assert(m9.write32(0x10, 0xE25EF008U)); // SUBS pc,lr,#8
+    auto thumbDataReturn = stepDualCpu(CpuId::Arm9, nineThumbData, m9, {});
+    assert(thumbDataReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(nineThumbData.arm9.registers[15] == 66 && nineThumbData.arm9.cpsr == 0x3FU);
+    assert(nineThumbData.arm11.cpsr == 0x1FU && nineThumbData.arm11.registers[0] == 0xABCDU);
 }
