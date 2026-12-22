@@ -23,6 +23,11 @@ int main() {
     assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
     assert(depth[0] == 1.0F);
     assert(!gpu.execute(fb,w,h,depth.data(),depth.size()-1U));
+    const cyber3ds::RasterVertex invalid{1,1,2.0F,0xFFFFFFFFU};
+    assert(gpu.enqueueTriangle(invalid,b,c));
+    assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(gpu.pending() == 1U);
+    gpu.reset();
     for (std::size_t i=0;i<cyber3ds::GpuCommandProcessor::kMaxCommands;++i)
         assert(gpu.enqueueClear(0U));
     assert(!gpu.enqueueClear(0U));
