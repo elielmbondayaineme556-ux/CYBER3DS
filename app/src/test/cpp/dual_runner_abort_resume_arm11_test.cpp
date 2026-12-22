@@ -66,8 +66,15 @@ int main() {
     assert(irqState.arm9.registers[0] == 7 && irqState.arm9.registers[15] == 4);
     assert(irqState.arm11.registers[15] == 0x18U && irqState.arm11.registers[14] == 68U);
     // IRQ is masked on entry: the next boundary must execute, not redeliver.
+    // SUBS pc,lr,#4 returns to the interrupted instruction at 64.
+    assert(m11.write32(0x18, 0xE25EF004U));
+    assert(m11.write32(64, 0xE3A0002AU)); // MOV r0,#42
     auto masked = stepDualCpu(CpuId::Arm11, irqState, m11, irq);
-    assert(masked.status != ArmInterruptStepStatus::kInterruptTaken);
+    assert(masked.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(irqState.arm11.registers[15] == 64 && irqState.arm11.cpsr == 0x1FU);
+    auto resumed = stepDualCpu(CpuId::Arm11, irqState, m11, {});
+    assert(resumed.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(irqState.arm11.registers[0] == 42 && irqState.arm11.registers[15] == 68);
     assert(irqState.arm9.registers[0] == 7 && irqState.arm9.registers[15] == 4);
     assert(irqState.arm9.cpsr == 0x1FU);
 }
