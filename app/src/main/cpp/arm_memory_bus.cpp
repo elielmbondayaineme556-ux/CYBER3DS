@@ -4,11 +4,11 @@ namespace cyber3ds {
 
 ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
                            const InputPort* inputPort,
-                           std::uint32_t inputPortBase, std::uint32_t ramBase) noexcept
+                           std::uint32_t inputPortBase, std::uint32_t ramBase, bool writable) noexcept
     : data_(data),
       sizeBytes_(data == nullptr ? 0U : sizeBytes),
       inputPort_(inputPort),
-      inputPortBase_(inputPortBase), ramBase_(ramBase) {}
+      inputPortBase_(inputPortBase), ramBase_(ramBase), writable_(writable) {}
 
 bool ArmMemoryBus::contains(std::uint32_t address,
                             std::size_t width) const noexcept {
@@ -81,7 +81,7 @@ bool ArmMemoryBus::read32(std::uint32_t address,
 
 bool ArmMemoryBus::write8(std::uint32_t address,
                           std::uint8_t value) noexcept {
-    if (!contains(address, 1U)) {
+    if (!writable_ || !contains(address, 1U)) {
         return false;
     }
     data_[static_cast<std::size_t>(address - ramBase_)] = value;
@@ -90,7 +90,7 @@ bool ArmMemoryBus::write8(std::uint32_t address,
 
 bool ArmMemoryBus::write16(std::uint32_t address,
                            std::uint16_t value) noexcept {
-    if (!contains(address, 2U)) {
+    if (!writable_ || !contains(address, 2U)) {
         return false;
     }
     const std::size_t offset = static_cast<std::size_t>(address - ramBase_);
@@ -101,7 +101,7 @@ bool ArmMemoryBus::write16(std::uint32_t address,
 
 bool ArmMemoryBus::write32(std::uint32_t address,
                            std::uint32_t value) noexcept {
-    if (isInputPortWindow(address, 4U) || !contains(address, 4U)) {
+    if (!writable_ || isInputPortWindow(address, 4U) || !contains(address, 4U)) {
         return false;
     }
 
@@ -114,7 +114,7 @@ bool ArmMemoryBus::write32(std::uint32_t address,
 }
 
 bool ArmMemoryBus::canWrite32(std::uint32_t address) const noexcept {
-    return !isInputPortWindow(address, 4U) && contains(address, 4U);
+    return writable_ && !isInputPortWindow(address, 4U) && contains(address, 4U);
 }
 
 std::size_t ArmMemoryBus::sizeBytes() const noexcept {
