@@ -959,6 +959,13 @@ jobs:
             -o /tmp/cyber3ds-runner-resume-test
           /tmp/cyber3ds-runner-resume-test
 
+      - name: Test zero slice budget and minimum quantum
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_zero_budget_test.cpp \
+            -o /tmp/cyber3ds-zero-budget-test
+          /tmp/cyber3ds-zero-budget-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
