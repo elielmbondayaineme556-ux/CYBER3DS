@@ -30,6 +30,13 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 
 Un test de pipeline 3DSX de bout en bout a été ajouté : il enchaîne inspection, copie des segments et relocations absolue/relative sur une image synthétique. Un cas négatif vérifie qu'une table de relocation invalide ne modifie pas partiellement le segment code. Les workflows CI correspondants sont déclenchés, mais ce nouveau pipeline combiné reste à valider par leur résultat. Après validation, compléter le vrai espace mémoire/adressage du titre et le raccordement au CPU; ensuite, concevoir et tester une synchronisation explicite entre ARM9, ARM11, mémoire et périphériques. Les tests STR/LDR inter-CPU et d'ordonnancement borné sont réussis, mais la visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter ces chantiers comme achevés avant les tests de bout en bout.
 
+### Bus mémoire ARM multi-régions (mise à jour)
+
+- Le bus ARM accepte maintenant une région primaire et jusqu'à deux banques additionnelles, avec bases d'adresses virtuelles distinctes, vérification des chevauchements hôte/invité et permissions lecture/écriture par région.
+- Le test couvre une configuration de trois régions indépendantes correspondant à Code (lecture seule), ROData (lecture seule) et Data (modifiable), sans allocation d'un grand bloc contigu. Le test du bus dans le workflow CI 51189387541 a réussi après l'ajout de la seconde banque.
+- Le workflow CI 51189378654 a échoué sur un commit intermédiaire où l'en-tête et l'implémentation de la banque mémoire n'étaient pas synchronisés. Les commits suivants ont corrigé cette incohérence; le test du bus a ensuite réussi dans 51189387541 et 51189406062. Le nouveau cas explicite trois régions est inclus dans le run 51189406062, encore en cours.
+- Cette évolution fournit une primitive de mapping bornée; elle ne réalise pas encore un mapping officiel de l'espace mémoire Nintendo 3DS, une MMU, une protection par pages ou le branchement du chargeur 3DSX au processeur.
+
 ## Limites matérielles
 
 La cible Android de référence est un appareil ARM 32 bits avec 2 Go de RAM. Cette contrainte impose des mesures sur appareil réel. Elle ne permet pas, à elle seule, de conclure qu'une émulation 3DS complète sera suffisamment rapide ou compatible.
