@@ -62,9 +62,22 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
     if (instructionClass == 0x01U || (word & 0x0E000000U) == 0x08000000U) {
         const ArmMemoryTransferResult result =
                 executeArmA32MemoryTransfer(word, target, state, memory);
+        const bool completed =
+                result.status == ArmMemoryTransferStatus::kExecuted ||
+                result.status == ArmMemoryTransferStatus::kConditionFailed;
+        const ArmDecodeStatus decodeStatus =
+                result.status == ArmMemoryTransferStatus::kUnsupportedTarget
+                ? ArmDecodeStatus::kUnsupportedTarget
+                : completed ? ArmDecodeStatus::kDecoded
+                            : ArmDecodeStatus::kUnsupportedEncoding;
+        const ArmExecutionStatus executionStatus =
+                result.status == ArmMemoryTransferStatus::kExecuted
+                ? ArmExecutionStatus::kExecuted
+                : result.status == ArmMemoryTransferStatus::kConditionFailed
+                ? ArmExecutionStatus::kConditionFailed
+                : ArmExecutionStatus::kInvalidInstruction;
         return {ArmUnifiedStepKind::kMemoryTransfer,
-                ArmDecodeStatus::kUnsupportedEncoding,
-                ArmExecutionStatus::kInvalidInstruction,
+                decodeStatus, executionStatus,
                 result.status, result.address, result.value};
     }
     return unsupported();
