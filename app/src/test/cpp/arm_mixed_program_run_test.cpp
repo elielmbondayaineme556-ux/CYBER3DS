@@ -51,6 +51,22 @@ int main() {
     assert(upperOverflowLinkState.registers == upperOverflowLinkRegistersBefore);
     assert(upperOverflowLinkState.cpsr == upperOverflowLinkCpsrBefore);
 
+    // A BL at the final aligned A32 instruction address has a valid
+    // backward target here, but its return address (instruction + 4)
+    // cannot be represented. Reject it without changing LR or other state.
+    ArmCpuState linkAddressOverflowState{};
+    assert(writeArmRegister(linkAddressOverflowState, 14U, 0x2468ACE0U));
+    const auto linkAddressOverflowRegistersBefore =
+            linkAddressOverflowState.registers;
+    const auto linkAddressOverflowCpsrBefore = linkAddressOverflowState.cpsr;
+    const auto linkAddressOverflow = executeArmA32Branch(
+            0xFFFFFFFCU, 0xEBFFFFFEU, CpuTarget::kArm11,
+            linkAddressOverflowState); // BL -2 -> 0xFFFFFFFC
+    assert(linkAddressOverflow.status == ArmBranchStatus::kLinkAddressOutOfRange);
+    assert(linkAddressOverflow.targetAddress == 0U);
+    assert(linkAddressOverflowState.registers == linkAddressOverflowRegistersBefore);
+    assert(linkAddressOverflowState.cpsr == linkAddressOverflowCpsrBefore);
+
     std::array<std::uint8_t, 128U> bytes{};
     ArmMemoryBus memory(bytes.data(), bytes.size());
     ArmCpuState state{};
