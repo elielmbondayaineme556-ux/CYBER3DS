@@ -1,7 +1,6 @@
 # CYBER3DS — Feuille de route du processeur ARM en 8 étapes
 
 ## Portée
-
 Cette feuille de route découpe le travail CPU en huit chantiers vérifiables pour les cibles ARM9 et ARM11. Les deux processeurs peuvent être développés en parallèle lorsque leurs interfaces sont indépendantes, mais leur intégration et leurs tests de bout en bout restent séquentiels.
 
 **Important :** la présence d'un module ou la réussite d'un test unitaire ne signifie pas que le processeur est complet. Cette feuille de route ne constitue pas une déclaration de compatibilité avec les jeux 3DS.
@@ -13,11 +12,11 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 | 1 | État CPU, registres, CPSR/SPSR et banques de registres | Fondations présentes avec tests d'état et de banques. Vérifier encore les interactions entre modes et les cas limites. |
 | 2 | Décodage des instructions A32 | Sous-ensemble de traitement de données décodé; encodages invalides et non pris en charge rejetés. Le jeu d'instructions complet reste absent. |
 | 3 | ALU, calculs arithmétiques et indicateurs NZCV | Opérations arithmétiques et tests de limites présents; poursuite des vérifications des indicateurs. |
-| 4 | Instructions A32 de traitement de données et barrel shifter | Sous-ensemble présent : opérations logiques/arithmetic, immédiats, registres et décalages. Les instructions non prises en charge doivent rester explicitement rejetées. |
+| 4 | Instructions A32 de traitement de données et barrel shifter | Sous-ensemble présent : opérations logiques et arithmétiques, immédiats, registres et décalages. Les instructions non prises en charge doivent rester explicitement rejetées. |
 | 5 | Bus mémoire, lectures/écritures et transferts multiples | Bus et sous-ensemble de transferts présents; les règles mémoire réelles de la 3DS, les permissions et l'intégration MMU restent à établir. |
 | 6 | Branchements, PC, appels et retours | Branchements A32 et plusieurs formes Thumb/interworking présents; pipeline et toutes les règles architecturales doivent encore être vérifiés. |
-| 7 | Thumb, interworking, exceptions et interruptions | Plusieurs briques et tests existent; couverture architecturale et comportement réel des exceptions/interruptions à consolider. |
-| 8 | Boucle d'exécution, ordonnanceur ARM9/ARM11 et intégration | Exécuteurs et ordonnanceur à deux CPU présents sous forme expérimentale; synchronisation matérielle, périphériques et validation de bout en bout restent à démontrer. |
+| 7 | Thumb, interworking, exceptions et interruptions | Plusieurs briques et tests existent. Une boucle bornée échantillonne maintenant les lignes d'interruption et compte cycles, instructions et exceptions; sa validation CI est en cours. La couverture architecturale complète reste à consolider. |
+| 8 | Boucle d'exécution, ordonnanceur ARM9/ARM11 et intégration | Exécuteurs séquentiels et ordonnanceur à deux CPU présents sous forme expérimentale. La boucle avec interruptions existe comme prototype testé, mais elle n'est pas encore reliée au module CPU principal. Synchronisation matérielle, périphériques et validation de bout en bout restent à démontrer. |
 
 ## Règles de validation
 
@@ -29,7 +28,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 
 ## Prochaine priorité
 
-Poursuivre les tests de sémantique A32 (notamment les indicateurs CPSR et le barrel shifter), puis examiner les résultats de CI avant d'étendre le sous-ensemble d'instructions. Ensuite, valider les chemins mémoire et branchement dans le programme runner.
+Après validation de la CI de la boucle avec interruptions, définir une interface explicite entre le module CPU principal, l'état ARM, le bus mémoire et le contexte d'exceptions. Ajouter ensuite des tests d'intégration ciblant ARM9 et ARM11. Ne pas présenter cette étape comme achevée tant que l'exécution n'est pas effectivement reliée et testée de bout en bout.
 
 ## Limites matérielles
 
