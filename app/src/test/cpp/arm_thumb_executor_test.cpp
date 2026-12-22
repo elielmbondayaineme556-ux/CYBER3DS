@@ -290,5 +290,20 @@ int main() {
     state.registers[15] = 0x100U;
     assert(executeArmThumbInstruction(state, 0x4478U) ==
            ArmThumbExecuteStatus::kUnsupported); // ADD r0, pc
+    // Thumb ADD/SUB SP: scaled immediate, wraparound, and unchanged flags.
+    const auto savedCpsr = state.cpsr;
+    state.registers[13] = 0x1000U;
+    assert(executeArmThumbInstruction(state, 0xB07FU) == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 0x11FCU);
+    assert(state.cpsr == savedCpsr);
+    assert(executeArmThumbInstruction(state, 0xB0FFU) == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 0x1000U);
+    assert(state.cpsr == savedCpsr);
+    state.registers[13] = 0U;
+    assert(executeArmThumbInstruction(state, 0xB081U) == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 0xFFFFFFFCU);
+    assert(executeArmThumbInstruction(state, 0xB001U) == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 0U);
+    assert(state.cpsr == savedCpsr);
     return 0;
 }
