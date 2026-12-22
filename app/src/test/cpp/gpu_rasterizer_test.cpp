@@ -21,6 +21,23 @@ int main() {
     const cyber3ds::RasterVertex nearC{1.0F, 7.0F, 0.2F, 0x00FF00FFU};
     assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), nearA, nearB, nearC));
     assert(frame.getPixel(2U, 2U, color) && color == 0x00FF00FFU);
+
+    // A farther primitive must not overwrite the nearer fragment.
+    const cyber3ds::RasterVertex farA{1.0F, 1.0F, 0.8F, 0xFFFF00FFU};
+    const cyber3ds::RasterVertex farB{7.0F, 1.0F, 0.8F, 0xFFFF00FFU};
+    const cyber3ds::RasterVertex farC{1.0F, 7.0F, 0.8F, 0xFFFF00FFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), farA, farB, farC));
+    assert(frame.getPixel(2U, 2U, color) && color == 0x00FF00FFU);
+
+    // Reversed winding and partial clipping should still rasterize safely.
+    std::fill(pixels.begin(), pixels.end(), 0U);
+    std::fill(depth.begin(), depth.end(), 1.0F);
+    const cyber3ds::RasterVertex clipA{-2.0F, -2.0F, 0.3F, 0xFFFFFFFFU};
+    const cyber3ds::RasterVertex clipB{-2.0F, 5.0F, 0.3F, 0xFFFFFFFFU};
+    const cyber3ds::RasterVertex clipC{5.0F, -2.0F, 0.3F, 0xFFFFFFFFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), clipA, clipB, clipC));
+    assert(frame.getPixel(0U, 0U, color) && color == 0xFFFFFFFFU);
+    assert(frame.getPixel(7U, 7U, color) && color == 0U);
     assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), 1U, a, b, c));
     const cyber3ds::RasterVertex invalid{1.0F, 1.0F, 2.0F, 0xFFFFFFFFU};
     assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), invalid, b, c));
