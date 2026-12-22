@@ -299,6 +299,15 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/framebuffer.cpp app/src/test/cpp/framebuffer_test.cpp -o /tmp/cyber3ds-framebuffer-test
           /tmp/cyber3ds-framebuffer-test
 
+      - name: Test native dual-screen display compositor
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/main/cpp/framebuffer.cpp \
+            app/src/main/cpp/dual_screen_display.cpp \
+            app/src/test/cpp/dual_screen_display_test.cpp \
+            -o /tmp/cyber3ds-dual-screen-test
+          /tmp/cyber3ds-dual-screen-test
+
       - name: Test native touch input state
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
