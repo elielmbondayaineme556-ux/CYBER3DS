@@ -59,6 +59,29 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         branchTaken = true;
         execution = ArmThumbExecuteStatus::kExecuted;
     }
+    // Thumb high-register ADD/MOV with a PC operand. PC reads use the
+    // architectural Thumb pipeline value; writes remain in Thumb state.
+    if (execution == ArmThumbExecuteStatus::kUnsupported &&
+        (fetched.instructionHalfword & 0xFC00U) == 0x4400U) {
+        const unsigned op = (fetched.instructionHalfword >> 8U) & 3U;
+        const unsigned rd = (fetched.instructionHalfword & 7U)
+                | ((fetched.instructionHalfword >> 4U) & 8U);
+        const unsigned rs = (fetched.instructionHalfword >> 3U) & 15U;
+        if ((op == 0U || op == 2U) && (rd == 15U || rs == 15U) &&
+            instructionAddress <= 0xFFFFFFFBU) {
+            const std::uint32_t pc = instructionAddress + 4U;
+            const std::uint32_t rhs = rs == 15U ? pc : state.registers[rs];
+            const std::uint32_t lhs = rd == 15U ? pc : state.registers[rd];
+            const std::uint32_t value = op == 0U ? lhs + rhs : rhs;
+            if (rd == 15U) {
+                state.registers[15] = value & ~1U;
+                branchTaken = true;
+            } else {
+                state.registers[rd] = value;
+            }
+            execution = ArmThumbExecuteStatus::kExecuted;
+        }
+    }
     // Thumb-1 unconditional branch (B): sign-extend imm11, then scale by two.
     if (execution == ArmThumbExecuteStatus::kExecuted) {
         // BX above already selected the destination and instruction-set state.
