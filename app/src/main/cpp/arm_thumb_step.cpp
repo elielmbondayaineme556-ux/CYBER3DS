@@ -74,6 +74,23 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         branchTaken = true;
         execution = ArmThumbExecuteStatus::kExecuted;
     }
+    // Thumb high-register CMP: subtract for NZCV only, without writing Rd.
+    if (execution == ArmThumbExecuteStatus::kUnsupported &&
+        (fetched.instructionHalfword & 0xFF00U) == 0x4500U &&
+        instructionAddress <= 0xFFFFFFFBU) {
+        const unsigned rn = (fetched.instructionHalfword & 7U)
+                | ((fetched.instructionHalfword >> 4U) & 8U);
+        const unsigned rm = (fetched.instructionHalfword >> 3U) & 15U;
+        const std::uint32_t lhs = rn == 15U ? instructionAddress + 4U : state.registers[rn];
+        const std::uint32_t rhs = rm == 15U ? instructionAddress + 4U : state.registers[rm];
+        const std::uint32_t result = lhs - rhs;
+        writeArmStatusFlag(state, ArmStatusFlag::Negative, (result & 0x80000000U) != 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Carry, lhs >= rhs);
+        writeArmStatusFlag(state, ArmStatusFlag::Overflow,
+                ((lhs ^ rhs) & (lhs ^ result) & 0x80000000U) != 0U);
+        execution = ArmThumbExecuteStatus::kExecuted;
+    }
     // Thumb high-register ADD/MOV with a PC operand. PC reads use the
     // architectural Thumb pipeline value; writes remain in Thumb state.
     if (execution == ArmThumbExecuteStatus::kUnsupported &&
