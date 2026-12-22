@@ -511,6 +511,28 @@ int main() {
     assert(readArmRegister(failedPopState, 13U, value) && value == 16U);
     assert(readArmRegister(failedPopState, 0U, value) && value == 0x12345678U);
 
+    // A valid PUSH followed by POP must round-trip a low register and SP.
+    std::array<std::uint8_t, 16U> validStackBytes{};
+    ArmMemoryBus validStackMemory(validStackBytes.data(), validStackBytes.size());
+    assert(validStackMemory.write16(0U, 0xB401U)); // PUSH {R0}
+    assert(validStackMemory.write16(2U, 0xBC01U)); // POP {R0}
+    ArmCpuState validStackState{};
+    writeArmInstructionSetState(
+            validStackState, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(validStackState, 13U, 16U));
+    assert(writeArmRegister(validStackState, 0U, 0x89ABCDEFU));
+    const auto validPush = executeArmThumbProgramStep(
+            CpuTarget::kArm11, validStackState, validStackMemory);
+    assert(validPush == ArmProgramStepStatus::kExecuted);
+    assert(readArmRegister(validStackState, 13U, value) && value == 12U);
+    assert(validStackMemory.read32(12U, value) && value == 0x89ABCDEFU);
+    assert(writeArmRegister(validStackState, 0U, 0U));
+    const auto validPop = executeArmThumbProgramStep(
+            CpuTarget::kArm11, validStackState, validStackMemory);
+    assert(validPop == ArmProgramStepStatus::kExecuted);
+    assert(readArmRegister(validStackState, 0U, value) && value == 0x89ABCDEFU);
+    assert(readArmRegister(validStackState, 13U, value) && value == 16U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
