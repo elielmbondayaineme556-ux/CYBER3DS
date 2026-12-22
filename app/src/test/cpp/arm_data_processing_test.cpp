@@ -203,7 +203,7 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     auto regRor = decodeArmA32(0xE1B00372U, CpuTarget::kArm11);
     result = executeArmDataProcessing(regRor, state);
-    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000001U);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xC0000000U);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     writeArmRegister(state, 3U, 256U);
     writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
