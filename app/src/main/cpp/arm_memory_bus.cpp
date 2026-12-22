@@ -5,7 +5,9 @@ namespace cyber3ds {
 ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
                            const InputPort* inputPort, std::uint32_t inputPortBase,
                            std::uint32_t ramBase, bool writable) noexcept
-    : data_(data), sizeBytes_(data == nullptr ? 0U : sizeBytes),
+    : data_(data), sizeBytes_(data == nullptr ? 0U :
+          (sizeBytes > 0x100000000ULL - ramBase
+              ? static_cast<std::size_t>(0x100000000ULL - ramBase) : sizeBytes)),
       inputPort_(inputPort), inputPortBase_(inputPortBase),
       ramBase_(ramBase), writable_(writable) {}
 
