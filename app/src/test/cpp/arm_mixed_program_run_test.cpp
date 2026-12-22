@@ -382,6 +382,51 @@ int main() {
     assert(conditionState.registers == beforeConditionRegisters);
     assert(conditionMemory.read32(0U, value) && value == 0x55667788U);
 
+    // Exercise IA, IB, DA and DB addressing with writeback for STM and LDM.
+    const auto verifyMultipleMode = [&](std::uint32_t stmWord, std::uint32_t ldmWord,
+                                        std::uint32_t firstAddress,
+                                        std::uint32_t updatedBase) {
+        std::array<std::uint8_t, 64U> modeBytes{};
+        ArmMemoryBus modeMemory(modeBytes.data(), modeBytes.size());
+        ArmCpuState modeStore{};
+        assert(writeArmRegister(modeStore, 4U, 16U));
+        assert(writeArmRegister(modeStore, 0U, 0x10203040U));
+        assert(writeArmRegister(modeStore, 2U, 0x50607080U));
+        const auto stored = executeArmA32MemoryTransfer(
+                stmWord, CpuTarget::kArm11, modeStore, modeMemory);
+        assert(stored.status == ArmMemoryTransferStatus::kExecuted);
+        assert(stored.address == firstAddress);
+        assert(readArmRegister(modeStore, 4U, value) && value == updatedBase);
+        assert(modeMemory.read32(firstAddress, value) && value == 0x10203040U);
+        assert(modeMemory.read32(firstAddress + 4U, value) && value == 0x50607080U);
+
+        ArmCpuState modeLoad{};
+        assert(writeArmRegister(modeLoad, 4U, 16U));
+        const auto loaded = executeArmA32MemoryTransfer(
+                ldmWord, CpuTarget::kArm11, modeLoad, modeMemory);
+        assert(loaded.status == ArmMemoryTransferStatus::kExecuted);
+        assert(loaded.address == firstAddress);
+        assert(readArmRegister(modeLoad, 0U, value) && value == 0x10203040U);
+        assert(readArmRegister(modeLoad, 2U, value) && value == 0x50607080U);
+        assert(readArmRegister(modeLoad, 4U, value) && value == updatedBase);
+    };
+    verifyMultipleMode(0xE8A40005U, 0xE8B40005U, 16U, 24U); // IA
+    verifyMultipleMode(0xE9A40005U, 0xE9B40005U, 20U, 24U); // IB
+    verifyMultipleMode(0xE8240005U, 0xE8340005U, 12U, 8U);  // DA
+    verifyMultipleMode(0xE9240005U, 0xE9340005U, 8U, 8U);   // DB
+
+    // Without writeback, the base register must remain unchanged.
+    std::array<std::uint8_t, 32U> noWritebackBytes{};
+    ArmMemoryBus noWritebackMemory(noWritebackBytes.data(), noWritebackBytes.size());
+    ArmCpuState noWritebackState{};
+    assert(writeArmRegister(noWritebackState, 4U, 16U));
+    assert(writeArmRegister(noWritebackState, 0U, 0xABCDEF01U));
+    const auto noWriteback = executeArmA32MemoryTransfer(
+            0xE8840001U, CpuTarget::kArm11, noWritebackState, noWritebackMemory);
+    assert(noWriteback.status == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(noWritebackState, 4U, value) && value == 16U);
+    assert(noWritebackMemory.read32(16U, value) && value == 0xABCDEF01U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
