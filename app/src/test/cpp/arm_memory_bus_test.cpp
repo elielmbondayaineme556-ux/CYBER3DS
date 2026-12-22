@@ -120,6 +120,22 @@ int main() {
     assert(!multi.canWrite32(0x2000U));
     assert(!multi.read32(0x1FFFU, v32));
     assert(!multi.mapBank(secondary.data(), secondary.size(), 0x3000U, true));
+
+    // A three-region layout models separate code, read-only data and writable
+    // data buffers without allocating a contiguous guest RAM image.
+    std::array<std::uint8_t, 8U> codeRegion{}, roRegion{}, dataRegion{};
+    ArmMemoryBus threeRegions(codeRegion.data(), codeRegion.size(), nullptr,
+                              0U, 0x00100000U, false);
+    assert(threeRegions.mapBank(roRegion.data(), roRegion.size(),
+                                0x00101000U, false));
+    assert(threeRegions.mapBank(dataRegion.data(), dataRegion.size(),
+                                0x00102000U, true));
+    assert(threeRegions.write32(0x00102000U, 0xA1B2C3D4U));
+    assert(threeRegions.read32(0x00102000U, v32) && v32 == 0xA1B2C3D4U);
+    assert(!threeRegions.write32(0x00100000U, 0U));
+    assert(!threeRegions.write32(0x00101000U, 0U));
+    assert(!threeRegions.mapBank(bank.data(), bank.size(), 0x00103000U, true));
+    assert(!threeRegions.read32(0x00103000U, v32));
     ArmMemoryBus invalid(primary.data(), primary.size(), &port, base);
     assert(!invalid.mapBank(secondary.data(), secondary.size(), 4U, true));
     assert(!invalid.mapBank(secondary.data(), secondary.size(), base, true));
