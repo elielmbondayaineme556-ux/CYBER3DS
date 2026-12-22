@@ -432,4 +432,29 @@ int main() {
         assert(retry.status == ArmInterruptStepStatus::kInstructionExecuted);
         assert(state.registers[0] == 123U && state.registers[15] == 104U);
     }
+
+    // Thumb LDR bus fault enters abort mode; retry resumes in Thumb.
+    {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x3FU;
+        state.registers[15] = 100U;
+        state.registers[1] = 300U;
+        assert(memory.write16(100U, 0x6808U)); // LDR R0, [R1]
+        assert(memory.write32(16U, 0xE25EF008U)); // SUBS PC, LR, #8
+        auto fault = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                           banks, {}, 0U, 0U);
+        assert(fault.status == ArmInterruptStepStatus::kDataAbortTaken);
+        assert(state.registers[15] == 16U && state.registers[14] == 108U);
+        auto ret = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                         banks, {}, 0U, 0U);
+        assert(ret.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(state.registers[15] == 100U && state.cpsr == 0x3FU);
+        state.registers[1] = 200U;
+        assert(memory.write32(200U, 123U));
+        auto retry = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                           banks, {}, 0U, 0U);
+        assert(retry.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(state.registers[0] == 123U && state.registers[15] == 102U);
+    }
 }
