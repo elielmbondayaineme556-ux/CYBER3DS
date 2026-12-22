@@ -907,6 +907,14 @@ jobs:
             -o /tmp/cyber3ds-both-irq-test
           /tmp/cyber3ds-both-irq-test
 
+      - name: Test nested IRQ FIQ restoration
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_nested_exception_test.cpp \
+            -o /tmp/cyber3ds-nested-exception-test
+          /tmp/cyber3ds-nested-exception-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
