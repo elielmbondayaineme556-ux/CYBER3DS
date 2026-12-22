@@ -108,4 +108,22 @@ int main() {
     assert(state.arm11.cpsr == 0x10U && state.arm11.registers[15] == 0x104U);
     assert(state.arm11.registers[0] == 0x11U);
     assert(state.arm9.cpsr == 0x1FU && state.arm9.registers[15] == 0x80U);
+
+    // Pending IRQs are isolated per CPU and survive masking until accepted.
+    state = DualCpuState{};
+    state.arm9.cpsr = 0x90U; // IRQ masked on ARM9.
+    state.arm11.cpsr = 0x10U;
+    requestDualInterrupt(state, CpuId::Arm9, ArmExceptionKind::kIrq);
+    requestDualInterrupt(state, CpuId::Arm11, ArmExceptionKind::kIrq);
+    assert(deliverPendingDualInterrupt(state, CpuId::Arm9, 0U, 0x204U)
+            == ArmInterruptDelivery::kMasked);
+    assert(state.arm9Pending.irq && state.arm11Pending.irq);
+    assert(deliverPendingDualInterrupt(state, CpuId::Arm11, 0U, 0x304U)
+            == ArmInterruptDelivery::kDelivered);
+    assert(!state.arm11Pending.irq && state.arm9Pending.irq);
+    state.arm9.cpsr &= ~0x80U;
+    assert(deliverPendingDualInterrupt(state, CpuId::Arm9, 0U, 0x204U)
+            == ArmInterruptDelivery::kDelivered);
+    assert(!state.arm9Pending.irq && state.arm9.registers[15] == 24U);
+    assert(state.arm11.registers[14] == 0x304U);
 }
