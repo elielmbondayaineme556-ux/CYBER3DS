@@ -452,3 +452,51 @@ int main() {
     assert(invalidSourceContext.userSystem.sp == 0U);
     assert(invalidSourceContext.userSystem.lr == 0U);
 }
+
+    // Exception-mode banks must remain independent when several exception
+    // classes are entered sequentially on the same CPU context.
+    ArmCpuState bankIsolationCpu{};
+    ArmExceptionContext bankIsolationContext{};
+    bankIsolationCpu.cpsr = 0x10U;
+    bankIsolationCpu.registers[13] = 0x1000U;
+    bankIsolationCpu.registers[14] = 0x1100U;
+    const auto svcPlan = planArmException(
+            ArmExceptionKind::kSoftwareInterrupt, 0U,
+            bankIsolationCpu.cpsr, 0x1200U);
+    assert(enterArmException(bankIsolationCpu, bankIsolationContext, svcPlan));
+    bankIsolationCpu.registers[13] = 0x1300U;
+    bankIsolationCpu.registers[14] = 0x1400U;
+    assert(returnFromArmException(bankIsolationCpu, bankIsolationContext, 0x1200U));
+    bankIsolationCpu.cpsr = 0x10U;
+    bankIsolationCpu.registers[13] = 0x2000U;
+    bankIsolationCpu.registers[14] = 0x2100U;
+    const auto abortPlan = planArmException(
+            ArmExceptionKind::kDataAbort, 0U,
+            bankIsolationCpu.cpsr, 0x2200U);
+    assert(enterArmException(bankIsolationCpu, bankIsolationContext, abortPlan));
+    bankIsolationCpu.registers[13] = 0x2300U;
+    bankIsolationCpu.registers[14] = 0x2400U;
+    assert(returnFromArmException(bankIsolationCpu, bankIsolationContext, 0x2200U));
+    const auto* svcBank = exceptionBank(bankIsolationContext.banks, 0x13U);
+    const auto* abortBank = exceptionBank(bankIsolationContext.banks, 0x17U);
+    assert(svcBank != nullptr && abortBank != nullptr);
+    assert(svcBank->sp == 0x1300U && svcBank->lr == 0x1400U);
+    assert(svcBank->spsr == 0x10U);
+    assert(abortBank->sp == 0x2300U && abortBank->lr == 0x2400U);
+    assert(abortBank->spsr == 0x10U);
+
+    // A normal User-mode CPU has no SPSR bank and cannot perform an
+    // exception return; rejection must leave all active registers intact.
+    ArmCpuState userReturnCpu{};
+    ArmExceptionContext userReturnContext{};
+    userReturnCpu.cpsr = 0x10U;
+    userReturnCpu.registers[8] = 0x8888U;
+    userReturnCpu.registers[13] = 0x1313U;
+    userReturnCpu.registers[14] = 0x1414U;
+    userReturnCpu.registers[15] = 0x1515U;
+    assert(!returnFromArmException(userReturnCpu, userReturnContext, 0x3030U));
+    assert(userReturnCpu.cpsr == 0x10U);
+    assert(userReturnCpu.registers[8] == 0x8888U);
+    assert(userReturnCpu.registers[13] == 0x1313U);
+    assert(userReturnCpu.registers[14] == 0x1414U);
+    assert(userReturnCpu.registers[15] == 0x1515U);
