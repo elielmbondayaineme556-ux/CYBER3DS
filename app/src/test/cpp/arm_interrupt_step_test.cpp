@@ -475,4 +475,31 @@ int main() {
         assert(returnFromArmException(state, banks, 100U));
         assert(state.cpsr == 0x3FU);
     }
+    // IRQ taken at a Thumb instruction boundary uses the same +4 LR
+    // adjustment as A32; the exception return resumes the next Thumb opcode.
+    {
+        ArmCpuState thumbIrq{};
+        ArmExceptionContext thumbIrqContext{};
+        thumbIrq.cpsr = 0x3FU; // System mode, Thumb state, FIQ masked.
+        thumbIrq.registers[15] = 160U;
+        assert(memory.write16(160U, 0x2001U)); // MOVS R0, #1.
+        assert(memory.write32(24U, 0xE25EF004U)); // SUBS PC, LR, #4.
+        const auto taken = stepArmWithInterrupts(
+                CpuTarget::kArm11, thumbIrq, memory, thumbIrqContext,
+                {true, false}, 0U, 164U);
+        assert(taken.status == ArmInterruptStepStatus::kInterruptTaken);
+        assert(thumbIrq.registers[14] == 164U);
+        assert(thumbIrq.registers[15] == 24U);
+        const auto returned = stepArmWithInterrupts(
+                CpuTarget::kArm11, thumbIrq, memory, thumbIrqContext,
+                {}, 0U, 0U);
+        assert(returned.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(thumbIrq.cpsr == 0x3FU && thumbIrq.registers[15] == 160U);
+        const auto resumed = stepArmWithInterrupts(
+                CpuTarget::kArm11, thumbIrq, memory, thumbIrqContext,
+                {}, 0U, 0U);
+        assert(resumed.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(thumbIrq.registers[0] == 1U && thumbIrq.registers[15] == 162U);
+    }
+
 }
