@@ -533,6 +533,34 @@ int main() {
     assert(readArmRegister(validStackState, 0U, value) && value == 0x89ABCDEFU);
     assert(readArmRegister(validStackState, 13U, value) && value == 16U);
 
+    // PUSH {R0, LR} followed by POP {R0, PC} must restore the
+    // low register and perform Thumb interworking using the loaded PC bit 0.
+    std::array<std::uint8_t, 96U> interworkBytes{};
+    ArmMemoryBus interworkMemory(interworkBytes.data(), interworkBytes.size());
+    assert(interworkMemory.write16(0U, 0xB501U)); // PUSH {R0, LR}
+    assert(interworkMemory.write16(2U, 0xBD01U)); // POP {R0, PC}
+    ArmCpuState interworkState{};
+    writeArmInstructionSetState(
+            interworkState, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(interworkState, 13U, 64U));
+    assert(writeArmRegister(interworkState, 0U, 0x13572468U));
+    assert(writeArmRegister(interworkState, 14U, 0x00000021U));
+    const auto interworkPush = executeArmThumbProgramStep(
+            CpuTarget::kArm11, interworkState, interworkMemory);
+    assert(interworkPush == ArmProgramStepStatus::kExecuted);
+    assert(readArmRegister(interworkState, 13U, value) && value == 56U);
+    assert(interworkMemory.read32(56U, value) && value == 0x13572468U);
+    assert(interworkMemory.read32(60U, value) && value == 0x00000021U);
+    assert(writeArmRegister(interworkState, 0U, 0U));
+    const auto interworkPop = executeArmThumbProgramStep(
+            CpuTarget::kArm11, interworkState, interworkMemory);
+    assert(interworkPop == ArmProgramStepStatus::kExecuted);
+    assert(readArmRegister(interworkState, 0U, value) && value == 0x13572468U);
+    assert(readArmRegister(interworkState, 13U, value) && value == 64U);
+    assert(readArmRegister(interworkState, kArmProgramCounter, value) && value == 0x20U);
+    assert(readArmInstructionSetState(interworkState) ==
+            ArmInstructionSetState::kThumb);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
