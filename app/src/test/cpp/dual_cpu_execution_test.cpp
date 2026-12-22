@@ -45,4 +45,34 @@ int main() {
     // Interrupt state is kept per CPU; an ARM9 pending IRQ does not leak.
     state.arm9Pending.irq = true;
     assert(state.arm9Pending.irq && !state.arm11Pending.irq);
+
+    // A pending ARM9 IRQ is delivered to its own vector and does not
+    // interrupt ARM11, which continues executing its independent program.
+    std::array<std::uint8_t, 128> irqArm9Bytes{};
+    std::array<std::uint8_t, 128> irqArm11Bytes{};
+    ArmMemoryBus irqArm9Memory(irqArm9Bytes.data(), irqArm9Bytes.size());
+    ArmMemoryBus irqArm11Memory(irqArm11Bytes.data(), irqArm11Bytes.size());
+    assert(irqArm9Memory.write32(24U, 0xE1A00000U)); // IRQ vector: MOV R0,R0
+    assert(irqArm9Memory.write32(64U, 0xE0810002U)); // interrupted ADD
+    assert(irqArm11Memory.write32(0U, 0xE0810002U)); // independent ADD
+    DualCpuState irqState{};
+    irqState.arm9.cpsr = 0x1FU; // System mode, IRQ unmasked
+    irqState.arm9.registers[15] = 64U;
+    irqState.arm9.registers[1] = 7U;
+    irqState.arm9.registers[2] = 9U;
+    irqState.arm11.cpsr = 0x1FU;
+    irqState.arm11.registers[15] = 0U;
+    irqState.arm11.registers[1] = 20U;
+    irqState.arm11.registers[2] = 3U;
+    irqState.arm9Pending.irq = true;
+    const std::array<ArmInterruptLines, 1> quietLines{};
+    DualCpuInterruptInputs irqInputs{
+            quietLines.data(), 1U, quietLines.data(), 1U, 0U, 0U};
+    DualCpuExecution irqRunner(1U);
+    const auto irqResult = irqRunner.run(irqState, arm9Module, arm11Module,
+            irqArm9Memory, irqArm11Memory, irqInputs, 2U);
+    assert(!irqResult.stopped && irqResult.slicesCompleted == 2U);
+    assert(irqState.arm9.registers[15] == 24U); // ARM9 entered IRQ vector
+    assert(irqState.arm11.registers[0] == 23U); // ARM11 executed normally
+    assert(irqState.arm11.registers[15] == 4U);
 }
