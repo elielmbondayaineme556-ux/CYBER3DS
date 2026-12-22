@@ -38,6 +38,24 @@ int main() {
                 cmp.operation == ArmDataOperation::kCmp && cmp.set_flags,
                 "CMP immédiat reconnu");
 
+    const auto tst = decodeArmA32(0xE3100001U, CpuTarget::kArm11);
+    ok &= check(tst.status == ArmDecodeStatus::kDecoded &&
+                tst.operation == ArmDataOperation::kTst && tst.set_flags,
+                "TST immédiat reconnu");
+
+    const auto teq = decodeArmA32(0xE3300001U, CpuTarget::kArm11);
+    ok &= check(teq.status == ArmDecodeStatus::kDecoded &&
+                teq.operation == ArmDataOperation::kTeq && teq.set_flags,
+                "TEQ immédiat reconnu");
+
+    const auto malformedTst = decodeArmA32(0xE3101001U, CpuTarget::kArm11);
+    ok &= check(malformedTst.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "TST avec Rd non nul rejeté");
+
+    const auto malformedTestFlags = decodeArmA32(0xE2100001U, CpuTarget::kArm11);
+    ok &= check(malformedTestFlags.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "TST sans mise à jour des indicateurs rejeté");
+
     const auto malformedRegister = decodeArmA32(0xE0000090U, CpuTarget::kArm11);
     ok &= check(malformedRegister.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "encodage registre réservé rejeté");
