@@ -52,6 +52,23 @@ int main() {
     assert(readArmRegister(branchState, kArmProgramCounter, value) && value == 8U);
     assert(readArmInstructionSetState(branchState) == ArmInstructionSetState::kA32);
 
+    // A negative A32 branch displacement must sign-extend the 24-bit
+    // immediate and branch relative to the architectural PC (address + 8).
+    std::array<std::uint8_t, 16U> backwardBranchBytes{};
+    ArmMemoryBus backwardBranchMemory(
+            backwardBranchBytes.data(), backwardBranchBytes.size());
+    assert(backwardBranchMemory.write32(8U, 0xEAFFFFFDU)); // B -3 words
+    ArmCpuState backwardBranchState{};
+    assert(writeArmRegister(backwardBranchState, kArmProgramCounter, 8U));
+    const auto backwardBranch = executeArmA32ProgramStep(
+            CpuTarget::kArm11, backwardBranchState, backwardBranchMemory);
+    assert(backwardBranch.status == ArmProgramStepStatus::kExecuted);
+    assert(backwardBranch.pcBefore == 8U && backwardBranch.pcAfter == 4U);
+    assert(readArmRegister(backwardBranchState, kArmProgramCounter, value) &&
+            value == 4U);
+    assert(readArmInstructionSetState(backwardBranchState) ==
+            ArmInstructionSetState::kA32);
+
     // BX PC reads the architectural A32 PC value (instruction address + 8).
     // The aligned target remains in A32 state because that value is word-aligned.
     std::array<std::uint8_t, 16U> bxPcBytes{};
