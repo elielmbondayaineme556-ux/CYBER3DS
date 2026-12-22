@@ -518,4 +518,40 @@ int main() {
         assert(thumbIrq.registers[0] == 1U && thumbIrq.registers[15] == 162U);
     }
 
+    // A32 and Thumb Data Abort return addresses must not wrap at 32-bit top.
+    // The mapped high bank makes instruction fetch succeed while data access faults.
+    {
+        std::array<std::uint8_t, 4> highCode{};
+        ArmMemoryBus highMemory(nullptr, 0U);
+        assert(highMemory.mapBank(highCode.data(), highCode.size(), 0xFFFFFFF8U, true));
+        assert(highMemory.write32(0xFFFFFFF8U, 0xE5910000U)); // LDR R0, [R1]
+        ArmCpuState high{};
+        ArmExceptionContext highBanks{};
+        high.cpsr = 0x1FU;
+        high.registers[15] = 0xFFFFFFF8U;
+        high.registers[1] = 300U;
+        high.registers[0] = 0x12345678U;
+        const auto before = high;
+        auto stopped = stepArmWithInterrupts(CpuTarget::kArm11, high, highMemory,
+                                              highBanks, {}, 0U, 0U);
+        assert(stopped.status == ArmInterruptStepStatus::kStopped);
+        assert(high.cpsr == before.cpsr && high.registers == before.registers);
+    }
+    {
+        std::array<std::uint8_t, 2> highCode{};
+        ArmMemoryBus highMemory(nullptr, 0U);
+        assert(highMemory.mapBank(highCode.data(), highCode.size(), 0xFFFFFFFEU, true));
+        assert(highMemory.write16(0xFFFFFFFEU, 0x6808U)); // LDR R0, [R1]
+        ArmCpuState high{};
+        ArmExceptionContext highBanks{};
+        high.cpsr = 0x3FU;
+        high.registers[15] = 0xFFFFFFFEU;
+        high.registers[1] = 300U;
+        high.registers[0] = 0x12345678U;
+        const auto before = high;
+        auto stopped = stepArmWithInterrupts(CpuTarget::kArm11, high, highMemory,
+                                              highBanks, {}, 0U, 0U);
+        assert(stopped.status == ArmInterruptStepStatus::kStopped);
+        assert(high.cpsr == before.cpsr && high.registers == before.registers);
+    }
 }
