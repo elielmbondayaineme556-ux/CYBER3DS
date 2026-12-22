@@ -44,6 +44,11 @@ int main() {
     ThreeDsxArmMemoryView rejected(info, buffers, overlap);
     assert(!rejected.valid());
 
+    ThreeDsxSegmentBuffers aliased = buffers;
+    aliased.readOnly = code.data();
+    ThreeDsxArmMemoryView aliasRejected(info, aliased, bases);
+    assert(!aliasRejected.valid());
+
     ThreeDsxSegmentBuffers tooSmall = buffers;
     tooSmall.dataCapacity = 4U;
     ThreeDsxArmMemoryView insufficient(info, tooSmall, bases);
