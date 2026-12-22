@@ -1,8 +1,25 @@
 #include "gpu_command_processor.h"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 namespace cyber3ds {
+namespace {
+bool validVertex(const RasterVertex& v) noexcept {
+    return std::isfinite(v.x) && std::isfinite(v.y) &&
+           std::isfinite(v.depth) && v.depth >= 0.0F && v.depth <= 1.0F;
+}
+bool validCommand(const GpuCommand& command) noexcept {
+    switch (command.type) {
+        case GpuCommandType::Clear:
+            return true;
+        case GpuCommandType::Triangle:
+            return validVertex(command.a) && validVertex(command.b) &&
+                   validVertex(command.c);
+    }
+    return false;
+}
+}
 bool GpuCommandProcessor::enqueueClear(std::uint32_t rgba) noexcept {
     if (commandCount_ >= kMaxCommands) return false;
     GpuCommand command;
@@ -26,15 +43,19 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
     if (!width || !height ||
         width > std::numeric_limits<std::size_t>::max() / height ||
         !depthBuffer || depthCount < width * height) return false;
+
+    // Validate the complete batch first: malformed later commands must not
+    // leave a partially rendered frame behind.
+    for (std::size_t i = 0U; i < commandCount_; ++i) {
+        if (!validCommand(commands_[i])) return false;
+    }
     for (std::size_t i = 0U; i < commandCount_; ++i) {
         const auto& command = commands_[i];
         if (command.type == GpuCommandType::Clear) {
             target.fillRect(0U, 0U, width, height, command.color);
             std::fill(depthBuffer, depthBuffer + width * height, 1.0F);
-        } else if (command.type == GpuCommandType::Triangle) {
-            if (!rasterizeTriangle(target, width, height, depthBuffer, depthCount,
-                    command.a, command.b, command.c)) return false;
-        } else {
+        } else if (!rasterizeTriangle(target, width, height, depthBuffer, depthCount,
+                                      command.a, command.b, command.c)) {
             return false;
         }
     }
