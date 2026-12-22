@@ -2,6 +2,7 @@
 #include "arm_memory_transfer.h"
 #include "arm_raw_program_loader.h"
 #include "arm_session.h"
+#include "arm_unified_step.h"
 
 #include <array>
 #include <cassert>
@@ -426,6 +427,28 @@ int main() {
     assert(noWriteback.status == ArmMemoryTransferStatus::kExecuted);
     assert(readArmRegister(noWritebackState, 4U, value) && value == 16U);
     assert(noWritebackMemory.read32(16U, value) && value == 0xABCDEF01U);
+
+    // The unified dispatcher must expose memory-transfer completion
+    // consistently through both its decode/execution and memory status fields.
+    std::array<std::uint8_t, 8U> unifiedBytes{};
+    ArmMemoryBus unifiedMemory(unifiedBytes.data(), unifiedBytes.size());
+    assert(unifiedMemory.write32(4U, 0x76543210U));
+    ArmCpuState unifiedState{};
+    assert(writeArmRegister(unifiedState, 1U, 0U));
+    assert(writeArmRegister(unifiedState, 2U, 2U));
+    const auto unifiedLoad = executeArmA32UnifiedStep(
+            0xE7910082U, CpuTarget::kArm11, unifiedState, unifiedMemory);
+    assert(unifiedLoad.kind == ArmUnifiedStepKind::kMemoryTransfer);
+    assert(unifiedLoad.decodeStatus == ArmDecodeStatus::kDecoded);
+    assert(unifiedLoad.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(unifiedLoad.memoryStatus == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(unifiedState, 0U, value) && value == 0x76543210U);
+
+    const auto unifiedCondition = executeArmA32UnifiedStep(
+            0x05910000U, CpuTarget::kArm11, unifiedState, unifiedMemory);
+    assert(unifiedCondition.decodeStatus == ArmDecodeStatus::kDecoded);
+    assert(unifiedCondition.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(unifiedCondition.memoryStatus == ArmMemoryTransferStatus::kConditionFailed);
 
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
