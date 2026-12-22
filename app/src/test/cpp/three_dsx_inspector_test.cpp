@@ -38,6 +38,16 @@ int main() {
     assert(info.minimumFileSize == file.size());
     assert(info.totalRelocationEntries == 0U);
 
+    auto headerOnly = validFile();
+    headerOnly.resize(32U);
+    assert(inspectThreeDsx(headerOnly.data(), headerOnly.size(), info) ==
+           ThreeDsxStatus::kTruncatedRelocationHeaders);
+
+    auto partialRelocationHeaders = validFile();
+    partialRelocationHeaders.resize(32U + 23U);
+    assert(inspectThreeDsx(partialRelocationHeaders.data(), partialRelocationHeaders.size(), info) ==
+           ThreeDsxStatus::kTruncatedRelocationHeaders);
+
     auto badMagic = file; badMagic[0] = 'X';
     assert(inspectThreeDsx(badMagic.data(), badMagic.size(), info) == ThreeDsxStatus::kBadMagic);
 
