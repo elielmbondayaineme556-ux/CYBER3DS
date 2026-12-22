@@ -69,6 +69,23 @@ int main() {
     assert(readArmInstructionSetState(backwardBranchState) ==
             ArmInstructionSetState::kA32);
 
+    // A branch whose signed target falls below address zero must be
+    // rejected without changing the architectural PC or instruction state.
+    std::array<std::uint8_t, 8U> underflowBranchBytes{};
+    ArmMemoryBus underflowBranchMemory(
+            underflowBranchBytes.data(), underflowBranchBytes.size());
+    assert(underflowBranchMemory.write32(0U, 0xEAFFFFFDU)); // B -3 words
+    ArmCpuState underflowBranchState{};
+    assert(writeArmRegister(underflowBranchState, kArmProgramCounter, 0U));
+    const auto underflowBranchRegistersBefore = underflowBranchState.registers;
+    const auto underflowBranchCpsrBefore = underflowBranchState.cpsr;
+    const auto underflowBranch = executeArmA32ProgramStep(
+            CpuTarget::kArm11, underflowBranchState, underflowBranchMemory);
+    assert(underflowBranch.status == ArmProgramStepStatus::kUnsupportedInstruction);
+    assert(underflowBranch.pcBefore == 0U && underflowBranch.pcAfter == 0U);
+    assert(underflowBranchState.registers == underflowBranchRegistersBefore);
+    assert(underflowBranchState.cpsr == underflowBranchCpsrBefore);
+
     // BX PC reads the architectural A32 PC value (instruction address + 8).
     // The aligned target remains in A32 state because that value is word-aligned.
     std::array<std::uint8_t, 16U> bxPcBytes{};
