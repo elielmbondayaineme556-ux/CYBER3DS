@@ -268,5 +268,44 @@ int main() {
     assert(mem.read32(0x1000U, value) && value == 0x11112222U);
     assert(mem.read32(0x1004U, value) && value == 0x33334444U);
     assert(s.registers[1] == 0x1008U && s.registers[15] == 2U);
+    // PUSH/POP use the memory bus mappings, including the secondary bank.
+    assert(mem.write16(0, 0xB505)); // PUSH {r0, r2, lr}
+    s.registers[13] = 0x100CU; s.registers[0] = 0x10101010U;
+    s.registers[2] = 0x20202020U; s.registers[14] = 0xEEEEEEEEU;
+    s.registers[15] = 0U;
+    a = executeArmThumbFetchedStep(0, s, mem);
+    assert(a.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[13] == 0x1000U);
+    assert(mem.read32(0x1000U, value) && value == 0x10101010U);
+    assert(mem.read32(0x1004U, value) && value == 0x20202020U);
+    assert(mem.read32(0x1008U, value) && value == 0xEEEEEEEEU);
+    assert(mem.write16(0, 0xBD05)); // POP {r0, r2, pc}
+    assert(mem.write32(0x1000U, 0xAAAAAAAAU));
+    assert(mem.write32(0x1004U, 0xBBBBBBBBU));
+    assert(mem.write32(0x1008U, 0x00000101U));
+    s.registers[13] = 0x1000U; s.registers[0] = 1U;
+    s.registers[2] = 2U; s.registers[15] = 0U;
+    a = executeArmThumbFetchedStep(0, s, mem);
+    assert(a.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[0] == 0xAAAAAAAAU && s.registers[2] == 0xBBBBBBBBU);
+    assert(s.registers[13] == 0x100CU && s.registers[15] == 0x100U);
+    // POP must not partially update registers if a later stack read faults.
+    assert(mem.write16(0, 0xBC03)); // POP {r0, r1}
+    assert(mem.write32(28U, 0xDEADBEEFU));
+    s.registers[13] = 28U; s.registers[0] = 0x11111111U;
+    s.registers[1] = 0x22222222U; s.registers[15] = 0U;
+    a = executeArmThumbFetchedStep(0, s, mem);
+    assert(a.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(s.registers[0] == 0x11111111U && s.registers[1] == 0x22222222U);
+    assert(s.registers[13] == 28U && s.registers[15] == 0U);
+    // PUSH must validate the full frame before writing its first word.
+    assert(mem.write16(0, 0xB403)); // PUSH {r0, r1}
+    assert(mem.write32(28U, 0x13579BDFU));
+    s.registers[13] = 36U; s.registers[0] = 0xAAAAAAAAU;
+    s.registers[1] = 0xBBBBBBBBU; s.registers[15] = 0U;
+    a = executeArmThumbFetchedStep(0, s, mem);
+    assert(a.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(s.registers[13] == 36U && s.registers[15] == 0U);
+    assert(mem.read32(28U, value) && value == 0x13579BDFU);
     return 0;
 }
