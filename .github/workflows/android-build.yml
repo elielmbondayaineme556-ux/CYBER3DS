@@ -795,6 +795,14 @@ jobs:
             -o /tmp/cyber3ds-reverse-irq-test
           /tmp/cyber3ds-reverse-irq-test
 
+      - name: Test dual CPU runner context
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_runner_context_test.cpp \
+            -o /tmp/cyber3ds-runner-context-test
+          /tmp/cyber3ds-runner-context-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
