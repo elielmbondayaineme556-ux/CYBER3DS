@@ -295,6 +295,18 @@ int main() {
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
 
+    // ANDS with a rotated immediate takes C from the shifter and preserves V.
+    writeArmRegister(state, 1U, 0xFFFFFFFFU);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+    auto andsRotated = decodeArmA32(0xE2118480U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(andsRotated, state);
+    assert(result.status == ArmExecutionStatus::kExecuted &&
+           result.value == 0x80000000U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
     std::cout << "ARM bounded data-processing tests passed\n";
     return 0;
 }
