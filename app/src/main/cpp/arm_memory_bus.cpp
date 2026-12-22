@@ -12,6 +12,16 @@ ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
 
 bool ArmMemoryBus::contains(std::uint32_t address,
                             std::size_t width) const noexcept {
+    // Reject accesses crossing the 32-bit guest address boundary, even on
+    // hosts with a wider size_t. The input registers are a separate,
+    // read-only window: partial or overlapping accesses must not alias RAM.
+    if (width == 0U || width - 1U > 0xFFFFFFFFU - address) return false;
+    if (inputPort_ != nullptr) {
+        const std::uint64_t start = address;
+        const std::uint64_t end = start + width;
+        const std::uint64_t base = inputPortBase_;
+        if (start < base + 12U && end > base) return false;
+    }
     const std::size_t offset = static_cast<std::size_t>(address);
     return data_ != nullptr && offset <= sizeBytes_ &&
            width <= sizeBytes_ - offset;
