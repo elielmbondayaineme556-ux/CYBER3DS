@@ -48,4 +48,21 @@ int main() {
     assert(m9.read32(128, value) && value == 0);
     assert(m11.read32(128, value) && value == 123);
     assert(m9.read32(0, value) && value == 0xE3A00007U);
+    // An ARM11 IRQ must not change ARM9 or execute an instruction.
+    DualCpuState irqState{};
+    irqState.arm9.cpsr = irqState.arm11.cpsr = 0x1FU;
+    irqState.arm11.registers[15] = 64;
+    DualCpuBoundary irq{};
+    irq.lines.irq = true;
+    irq.returnAddress = 68;
+    auto delivered = stepDualCpu(CpuId::Arm11, irqState, m11, irq);
+    assert(delivered.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(irqState.arm11.registers[15] == 0x18U);
+    assert(irqState.arm11.registers[14] == 68U);
+    assert((irqState.arm11.cpsr & 0x9FU) == 0x92U);
+    assert(irqState.arm9.cpsr == 0x1FU && irqState.arm9.registers[15] == 0);
+    auto nine = stepDualCpu(CpuId::Arm9, irqState, m9, {});
+    assert(nine.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(irqState.arm9.registers[0] == 7 && irqState.arm9.registers[15] == 4);
+    assert(irqState.arm11.registers[15] == 0x18U && irqState.arm11.registers[14] == 68U);
 }
