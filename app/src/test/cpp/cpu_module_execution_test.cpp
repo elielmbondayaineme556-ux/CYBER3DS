@@ -22,8 +22,9 @@ int main() {
     cpu.registers[kArmProgramCounter] = 64U;
     cpu.registers[1] = 7U;
     cpu.registers[2] = 9U;
-    assert(memory.write32(64U, 0xE0810002U)); // ADD R0, R1, R2
+    assert(memory.write32(64U, 0xE0810002U)); // interrupted instruction
     assert(memory.write32(24U, 0xE1A00000U)); // IRQ handler: MOV R0, R0
+    assert(memory.write32(28U, 0xE0810002U)); // resumed code: ADD R0, R1, R2
     const std::array<ArmInterruptLines, 3> lines{{
         {true, false}, {false, false}, {false, false}
     }};
