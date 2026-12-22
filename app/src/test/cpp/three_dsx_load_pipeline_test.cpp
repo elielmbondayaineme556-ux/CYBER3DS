@@ -1,0 +1,68 @@
+#include "three_dsx_relocation.h"
+
+#include <array>
+#include <cassert>
+#include <cstdint>
+#include <vector>
+
+using namespace cyber3ds;
+
+static void put16(std::vector<std::uint8_t>& b, std::size_t p, std::uint16_t v) {
+    b[p] = static_cast<std::uint8_t>(v);
+    b[p + 1U] = static_cast<std::uint8_t>(v >> 8U);
+}
+
+static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) {
+    for (unsigned i = 0U; i < 4U; ++i)
+        b[p + i] = static_cast<std::uint8_t>(v >> (i * 8U));
+}
+
+static std::vector<std::uint8_t> makeHomebrewImage() {
+    // Header + three relocation headers + code(8) + rodata(4) + data(4)
+    // + one absolute and one relative relocation entry for the code segment.
+    std::vector<std::uint8_t> file(32U + 24U + 16U + 8U, 0U);
+    file[0] = '3'; file[1] = 'D'; file[2] = 'S'; file[3] = 'X';
+    put16(file, 4U, 32U);
+    put16(file, 6U, 8U);
+    put32(file, 16U, 8U);
+    put32(file, 20U, 4U);
+    put32(file, 24U, 4U);
+
+    // Segment payload starts at 56. These two code words reference
+    // ROData (image offset 0x1000) and Data (image offset 0x2000).
+    put32(file, 56U, 0x00001000U);
+    put32(file, 60U, 0x10002000U);
+
+    // Code relocation header: one absolute table entry, one relative.
+    put32(file, 32U, 1U);
+    put32(file, 36U, 1U);
+    put16(file, 72U, 0U); put16(file, 74U, 1U);
+    put16(file, 76U, 1U); put16(file, 78U, 1U);
+    return file;
+}
+
+int main() {
+    const auto file = makeHomebrewImage();
+    std::array<std::uint8_t, 8> code{};
+    std::array<std::uint8_t, 4> readOnly{};
+    std::array<std::uint8_t, 4> data{};
+    const ThreeDsxSegmentBuffers buffers{
+        code.data(), code.size(), readOnly.data(), readOnly.size(),
+        data.data(), data.size()
+    };
+
+    ThreeDsxInfo info{};
+    assert(inspectThreeDsx(file.data(), file.size(), info) == ThreeDsxStatus::kValid);
+    assert(loadThreeDsxSegments(file.data(), file.size(), buffers, &info) ==
+           ThreeDsxLoadStatus::kLoaded);
+    assert(readLe32(code.data()) == 0x00001000U);
+    assert(readLe32(code.data() + 4U) == 0x10002000U);
+
+    const ThreeDsxSegmentBases bases{0x00100000U, 0x00101000U, 0x00102000U};
+    assert(applyThreeDsxRelocations(file.data(), file.size(), buffers, bases) ==
+           ThreeDsxRelocationStatus::kApplied);
+
+    assert(readLe32(code.data()) == 0x00101000U);
+    assert(readLe32(code.data() + 4U) == 0x00001FFCU);
+    return 0;
+}
