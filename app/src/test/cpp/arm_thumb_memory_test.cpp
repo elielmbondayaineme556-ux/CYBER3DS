@@ -249,7 +249,7 @@ int main() {
     assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[1]==28U);
     assert(mem.read32(28,value) && value!=0x55556666U);
     // LDMIA/STMIA must honor a separately mapped guest memory bank.
-    std::array<std::uint8_t, 8> bank{};
+    std::array<std::uint8_t, 12> bank{};
     assert(mem.mapBank(bank.data(), bank.size(), 0x1000U, true));
     assert(mem.write32(0x1000U, 0x12345678U));
     assert(mem.write32(0x1004U, 0xABCDEF01U));
