@@ -173,10 +173,32 @@ int main() {
     assert(invalidSession.status == ArmMixedProgramRunStatus::kInvalidStepLimit);
     assert(sessionState.registers == beforeResume.registers);
     assert(sessionState.cpsr == beforeResume.cpsr);
-    const auto resumed = runArmSession(CpuTarget::kArm11,
-            sessionState, sessionBus, 1U);
-    assert(resumed.status == ArmMixedProgramRunStatus::kStepLimitReached ||
-           resumed.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    // A separate two-instruction program verifies deterministic resumption.
+    const std::array<std::uint8_t, 8U> sequence{{
+        0x02U, 0x00U, 0x81U, 0xE0U, // ADD R0, R1, R2
+        0x02U, 0x00U, 0x80U, 0xE0U  // ADD R0, R0, R2
+    }};
+    std::array<std::uint8_t, 8U> sequenceCode{}, sequenceRam{};
+    ArmMemoryBus sequenceBus(sequenceRam.data(), sequenceRam.size());
+    ArmCpuState sequenceState{};
+    assert(prepareArmSession(sequence.data(), sequence.size(), sequenceCode.data(),
+            sequenceCode.size(), 0x2000U, 0x2000U, ArmInstructionSetState::kA32,
+            sequenceRam.data(), sequenceRam.size(), 0U, sequenceBus, sequenceState)
+            == ArmSessionStatus::kReady);
+    assert(writeArmRegister(sequenceState, 1U, 3U));
+    assert(writeArmRegister(sequenceState, 2U, 4U));
+    const auto first = runArmSession(CpuTarget::kArm11, sequenceState, sequenceBus, 1U);
+    assert(first.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(readArmRegister(sequenceState, 0U, value) && value == 7U);
+    assert(readArmRegister(sequenceState, kArmProgramCounter, value) && value == 0x2004U);
+    const auto resumed = runArmSession(CpuTarget::kArm11, sequenceState, sequenceBus, 1U);
+    assert(resumed.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(readArmRegister(sequenceState, 0U, value) && value == 11U);
+    assert(readArmRegister(sequenceState, kArmProgramCounter, value) && value == 0x2008U);
+    const auto end = runArmSession(CpuTarget::kArm11, sequenceState, sequenceBus, 1U);
+    assert(end.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    assert(end.completedSteps == 0U);
+    assert(readArmRegister(sequenceState, kArmProgramCounter, value) && value == 0x2008U);
 
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
