@@ -229,6 +229,27 @@ int main() {
     assert(topBus.read32(0xFFFFFFFCU, value) && value == 0x12345678U);
     assert(topBytes[4] == 0U);
 
+    // Reject overlapping host buffers before modifying code, bus or CPU.
+    std::array<std::uint8_t, 32U> shared{};
+    const auto oldBusSize = sessionBus.sizeBytes();
+    const auto oldState = sessionState;
+    assert(prepareArmSession(program.data(), program.size(), shared.data() + 4U,
+            8U, 0x6000U, 0x6000U, ArmInstructionSetState::kA32,
+            shared.data(), 16U, 0U, sessionBus, sessionState)
+            == ArmSessionStatus::kInvalidMemoryMap);
+    assert(sessionBus.sizeBytes() == oldBusSize);
+    assert(sessionState.registers == oldState.registers && sessionState.cpsr == oldState.cpsr);
+    assert(shared[4] == 0U);
+    assert(prepareArmSession(program.data(), program.size(), shared.data(),
+            8U, 0x6000U, 0x6000U, ArmInstructionSetState::kA32,
+            shared.data() + 2U, 16U, 0U, sessionBus, sessionState)
+            == ArmSessionStatus::kInvalidMemoryMap);
+    // Adjacent non-overlapping buffers are valid.
+    assert(prepareArmSession(program.data(), program.size(), shared.data(),
+            4U, 0x6000U, 0x6000U, ArmInstructionSetState::kA32,
+            shared.data() + 4U, 16U, 0U, sessionBus, sessionState)
+            == ArmSessionStatus::kReady);
+
     // Unknown CPU targets must not execute even in Thumb mode.
     const auto beforeUnknown = thumbState;
     const auto unknown = runArmSession(CpuTarget::kUnknown, thumbState, thumbMemory, 1U);
