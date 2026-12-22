@@ -8,7 +8,8 @@ namespace cyber3ds {
 enum class ArmThumbExecuteStatus : std::uint8_t {
     kExecuted = 0U,
     kUnsupported = 1U,
-    kInvalidState = 2U
+    kInvalidState = 2U,
+    kDataAbort = 3U
 };
 
 // Executes only the supported immediate shift and immediate data-processing
