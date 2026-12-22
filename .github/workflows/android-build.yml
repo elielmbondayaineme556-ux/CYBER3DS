@@ -1338,6 +1338,38 @@ jobs:
             -o /tmp/cyber3ds-repeated-abort-test
           /tmp/cyber3ds-repeated-abort-test
 
+      - name: Test repeated ARM9 data abort recovery
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/cpu_module.cpp \
+            app/src/main/cpp/arm_decoder.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_alu.cpp \
+            app/src/main/cpp/arm_data_processing.cpp \
+            app/src/main/cpp/arm_instruction_step.cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/main/cpp/arm_branch.cpp \
+            app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_instruction_fetch.cpp \
+            app/src/main/cpp/arm_program_step.cpp \
+            app/src/main/cpp/arm_thumb_fetch.cpp \
+            app/src/main/cpp/arm_thumb_decoder.cpp \
+            app/src/main/cpp/arm_thumb_executor.cpp \
+            app/src/main/cpp/arm_thumb_memory.cpp \
+            app/src/main/cpp/arm_thumb_step.cpp \
+            app/src/main/cpp/arm_mixed_program_run.cpp \
+            app/src/test/cpp/dual_cpu_repeated_abort_reverse_test.cpp \
+            -o /tmp/cyber3ds-repeated-abort-reverse-test
+          /tmp/cyber3ds-repeated-abort-reverse-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
