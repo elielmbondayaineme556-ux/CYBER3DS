@@ -39,6 +39,9 @@ int main() {
     assert(frame.getPixel(0U, 0U, color) && color == 0xFFFFFFFFU);
     assert(frame.getPixel(7U, 7U, color) && color == 0U);
     assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), 1U, a, b, c));
+    std::vector<float> oversizedDepth((width + 1U) * height, 1.0F);
+    assert(!cyber3ds::rasterizeTriangle(frame, width + 1U, height,
+            oversizedDepth.data(), oversizedDepth.size(), a, b, c));
     const cyber3ds::RasterVertex invalid{1.0F, 1.0F, 2.0F, 0xFFFFFFFFU};
     assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), invalid, b, c));
     return 0;
