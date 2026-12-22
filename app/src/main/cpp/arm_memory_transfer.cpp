@@ -92,6 +92,9 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
 
     std::uint32_t offset = word & 0x0FFFU;
     if (registerOffset) {
+        // Bits 11:8 are reserved in the register-offset encoding and must be zero.
+        if ((word & 0x00000F00U) != 0U)
+            return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
         // A32 single transfers allow immediate shifts, not register shifts.
         const std::uint8_t rm = static_cast<std::uint8_t>(word & 0x0FU);
         const unsigned type = (word >> 5U) & 3U;
