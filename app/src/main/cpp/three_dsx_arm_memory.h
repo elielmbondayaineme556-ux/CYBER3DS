@@ -23,7 +23,8 @@ public:
             buffers.dataCapacity < info.dataSize ||
             (info.readOnlySize != 0U && buffers.readOnly == nullptr) ||
             (info.dataSize != 0U && buffers.data == nullptr) ||
-            !validPageRanges(info, bases)) return;
+            !validPageRanges(info, bases) ||
+            !validBackingRanges(info, buffers)) return;
 
         if (info.readOnlySize != 0U &&
             !bus_.mapBank(buffers.readOnly, info.readOnlySize,
@@ -39,6 +40,32 @@ public:
     const ArmMemoryBus& bus() const noexcept { return bus_; }
 
 private:
+    static bool validBackingRanges(const ThreeDsxInfo& info,
+                                   const ThreeDsxSegmentBuffers& buffers) noexcept {
+        const std::uint8_t* pointers[3] = {
+            buffers.code, buffers.readOnly, buffers.data
+        };
+        const std::size_t sizes[3] = {
+            info.codeSize, info.readOnlySize, info.dataSize
+        };
+        for (std::size_t i = 0U; i < 3U; ++i) {
+            if (sizes[i] == 0U) continue;
+            const std::uintptr_t begin =
+                    reinterpret_cast<std::uintptr_t>(pointers[i]);
+            if (begin > UINTPTR_MAX - sizes[i]) return false;
+            const std::uintptr_t end = begin + sizes[i];
+            for (std::size_t j = i + 1U; j < 3U; ++j) {
+                if (sizes[j] == 0U) continue;
+                const std::uintptr_t other =
+                        reinterpret_cast<std::uintptr_t>(pointers[j]);
+                if (other > UINTPTR_MAX - sizes[j]) return false;
+                const std::uintptr_t otherEnd = other + sizes[j];
+                if (begin < otherEnd && other < end) return false;
+            }
+        }
+        return true;
+    }
+
     static bool validPageRanges(const ThreeDsxInfo& info,
                                 const ThreeDsxSegmentBases& bases) noexcept {
         const std::uint32_t sizes[3] = {
