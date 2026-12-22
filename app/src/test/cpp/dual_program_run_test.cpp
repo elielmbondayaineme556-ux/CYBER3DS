@@ -263,7 +263,8 @@ int main() {
 
     // User and System modes share the unbanked SP/LR storage on exception
     // entry and must recover their own values after exception return.
-    for (const std::uint32_t sourceMode : {0x10U, 0x1FU}) {
+    const std::uint32_t sourceModes[] = {0x10U, 0x1FU};
+    for (const std::uint32_t sourceMode : sourceModes) {
         ArmCpuState modeCpu{};
         ArmExceptionContext modeContext{};
         modeCpu.cpsr = sourceMode;
