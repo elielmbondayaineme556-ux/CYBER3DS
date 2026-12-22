@@ -450,6 +450,23 @@ int main() {
     assert(unifiedCondition.executionStatus == ArmExecutionStatus::kConditionFailed);
     assert(unifiedCondition.memoryStatus == ArmMemoryTransferStatus::kConditionFailed);
 
+    // Verify A32 STR followed by LDR through the real program-step runner.
+    std::array<std::uint8_t, 64U> integrationBytes{};
+    ArmMemoryBus integrationMemory(integrationBytes.data(), integrationBytes.size());
+    assert(integrationMemory.write32(0U, 0xE5812000U)); // STR R2, [R1]
+    assert(integrationMemory.write32(4U, 0xE5910000U)); // LDR R0, [R1]
+    ArmCpuState integrationState{};
+    assert(writeArmRegister(integrationState, kArmProgramCounter, 0U));
+    assert(writeArmRegister(integrationState, 1U, 32U));
+    assert(writeArmRegister(integrationState, 2U, 0x13579BDFU));
+    const auto integration = runArmMixedProgram(
+            CpuTarget::kArm11, integrationState, integrationMemory, 2U);
+    assert(integration.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(integration.completedSteps == 2U);
+    assert(integrationMemory.read32(32U, value) && value == 0x13579BDFU);
+    assert(readArmRegister(integrationState, 0U, value) && value == 0x13579BDFU);
+    assert(readArmRegister(integrationState, kArmProgramCounter, value) && value == 8U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
