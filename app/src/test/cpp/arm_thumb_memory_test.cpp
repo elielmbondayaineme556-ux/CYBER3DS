@@ -248,5 +248,25 @@ int main() {
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[1]==28U);
     assert(mem.read32(28,value) && value!=0x55556666U);
+    // LDMIA/STMIA must honor a separately mapped guest memory bank.
+    std::array<std::uint8_t, 8> bank{};
+    assert(mem.mapBank(bank.data(), bank.size(), 0x1000U, true));
+    assert(mem.write32(0x1000U, 0x12345678U));
+    assert(mem.write32(0x1004U, 0xABCDEF01U));
+    assert(mem.write16(0, 0xC905)); // LDMIA r1!, {r0, r2}
+    s.registers[1] = 0x1000U; s.registers[0] = 0U; s.registers[2] = 0U;
+    s.registers[15] = 0U;
+    a = executeArmThumbFetchedStep(0, s, mem);
+    assert(a.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(s.registers[0] == 0x12345678U && s.registers[2] == 0xABCDEF01U);
+    assert(s.registers[1] == 0x1008U && s.registers[15] == 2U);
+    assert(mem.write16(0, 0xC105)); // STMIA r1!, {r0, r2}
+    s.registers[1] = 0x1000U; s.registers[0] = 0x11112222U;
+    s.registers[2] = 0x33334444U; s.registers[15] = 0U;
+    a = executeArmThumbFetchedStep(0, s, mem);
+    assert(a.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(mem.read32(0x1000U, value) && value == 0x11112222U);
+    assert(mem.read32(0x1004U, value) && value == 0x33334444U);
+    assert(s.registers[1] == 0x1008U && s.registers[15] == 2U);
     return 0;
 }
