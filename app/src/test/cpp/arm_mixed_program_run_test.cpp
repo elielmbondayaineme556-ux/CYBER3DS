@@ -67,6 +67,44 @@ int main() {
     assert(linkAddressOverflowState.registers == linkAddressOverflowRegistersBefore);
     assert(linkAddressOverflowState.cpsr == linkAddressOverflowCpsrBefore);
 
+    // A condition-failed BL must not update LR or any other CPU state.
+    ArmCpuState failedLinkConditionState{};
+    assert(writeArmRegister(failedLinkConditionState, 14U, 0x10293847U));
+    const auto failedLinkRegistersBefore = failedLinkConditionState.registers;
+    const auto failedLinkCpsrBefore = failedLinkConditionState.cpsr;
+    const auto failedLinkCondition = executeArmA32Branch(
+            0U, 0x0B000000U, CpuTarget::kArm11,
+            failedLinkConditionState); // BLEQ +0, Z is clear
+    assert(failedLinkCondition.status == ArmBranchStatus::kConditionFailed);
+    assert(failedLinkConditionState.registers == failedLinkRegistersBefore);
+    assert(failedLinkConditionState.cpsr == failedLinkCpsrBefore);
+
+    // The reserved A32 condition value 0xF is rejected without side effects.
+    ArmCpuState invalidBranchConditionState{};
+    assert(writeArmRegister(invalidBranchConditionState, 14U, 0x56473829U));
+    const auto invalidConditionRegistersBefore =
+            invalidBranchConditionState.registers;
+    const auto invalidConditionCpsrBefore = invalidBranchConditionState.cpsr;
+    const auto invalidBranchCondition = executeArmA32Branch(
+            0U, 0xFA000000U, CpuTarget::kArm11,
+            invalidBranchConditionState);
+    assert(invalidBranchCondition.status == ArmBranchStatus::kInvalidCondition);
+    assert(invalidConditionRegistersBefore == invalidBranchConditionState.registers);
+    assert(invalidConditionCpsrBefore == invalidBranchConditionState.cpsr);
+
+    // Unknown CPU targets are rejected before a branch can modify CPU state.
+    ArmCpuState unsupportedBranchTargetState{};
+    assert(writeArmRegister(unsupportedBranchTargetState, 14U, 0xA1B2C3D4U));
+    const auto unsupportedTargetRegistersBefore =
+            unsupportedBranchTargetState.registers;
+    const auto unsupportedTargetCpsrBefore = unsupportedBranchTargetState.cpsr;
+    const auto unsupportedBranchTarget = executeArmA32Branch(
+            0U, 0xEB000000U, CpuTarget::kUnknown,
+            unsupportedBranchTargetState);
+    assert(unsupportedBranchTarget.status == ArmBranchStatus::kUnsupportedTarget);
+    assert(unsupportedBranchTargetState.registers == unsupportedTargetRegistersBefore);
+    assert(unsupportedBranchTargetState.cpsr == unsupportedTargetCpsrBefore);
+
     std::array<std::uint8_t, 128U> bytes{};
     ArmMemoryBus memory(bytes.data(), bytes.size());
     ArmCpuState state{};
