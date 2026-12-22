@@ -376,6 +376,18 @@ int main() {
     assert(invalidEntryCpu.registers[14] == 0x1414U);
     assert(invalidEntryCpu.registers[15] == 0x1515U);
 
+    // Unknown exception enum values must produce an invalid plan and be
+    // rejected without changing CPU or bank state.
+    const auto unknownKind = static_cast<ArmExceptionKind>(0xFFU);
+    const auto unknownPlan = planArmException(
+            unknownKind, 0U, invalidEntryCpu.cpsr, 0x2020U);
+    assert(!unknownPlan.valid);
+    assert(!enterArmException(invalidEntryCpu, invalidEntryContext, unknownPlan));
+    assert(invalidEntryCpu.cpsr == 0x10U);
+    assert(invalidEntryCpu.registers[13] == 0x1313U);
+    assert(invalidEntryCpu.registers[14] == 0x1414U);
+    assert(invalidEntryCpu.registers[15] == 0x1515U);
+
     // An invalid saved mode on exception return must likewise leave the
     // current exception state and its bank untouched.
     ArmCpuState invalidReturnCpu{};
