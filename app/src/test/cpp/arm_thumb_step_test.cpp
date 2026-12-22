@@ -200,5 +200,18 @@ int main() {
     result = executeArmThumbFetchedStep(0U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[15] == 8U);
+    // BLX lr must use the old LR as target before saving the return address.
+    state.registers[14] = 0x103U;
+    assert(memory.write16(0U, 0x47F0U)); // BLX lr
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[14] == 3U && state.registers[15] == 0x102U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+    state.registers[3] = 0x106U;
+    assert(memory.write16(0U, 0x4798U)); // BLX r3
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[14] == 3U && state.registers[15] == 0x104U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
     return 0;
 }
