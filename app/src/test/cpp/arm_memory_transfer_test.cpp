@@ -390,6 +390,61 @@ int main() {
     assert(failedStmdb.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
     assert(dbShortMemory.read32(0x4000U, value) && value == 0x55667788U);
     assert(readArmRegister(state, 1U, value) && value == 0x4008U);
+    // Address-space edge: a no-writeback IA transfer may legally access
+    // the final two words without requiring the post-transfer base to fit.
+    std::array<std::uint8_t, 8U> topBank{};
+    ArmMemoryBus topMemory(bytes.data(), bytes.size());
+    assert(topMemory.mapBank(topBank.data(), topBank.size(), 0xFFFFFFF8U, true));
+    assert(topMemory.write32(0xFFFFFFF8U, 0x1122AABBU));
+    assert(topMemory.write32(0xFFFFFFFCU, 0x3344CCDDU));
+    assert(writeArmRegister(state, 1U, 0xFFFFFFF8U));
+    const auto topLdm = executeArmA32MemoryTransfer(
+            0xE891000CU, CpuTarget::kArm11, state, topMemory);
+    assert(topLdm.status == ArmMemoryTransferStatus::kExecuted);
+    assert(topLdm.address == 0xFFFFFFF8U);
+    assert(readArmRegister(state, 2U, value) && value == 0x1122AABBU);
+    assert(readArmRegister(state, 3U, value) && value == 0x3344CCDDU);
+    assert(readArmRegister(state, 1U, value) && value == 0xFFFFFFF8U);
+    // The corresponding writeback would wrap the 32-bit base and is rejected.
+    assert(writeArmRegister(state, 1U, 0xFFFFFFF8U));
+    assert(writeArmRegister(state, 2U, 0x55667788U));
+    assert(writeArmRegister(state, 3U, 0x99AABBCCU));
+    const auto topLdmWriteback = executeArmA32MemoryTransfer(
+            0xE8B1000CU, CpuTarget::kArm11, state, topMemory);
+    assert(topLdmWriteback.status == ArmMemoryTransferStatus::kAddressOverflow);
+    assert(readArmRegister(state, 1U, value) && value == 0xFFFFFFF8U);
+    assert(readArmRegister(state, 2U, value) && value == 0x55667788U);
+    assert(readArmRegister(state, 3U, value) && value == 0x99AABBCCU);
+    // STM without writeback can also fill the final two words.
+    const auto topStm = executeArmA32MemoryTransfer(
+            0xE881000CU, CpuTarget::kArm9, state, topMemory);
+    assert(topStm.status == ArmMemoryTransferStatus::kExecuted);
+    assert(topMemory.read32(0xFFFFFFF8U, value) && value == 0x55667788U);
+    assert(topMemory.read32(0xFFFFFFFCU, value) && value == 0x99AABBCCU);
+    // A decrement-before load can access address zero without writeback.
+    std::array<std::uint8_t, 8U> bottomBank{};
+    ArmMemoryBus bottomMemory(bytes.data(), bytes.size());
+    assert(bottomMemory.mapBank(bottomBank.data(), bottomBank.size(), 0U, true));
+    assert(bottomMemory.write32(0U, 0x01020304U));
+    assert(bottomMemory.write32(4U, 0x05060708U));
+    assert(writeArmRegister(state, 1U, 8U));
+    const auto bottomLdm = executeArmA32MemoryTransfer(
+            0xE811000CU, CpuTarget::kArm11, state, bottomMemory);
+    assert(bottomLdm.status == ArmMemoryTransferStatus::kExecuted);
+    assert(bottomLdm.address == 0U);
+    assert(readArmRegister(state, 2U, value) && value == 0x01020304U);
+    assert(readArmRegister(state, 3U, value) && value == 0x05060708U);
+    // Decrement-before writeback from a base smaller than the transfer size
+    // must fail without committing memory or register changes.
+    assert(writeArmRegister(state, 1U, 4U));
+    assert(writeArmRegister(state, 2U, 0xA0A0A0A0U));
+    assert(writeArmRegister(state, 3U, 0xB0B0B0B0U));
+    const auto bottomLdmWriteback = executeArmA32MemoryTransfer(
+            0xE931000CU, CpuTarget::kArm11, state, bottomMemory);
+    assert(bottomLdmWriteback.status == ArmMemoryTransferStatus::kAddressOverflow);
+    assert(readArmRegister(state, 1U, value) && value == 4U);
+    assert(readArmRegister(state, 2U, value) && value == 0xA0A0A0A0U);
+    assert(readArmRegister(state, 3U, value) && value == 0xB0B0B0B0U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
