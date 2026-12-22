@@ -500,3 +500,41 @@ int main() {
     assert(userReturnCpu.registers[13] == 0x1313U);
     assert(userReturnCpu.registers[14] == 0x1414U);
     assert(userReturnCpu.registers[15] == 0x1515U);
+
+    // Exception return aligns the restored PC according to the saved T bit.
+    ArmCpuState thumbReturnCpu{};
+    ArmExceptionContext thumbReturnContext{};
+    thumbReturnCpu.cpsr = 0x12U;
+    auto* thumbIrqBank = exceptionBank(thumbReturnContext.banks, 0x12U);
+    assert(thumbIrqBank != nullptr);
+    thumbIrqBank->spsr = 0x30U; // System mode, Thumb state.
+    assert(returnFromArmException(thumbReturnCpu, thumbReturnContext, 0x3457U));
+    assert(thumbReturnCpu.cpsr == 0x30U);
+    assert(thumbReturnCpu.registers[15] == 0x3456U);
+
+    ArmCpuState armReturnCpu{};
+    ArmExceptionContext armReturnContext{};
+    armReturnCpu.cpsr = 0x12U;
+    auto* armIrqBank = exceptionBank(armReturnContext.banks, 0x12U);
+    assert(armIrqBank != nullptr);
+    armIrqBank->spsr = 0x1FU; // System mode, ARM state.
+    assert(returnFromArmException(armReturnCpu, armReturnContext, 0x3457U));
+    assert(armReturnCpu.cpsr == 0x1FU);
+    assert(armReturnCpu.registers[15] == 0x3454U);
+
+    // A misaligned vector base must not mutate CPU state or exception banks.
+    ArmCpuState badVectorCpu{};
+    ArmExceptionContext badVectorContext{};
+    badVectorCpu.cpsr = 0x10U;
+    badVectorCpu.registers[13] = 0x1313U;
+    badVectorCpu.registers[14] = 0x1414U;
+    badVectorCpu.registers[15] = 0x1515U;
+    const auto badVectorPlan = planArmException(
+            ArmExceptionKind::kIrq, 0x101U, badVectorCpu.cpsr, 0x2020U);
+    assert(!enterArmException(badVectorCpu, badVectorContext, badVectorPlan));
+    assert(badVectorCpu.cpsr == 0x10U);
+    assert(badVectorCpu.registers[13] == 0x1313U);
+    assert(badVectorCpu.registers[14] == 0x1414U);
+    assert(badVectorCpu.registers[15] == 0x1515U);
+    assert(badVectorContext.userSystem.sp == 0U);
+    assert(badVectorContext.userSystem.lr == 0U);
