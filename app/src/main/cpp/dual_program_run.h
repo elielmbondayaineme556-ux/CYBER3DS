@@ -62,4 +62,71 @@ inline ArmInterruptDelivery deliverPendingDualInterrupt(
     }
     return ArmInterruptDelivery::kMasked;
 }
+
+enum class DualCpuStepStatus { kInterruptDelivered, kInstructionCompleted, kStopped };
+struct DualCpuStepResult {
+    DualCpuStepStatus status;
+    ArmInterruptDelivery interrupt;
+    ArmInterruptStepResult instruction;
+};
+// Sample queued IRQ/FIQ at every instruction boundary for the selected CPU.
+// The caller-provided vector base and PC+4 return address are used by this
+// bounded ARM prototype; no hardware interrupt-controller timing is implied.
+inline DualCpuStepResult stepDualCpuWithPendingInterrupt(
+        DualCpuState& state, CpuId id, ArmMemoryBus& memory,
+        std::uint32_t vectorBase) noexcept {
+    auto& cpu = state.cpu(id);
+    const auto pc = cpu.registers[kArmProgramCounter];
+    const auto delivery = deliverPendingDualInterrupt(
+            state, id, vectorBase, pc + 4U);
+    if (delivery == ArmInterruptDelivery::kDelivered)
+        return {DualCpuStepStatus::kInterruptDelivered, delivery, {}};
+    if (delivery == ArmInterruptDelivery::kInvalidKind ||
+        delivery == ArmInterruptDelivery::kInvalidState) {
+        ArmInterruptStepResult stopped{};
+        stopped.status = ArmInterruptStepStatus::kStopped;
+        stopped.instruction.status = ArmMixedProgramRunStatus::kStoppedOnError;
+        stopped.instruction.requestedSteps = 1U;
+        stopped.instruction.pcBefore = stopped.instruction.pcAfter = pc;
+        return {DualCpuStepStatus::kStopped, delivery, stopped};
+    }
+    const auto step = stepArmWithInterrupts(
+            id == CpuId::Arm9 ? CpuTarget::kArm9 : CpuTarget::kArm11,
+            cpu, memory, state.exceptions(id), {}, vectorBase, pc + 4U);
+    if (step.status == ArmInterruptStepStatus::kStopped)
+        return {DualCpuStepStatus::kStopped, delivery, step};
+    return {DualCpuStepStatus::kInstructionCompleted, delivery, step};
+}
+// Interrupt-aware scheduler path. Each abstract tick samples that CPU's
+// pending lines before executing an instruction; exception entry consumes a
+// tick without executing the interrupted instruction.
+inline DualProgramRunResult runDualProgramsWithInterrupts(
+        DualCpuRunner& runner, DualCpuState& state,
+        ArmMemoryBus& arm9Memory, ArmMemoryBus& arm11Memory,
+        std::uint32_t maxSlices, std::uint32_t vectorBase) {
+    DualProgramRunResult result{};
+    result.scheduler = runner.run(state, maxSlices,
+        [&](CpuSlice slice, ArmCpuState&, ArmExceptionContext&) {
+            const auto steps = slice.ticks > kArmMaximumMixedProgramSteps
+                    ? kArmMaximumMixedProgramSteps : slice.ticks;
+            auto& memory = slice.cpu == CpuId::Arm9 ? arm9Memory : arm11Memory;
+            for (std::uint32_t i = 0U; i < steps; ++i) {
+                const auto step = stepDualCpuWithPendingInterrupt(
+                        state, slice.cpu, memory, vectorBase);
+                if (step.status == DualCpuStepStatus::kStopped) {
+                    result.lastProgram = step.instruction.instruction;
+                    result.hasProgramResult = true;
+                    return false;
+                }
+                if (step.status == DualCpuStepStatus::kInstructionCompleted) {
+                    result.lastProgram = step.instruction.instruction;
+                    result.hasProgramResult = true;
+                } else {
+                    result.hasProgramResult = true;
+                }
+            }
+            return true;
+        });
+    return result;
+}
 } // namespace cyber3ds
