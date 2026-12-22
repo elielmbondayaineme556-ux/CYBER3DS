@@ -139,7 +139,7 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
                 cursor += 4U;
             }
             if (extra && !memory.write32(cursor, state.registers[14]))
-                return ArmThumbExecuteStatus::kUnsupported;
+                return ArmThumbExecuteStatus::kDataAbort;
             state.registers[13] = address;
         }
         return ArmThumbExecuteStatus::kExecuted;
@@ -157,7 +157,7 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
             if (!memory.read32(address, value)) return ArmThumbExecuteStatus::kDataAbort;
             state.registers[rd] = value;
         } else if (!memory.write32(address, state.registers[rd])) {
-            return ArmThumbExecuteStatus::kUnsupported;
+            return ArmThumbExecuteStatus::kDataAbort;
         }
         return ArmThumbExecuteStatus::kExecuted;
     }
@@ -172,7 +172,7 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
             if (!memory.read8(address, value)) return ArmThumbExecuteStatus::kDataAbort;
             state.registers[rd] = value;
         } else if (!memory.write8(address, static_cast<std::uint8_t>(state.registers[rd]))) {
-            return ArmThumbExecuteStatus::kUnsupported;
+            return ArmThumbExecuteStatus::kDataAbort;
         }
         return ArmThumbExecuteStatus::kExecuted;
     }
@@ -188,7 +188,7 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
             if (!memory.read16(address, value)) return ArmThumbExecuteStatus::kDataAbort;
             state.registers[rd] = value;
         } else if (!memory.write16(address, static_cast<std::uint16_t>(state.registers[rd]))) {
-            return ArmThumbExecuteStatus::kUnsupported;
+            return ArmThumbExecuteStatus::kDataAbort;
         }
         return ArmThumbExecuteStatus::kExecuted;
     }
