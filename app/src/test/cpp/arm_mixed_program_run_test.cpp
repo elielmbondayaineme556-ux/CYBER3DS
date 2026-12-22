@@ -220,6 +220,14 @@ int main() {
     assert(failure.pcBefore == 0x5002U && failure.pcAfter == 0x5002U);
     assert(readArmRegister(failureState, kArmProgramCounter, value) && value == 0x5002U);
 
+    // Guest-disjoint banks must also use non-overlapping host storage.
+    std::array<std::uint8_t, 32U> aliasedStorage{};
+    ArmMemoryBus aliasBus(aliasedStorage.data(), 16U);
+    assert(!aliasBus.mapBank(aliasedStorage.data() + 8U, 8U,
+            0x7000U, false));
+    assert(aliasBus.mapBank(aliasedStorage.data() + 16U, 8U,
+            0x7000U, false));
+
     // A primary bank near the top of the guest address space is truncated.
     std::array<std::uint8_t, 8U> topBytes{};
     ArmMemoryBus topBus(topBytes.data(), topBytes.size(), nullptr, 0U, 0xFFFFFFFCU);
