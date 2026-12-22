@@ -423,7 +423,7 @@ int main() {
     assert(topMemory.read32(0xFFFFFFFCU, value) && value == 0x99AABBCCU);
     // A decrement-before load can access address zero without writeback.
     std::array<std::uint8_t, 8U> bottomBank{};
-    ArmMemoryBus bottomMemory(bytes.data(), bytes.size());
+    ArmMemoryBus bottomMemory(bytes.data(), bytes.size(), nullptr, 0U, 0x1000U);
     assert(bottomMemory.mapBank(bottomBank.data(), bottomBank.size(), 0U, true));
     assert(bottomMemory.write32(0U, 0x01020304U));
     assert(bottomMemory.write32(4U, 0x05060708U));
