@@ -325,4 +325,26 @@ int main() {
     assert(nineIrq.arm11.registers[0] == 0xCAFEU);
     assert(nineIrq.arm11.registers[15] == 80 && nineIrq.arm11.cpsr == 0x1FU);
 
+
+    // Thumb high-register ADD/MOV without PC operands, on both CPU targets.
+    for (const auto id : {CpuId::Arm9, CpuId::Arm11}) {
+        std::uint8_t bytes[128]{};
+        ArmMemoryBus mem(bytes, sizeof bytes);
+        assert(mem.write16(0, 0x4488U)); // ADD r8,r1
+        assert(mem.write16(2, 0x4691U)); // MOV r9,r2
+        DualCpuState thumb{};
+        auto& cpu = thumb.cpu(id);
+        cpu.cpsr = 0xA000003FU;
+        cpu.registers[8] = 10U;
+        cpu.registers[1] = 7U;
+        cpu.registers[2] = 0x1234U;
+        auto add = stepDualCpu(id, thumb, mem, {});
+        assert(add.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(cpu.registers[8] == 17U && cpu.registers[15] == 2U);
+        assert(cpu.cpsr == 0xA000003FU);
+        auto mov = stepDualCpu(id, thumb, mem, {});
+        assert(mov.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(cpu.registers[9] == 0x1234U && cpu.registers[15] == 4U);
+        assert(cpu.cpsr == 0xA000003FU);
+    }
 }
