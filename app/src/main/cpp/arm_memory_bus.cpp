@@ -4,11 +4,11 @@ namespace cyber3ds {
 
 ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
                            const InputPort* inputPort,
-                           std::uint32_t inputPortBase) noexcept
+                           std::uint32_t inputPortBase, std::uint32_t ramBase) noexcept
     : data_(data),
       sizeBytes_(data == nullptr ? 0U : sizeBytes),
       inputPort_(inputPort),
-      inputPortBase_(inputPortBase) {}
+      inputPortBase_(inputPortBase), ramBase_(ramBase) {}
 
 bool ArmMemoryBus::contains(std::uint32_t address,
                             std::size_t width) const noexcept {
@@ -22,7 +22,8 @@ bool ArmMemoryBus::contains(std::uint32_t address,
         const std::uint64_t base = inputPortBase_;
         if (start < base + 12U && end > base) return false;
     }
-    const std::size_t offset = static_cast<std::size_t>(address);
+    if (address < ramBase_) return false;
+    const std::size_t offset = static_cast<std::size_t>(address - ramBase_);
     return data_ != nullptr && offset <= sizeBytes_ &&
            width <= sizeBytes_ - offset;
 }
@@ -45,7 +46,7 @@ bool ArmMemoryBus::read8(std::uint32_t address,
     if (!contains(address, 1U)) {
         return false;
     }
-    value = data_[static_cast<std::size_t>(address)];
+    value = data_[static_cast<std::size_t>(address - ramBase_)];
     return true;
 }
 
@@ -54,7 +55,7 @@ bool ArmMemoryBus::read16(std::uint32_t address,
     if (!contains(address, 2U)) {
         return false;
     }
-    const std::size_t offset = static_cast<std::size_t>(address);
+    const std::size_t offset = static_cast<std::size_t>(address - ramBase_);
     value = static_cast<std::uint16_t>(data_[offset]) |
             static_cast<std::uint16_t>(
                     static_cast<std::uint16_t>(data_[offset + 1U]) << 8U);
@@ -70,7 +71,7 @@ bool ArmMemoryBus::read32(std::uint32_t address,
         return false;
     }
 
-    const std::size_t offset = static_cast<std::size_t>(address);
+    const std::size_t offset = static_cast<std::size_t>(address - ramBase_);
     value = static_cast<std::uint32_t>(data_[offset]) |
             (static_cast<std::uint32_t>(data_[offset + 1U]) << 8U) |
             (static_cast<std::uint32_t>(data_[offset + 2U]) << 16U) |
@@ -83,7 +84,7 @@ bool ArmMemoryBus::write8(std::uint32_t address,
     if (!contains(address, 1U)) {
         return false;
     }
-    data_[static_cast<std::size_t>(address)] = value;
+    data_[static_cast<std::size_t>(address - ramBase_)] = value;
     return true;
 }
 
@@ -92,7 +93,7 @@ bool ArmMemoryBus::write16(std::uint32_t address,
     if (!contains(address, 2U)) {
         return false;
     }
-    const std::size_t offset = static_cast<std::size_t>(address);
+    const std::size_t offset = static_cast<std::size_t>(address - ramBase_);
     data_[offset] = static_cast<std::uint8_t>(value & 0xFFU);
     data_[offset + 1U] = static_cast<std::uint8_t>((value >> 8U) & 0xFFU);
     return true;
@@ -104,7 +105,7 @@ bool ArmMemoryBus::write32(std::uint32_t address,
         return false;
     }
 
-    const std::size_t offset = static_cast<std::size_t>(address);
+    const std::size_t offset = static_cast<std::size_t>(address - ramBase_);
     data_[offset] = static_cast<std::uint8_t>(value & 0xFFU);
     data_[offset + 1U] = static_cast<std::uint8_t>((value >> 8U) & 0xFFU);
     data_[offset + 2U] = static_cast<std::uint8_t>((value >> 16U) & 0xFFU);
