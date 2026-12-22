@@ -760,7 +760,10 @@ int main() {
     assert(failedPush == ArmProgramStepStatus::kFetchOutOfRange);
     assert(readArmRegister(failedPushState, 13U, value) && value == 20U);
     assert(readArmRegister(failedPushState, 0U, value) && value == 0xCAFEBABEU);
-    for (const auto byte : thumbStackBytes) assert(byte == 0U);
+    assert(thumbStackBytes[0U] == 0x01U && thumbStackBytes[1U] == 0xB4U);
+    for (std::size_t i = 2U; i < thumbStackBytes.size(); ++i) {
+        assert(thumbStackBytes[i] == 0U);
+    }
 
     assert(thumbStackMemory.write16(0U, 0xBC01U)); // POP {R0}
     ArmCpuState failedPopState{};
