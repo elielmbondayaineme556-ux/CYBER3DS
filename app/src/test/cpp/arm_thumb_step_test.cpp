@@ -213,5 +213,25 @@ int main() {
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[14] == 3U && state.registers[15] == 0x104U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+    // CMP r8, r0: signed overflow, no register write.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[8] = 0x80000000U;
+    state.registers[0] = 1U;
+    assert(memory.write16(0U, 0x4580U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[8] == 0x80000000U && state.registers[0] == 1U);
+    assert(state.registers[15] == 2U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+    // CMP r8, r0: equal values set Z and C and clear V.
+    state.registers[8] = 1U;
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Overflow));
     return 0;
 }
