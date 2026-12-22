@@ -22,6 +22,14 @@ inline ArmSessionStatus prepareArmSession(
     // Only loaded bytes are mapped: unused capacity must not be executable.
     if (length == 0U || length > codeCapacity)
         return ArmSessionStatus::kInvalidProgram;
+    // Distinct guest banks must not alias the same host storage: otherwise
+    // writable RAM could modify the supposedly read-only code bank.
+    if (!code) return ArmSessionStatus::kInvalidProgram;
+    const auto codeStart = reinterpret_cast<std::uintptr_t>(code);
+    const auto ramStart = reinterpret_cast<std::uintptr_t>(ram);
+    if ((codeStart <= ramStart && ramStart - codeStart < length) ||
+        (ramStart <= codeStart && codeStart - ramStart < ramSize))
+        return ArmSessionStatus::kInvalidMemoryMap;
     ArmMemoryBus candidate(ram, ramSize, nullptr, 0U, ramBase);
     if (!candidate.mapBank(code, length, codeBase, false))
         return ArmSessionStatus::kInvalidMemoryMap;
