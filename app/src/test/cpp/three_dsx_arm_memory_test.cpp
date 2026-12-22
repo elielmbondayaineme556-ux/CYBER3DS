@@ -5,6 +5,34 @@
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <vector>
+
+static void put16(std::vector<std::uint8_t>& bytes, std::size_t offset,
+                   std::uint16_t value) {
+    bytes[offset] = static_cast<std::uint8_t>(value);
+    bytes[offset + 1U] = static_cast<std::uint8_t>(value >> 8U);
+}
+
+static void put32(std::vector<std::uint8_t>& bytes, std::size_t offset,
+                   std::uint32_t value) {
+    for (unsigned i = 0U; i < 4U; ++i)
+        bytes[offset + i] = static_cast<std::uint8_t>(value >> (i * 8U));
+}
+
+static std::vector<std::uint8_t> makeExecutableImage() {
+    std::vector<std::uint8_t> file(68U, 0U);
+    file[0] = '3'; file[1] = 'D'; file[2] = 'S'; file[3] = 'X';
+    put16(file, 4U, 32U);
+    put16(file, 6U, 8U);
+    put32(file, 16U, 4U);
+    put32(file, 20U, 4U);
+    put32(file, 24U, 8U);
+    put32(file, 28U, 4U);
+    put32(file, 56U, 0xE3A0002AU); // MOV r0, #42
+    put32(file, 60U, 0x12345678U);
+    put32(file, 64U, 0xAABBCCDDU);
+    return file;
+}
 
 int main() {
     using namespace cyber3ds;
@@ -62,6 +90,34 @@ int main() {
     ThreeDsxArmMemoryView optionalBank(emptyReadOnly, noReadOnly, bases);
     assert(optionalBank.valid());
     assert(optionalBank.bus().read32(bases.code, word));
+
+    // Complete synthetic path: inspect, load, relocate, map, fetch and execute.
+    const std::vector<std::uint8_t> executableFile = makeExecutableImage();
+    std::array<std::uint8_t, 4U> loadedCode{};
+    std::array<std::uint8_t, 4U> loadedReadOnly{};
+    std::array<std::uint8_t, 8U> loadedData{};
+    const ThreeDsxSegmentBuffers loadedBuffers{
+        loadedCode.data(), loadedCode.size(),
+        loadedReadOnly.data(), loadedReadOnly.size(),
+        loadedData.data(), loadedData.size()
+    };
+    ThreeDsxInfo loadedInfo{};
+    assert(inspectThreeDsx(executableFile.data(), executableFile.size(), loadedInfo) ==
+           ThreeDsxStatus::kValid);
+    assert(loadThreeDsxSegments(executableFile.data(), executableFile.size(),
+                                loadedBuffers, &loadedInfo) == ThreeDsxLoadStatus::kLoaded);
+    assert(applyThreeDsxRelocations(executableFile.data(), executableFile.size(),
+                                    loadedBuffers, bases) ==
+           ThreeDsxRelocationStatus::kApplied);
+    assert(loadedData[4] == 0U && loadedData[7] == 0U);
+    ThreeDsxArmMemoryView loadedView(loadedInfo, loadedBuffers, bases);
+    assert(loadedView.valid());
+    ArmCpuState loadedCpu{};
+    loadedCpu.registers[kArmProgramCounter] = bases.code;
+    const auto loadedStep = executeArmA32ProgramStep(
+            CpuTarget::kArm9, loadedCpu, loadedView.bus());
+    assert(loadedStep.status == ArmProgramStepStatus::kExecuted);
+    assert(loadedCpu.registers[0] == 42U);
 
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
