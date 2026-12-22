@@ -42,10 +42,15 @@ inline ArmInterruptRunResult runArmWithInterrupts(
 
     result.status = ArmInterruptRunStatus::kCycleLimitReached;
     for (std::uint32_t cycle = 0U; cycle < maxCycles; ++cycle) {
+        std::uint32_t interruptReturnAddress = 0U;
+        if (!checkedArmExceptionReturnAddress(
+                cpu.registers[kArmProgramCounter], 4U, interruptReturnAddress)) {
+            result.status = ArmInterruptRunStatus::kStoppedOnError;
+            return result;
+        }
         const ArmInterruptStepResult step = stepArmWithInterrupts(
                 target, cpu, memory, context, lineSamples[cycle], vectorBase,
-                cpu.registers[kArmProgramCounter] +
-                    (readArmInstructionSetState(cpu) == ArmInstructionSetState::kThumb ? 4U : 8U));
+                interruptReturnAddress);
         result.lastStepStatus = step.status;
         if (step.status == ArmInterruptStepStatus::kStopped) {
             result.status = ArmInterruptRunStatus::kStoppedOnError;
