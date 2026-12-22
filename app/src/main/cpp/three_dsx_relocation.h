@@ -189,6 +189,8 @@ inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
             return ThreeDsxRelocationStatus::kInvalidSegmentBases;
         if (!threeDsxAlignPage(c.logicalSizes[i], c.alignedSizes[i]))
             return ThreeDsxRelocationStatus::kInvalidSegmentBases;
+        if (c.alignedSizes[i] > std::numeric_limits<std::size_t>::max())
+            return ThreeDsxRelocationStatus::kInvalidSegmentBases;
         if (c.alignedSizes[i] != 0U &&
             static_cast<std::uint64_t>(c.segmentBases[i]) + c.alignedSizes[i] >
                     (1ULL << 32U))
