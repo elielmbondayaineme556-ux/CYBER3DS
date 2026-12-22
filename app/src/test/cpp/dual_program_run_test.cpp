@@ -37,4 +37,13 @@ int main() {
     auto third = runDualPrograms(single, state, mem9, mem11, 1U);
     assert(!third.scheduler.stopped && state.arm9.registers[1] == 3U);
     assert(state.arm9.registers[15] == 8U && state.arm11.registers[15] == 4U);
+    // A failure on ARM11 must preserve the completed ARM9 slice.
+    single.reset();
+    state = DualCpuState{};
+    assert(mem11.write32(0U, 0xFFFFFFFFU));
+    auto partial = runDualPrograms(single, state, mem9, mem11, 3U);
+    assert(partial.scheduler.stopped && partial.scheduler.slicesCompleted == 1U);
+    assert(partial.scheduler.lastCpu == CpuId::Arm11);
+    assert(partial.lastProgram.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    assert(state.arm9.registers[15] == 4U && state.arm11.registers[15] == 0U);
 }
