@@ -859,6 +859,14 @@ jobs:
             -o /tmp/cyber3ds-return-guard-test
           /tmp/cyber3ds-return-guard-test
 
+      - name: Test dual CPU runner stop and reset
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_runner_stop_test.cpp \
+            -o /tmp/cyber3ds-runner-stop-test
+          /tmp/cyber3ds-runner-stop-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
