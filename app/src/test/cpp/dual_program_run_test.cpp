@@ -15,4 +15,13 @@ int main() {
     assert(state.arm9.registers[15] == 4U && state.arm11.registers[15] == 4U);
     auto empty = runDualPrograms(runner, state, mem9, mem11, 0U);
     assert(!empty.hasProgramResult && empty.scheduler.slicesCompleted == 0U);
+    // Unsupported instruction must stop the scheduler without running the other CPU.
+    runner.reset();
+    state = DualCpuState{};
+    assert(mem9.write32(0U, 0xFFFFFFFFU));
+    auto failed = runDualPrograms(runner, state, mem9, mem11, 2U);
+    assert(failed.scheduler.stopped && failed.scheduler.slicesCompleted == 0U);
+    assert(failed.hasProgramResult);
+    assert(failed.lastProgram.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    assert(state.arm11.registers[15] == 0U);
 }
