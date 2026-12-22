@@ -137,6 +137,19 @@ int main() {
     assert(!emptyBus.read8(0U, v8));
     assert(!emptyBus.write8(0U, 1U));
 
+    // A secondary guest bank must not alias bytes already mapped by the
+    // primary bank: otherwise a read-only view could be bypassed.
+    std::array<std::uint8_t, 16U> aliasBacking{};
+    ArmMemoryBus aliasGuard(aliasBacking.data(), 8U);
+    assert(!aliasGuard.mapBank(aliasBacking.data() + 4U, 8U, 0x4000U, true));
+    // Adjacent, non-overlapping host storage remains a valid second bank.
+    assert(aliasGuard.mapBank(aliasBacking.data() + 8U, 8U, 0x4000U, false));
+    assert(aliasGuard.write32(0U, 0xCAFEBABEU));
+    assert(aliasGuard.read32(0U, v32) && v32 == 0xCAFEBABEU);
+    assert(aliasGuard.read32(0x4000U, v32) && v32 == 0U);
+    assert(!aliasGuard.write32(0x4000U, 0xFFFFFFFFU));
+    assert(aliasBacking[8U] == 0U);
+
     std::cout << "ARM bounded memory bus tests passed\n";
     return 0;
 }
