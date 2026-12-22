@@ -15,20 +15,20 @@ int main() {
     state.arm11.registers[0] = 42;
     DualCpuBoundary boundary{};
     for (unsigned i = 0; i < 2; ++i) {
-        auto fault = stepDualCpu(CpuId::Arm9, state, m11, boundary);
+        auto fault = stepDualCpu(CpuId::Arm11, state, m9, boundary);
         assert(fault.status == ArmInterruptStepStatus::kDataAbortTaken);
         assert(state.arm11.registers[0] == 42 && state.arm11.registers[14] == 72);
         assert(state.arm9.registers[15] == 0 && state.arm9.cpsr == 0x1FU);
-        auto ret = stepDualCpu(CpuId::Arm9, state, m11, boundary);
+        auto ret = stepDualCpu(CpuId::Arm11, state, m9, boundary);
         assert(ret.status == ArmInterruptStepStatus::kInstructionExecuted);
         assert(state.arm11.registers[15] == 64 && state.arm11.cpsr == 0x1FU);
     }
     state.arm11.registers[1] = 128;
     assert(m9.write32(128, 123));
-    auto retry = stepDualCpu(CpuId::Arm9, state, m11, boundary);
+    auto retry = stepDualCpu(CpuId::Arm11, state, m9, boundary);
     assert(retry.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(state.arm11.registers[0] == 123 && state.arm11.registers[15] == 68);
-    auto other = stepDualCpu(CpuId::Arm11, state, m9, boundary);
+    auto other = stepDualCpu(CpuId::Arm9, state, m11, boundary);
     assert(other.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(state.arm9.registers[0] == 7 && state.arm9.registers[15] == 4);
 }
