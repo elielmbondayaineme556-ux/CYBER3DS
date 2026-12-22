@@ -164,5 +164,22 @@ int main() {
     assert(state.registers[14] == beforeInvalidBlx.registers[14]);
     assert(state.registers[15] == beforeInvalidBlx.registers[15]);
     assert(state.cpsr == beforeInvalidBlx.cpsr);
+    // POP {pc}: an even target interworks to ARM, word aligned.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[13] = 12U;
+    assert(memory.write16(0U, 0xBD00U));
+    assert(memory.write32(12U, 0x00000102U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 16U && state.registers[15] == 0x100U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+    // An odd target stays in Thumb state.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[13] = 12U;
+    assert(memory.write32(12U, 0x00000103U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 16U && state.registers[15] == 0x102U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
     return 0;
 }
