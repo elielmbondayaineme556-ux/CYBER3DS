@@ -310,4 +310,28 @@ int main() {
         assert(state.cpsr == before.cpsr && state.registers == before.registers);
         assert(svc->spsr == 0U);
     }
+
+    // SUBS PC, LR, #4 must also stop on an invalid SPSR.
+    {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x17U; // abort mode
+        state.registers[15] = 96U;
+        state.registers[14] = 120U;
+        auto* abortBank = exceptionBank(banks.banks, 0x17U);
+        assert(abortBank);
+        abortBank->spsr = 0U;
+        assert(memory.write32(96U, 0xE25EF004U));
+        const auto before = state;
+        auto stopped = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                              banks, {}, 0U, 0U);
+        assert(stopped.status == ArmInterruptStepStatus::kStopped);
+        assert(state.cpsr == before.cpsr && state.registers == before.registers);
+        // A failed condition must skip the instruction even with invalid SPSR.
+        assert(memory.write32(96U, 0x025EF004U)); // EQ, Z clear
+        auto skipped = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                              banks, {}, 0U, 0U);
+        assert(skipped.status == ArmInterruptStepStatus::kInstructionExecuted);
+        assert(state.registers[15] == 100U && state.cpsr == before.cpsr);
+    }
 }
