@@ -1,4 +1,5 @@
 #include "arm_mixed_program_run.h"
+#include "arm_raw_program_loader.h"
 
 #include <array>
 #include <cassert>
@@ -100,6 +101,32 @@ int main() {
     assert(unmapped.completedSteps == 0U);
     assert(readArmRegister(unmappedState, kArmProgramCounter, value) &&
            value == 0x3000U);
+
+    // Load a raw A32 program, map it read-only, and execute it.
+    const std::array<std::uint8_t, 4U> program{{0x02U, 0x00U, 0x81U, 0xE0U}};
+    std::array<std::uint8_t, 16U> code{}, data{};
+    ArmCpuState loaded{};
+    assert(loadArmRawProgram(program.data(), program.size(), code.data(),
+            code.size(), 0x2000U, 0x2000U, ArmInstructionSetState::kA32,
+            loaded) == ArmRawLoadStatus::kLoaded);
+    ArmMemoryBus loadedMemory(data.data(), data.size());
+    assert(loadedMemory.mapBank(code.data(), code.size(), 0x2000U, false));
+    assert(writeArmRegister(loaded, 1U, 20U));
+    assert(writeArmRegister(loaded, 2U, 22U));
+    const auto loadedResult = runArmMixedProgram(CpuTarget::kArm11,
+            loaded, loadedMemory, 1U);
+    assert(loadedResult.completedSteps == 1U);
+    assert(readArmRegister(loaded, 0U, value) && value == 42U);
+    const auto saved = loaded;
+    const auto savedCode = code;
+    assert(loadArmRawProgram(program.data(), program.size(), code.data(),
+            code.size(), 0x2000U, 0x2002U, ArmInstructionSetState::kA32,
+            loaded) == ArmRawLoadStatus::kInvalidAddress);
+    assert(loaded.registers == saved.registers && loaded.cpsr == saved.cpsr);
+    assert(code == savedCode);
+    assert(loadArmRawProgram(program.data(), program.size(), code.data(),
+            2U, 0x2000U, 0x2000U, ArmInstructionSetState::kA32,
+            loaded) == ArmRawLoadStatus::kInvalidSize);
 
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
