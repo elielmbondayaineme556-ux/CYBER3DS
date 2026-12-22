@@ -339,6 +339,30 @@ int main() {
     assert(readArmRegister(loadMultipleState, 1U, value) && value == 12U);
     assert(readArmRegister(loadMultipleState, 2U, value) && value == 0xBBBBBBBBU);
 
+    // No-writeback multiple transfers may access the final word at
+    // either edge of the 32-bit address space without wrapping the address.
+    std::array<std::uint8_t, 4U> topTransferBytes{};
+    ArmMemoryBus topTransferMemory(topTransferBytes.data(),
+            topTransferBytes.size(), nullptr, 0U, 0xFFFFFFFCU);
+    ArmCpuState topStoreState{};
+    assert(writeArmRegister(topStoreState, 0U, 0xFFFFFFFCU));
+    assert(writeArmRegister(topStoreState, 1U, 0xCAFEBABEU));
+    const auto topStore = executeArmA32MemoryTransfer(
+            0xE8800002U, CpuTarget::kArm11, topStoreState, topTransferMemory);
+    assert(topStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(topTransferMemory.read32(0xFFFFFFFCU, value) && value == 0xCAFEBABEU);
+
+    std::array<std::uint8_t, 4U> bottomTransferBytes{};
+    ArmMemoryBus bottomTransferMemory(bottomTransferBytes.data(),
+            bottomTransferBytes.size());
+    assert(bottomTransferMemory.write32(0U, 0x1234ABCDU));
+    ArmCpuState bottomLoadState{};
+    assert(writeArmRegister(bottomLoadState, 0U, 0U));
+    const auto bottomLoad = executeArmA32MemoryTransfer(
+            0xE9100002U, CpuTarget::kArm11, bottomLoadState, bottomTransferMemory);
+    assert(bottomLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(bottomLoadState, 1U, value) && value == 0x1234ABCDU);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
