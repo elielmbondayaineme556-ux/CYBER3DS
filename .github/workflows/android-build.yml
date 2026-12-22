@@ -1006,6 +1006,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_irq_fiq_irq_return_chain_test.cpp -o /tmp/cyber3ds-irq-fiq-chain-test
           /tmp/cyber3ds-irq-fiq-chain-test
 
+      - name: Test idle interrupt dispatch
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_interrupt_idle_test.cpp -o /tmp/cyber3ds-interrupt-idle-test
+          /tmp/cyber3ds-interrupt-idle-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
