@@ -28,7 +28,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 
 ## Prochaine priorité
 
-Le pipeline 3DSX combiné inspection/copie/relocations absolue et relative sur image synthétique a réussi en CI 51189629028, ainsi que la compilation APK Debug. Un pont non propriétaire relie maintenant les segments chargés au bus ARM borné; le test CI 51189997049 a validé le mapping Code/ROData/Data, les permissions, et l'exécution d'une instruction A32 depuis Code, puis la compilation APK Debug. Un test renforcé enchaînant désormais inspection, chargement, relocations, mapping et exécution à partir d'une image 3DSX synthétique est ajouté; son workflow 51190456826 est en attente. Après validation, compléter le vrai espace mémoire/adressage du titre et l'intégration au flux d'exécution; ensuite, concevoir et tester une synchronisation explicite entre ARM9, ARM11, mémoire et périphériques. Les tests STR/LDR inter-CPU et d'ordonnancement borné sont réussis, mais la visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter ces chantiers comme achevés avant les tests de bout en bout.
+Le pipeline 3DSX combiné inspection/copie/relocations absolue et relative sur image synthétique a réussi en CI 51189629028, ainsi que la compilation APK Debug. Un pont non propriétaire relie maintenant les segments chargés au bus ARM borné; le test CI 51189997049 a validé le mapping Code/ROData/Data, les permissions, et l'exécution d'une instruction A32 depuis Code, puis la compilation APK Debug. Le test renforcé enchaînant inspection, chargement, relocations, mapping, initialisation BSS et exécution d'une instruction A32 depuis une image 3DSX synthétique a réussi dans le workflow CI 51190456826; le workflow documentaire 51190511710 a également réussi. Le test démontre une exécution unitaire depuis le code chargé, pas une boucle de programme, un point d'entrée de titre ni un jeu. Prochaine priorité : construire une exécution multi-instructions strictement bornée avec tests d'arrêt et d'erreurs, puis relier prudemment ce chemin au flux applicatif. Le vrai espace mémoire/adressage du titre, les services système et la synchronisation explicite ARM9/ARM11/périphériques restent à concevoir et valider. Les tests STR/LDR inter-CPU et d'ordonnancement borné sont réussis, mais la visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter ces chantiers comme achevés avant les tests de bout en bout.
 
 ### Bus mémoire ARM multi-régions (mise à jour)
 
@@ -36,13 +36,12 @@ Le pipeline 3DSX combiné inspection/copie/relocations absolue et relative sur i
 - Le test de trois régions indépendantes (Code lecture seule, ROData lecture seule, Data modifiable) a réussi dans les workflows CI 51189387541 et 51189406062.
 - Le pont `ThreeDsxArmMemoryView` relie les segments 3DSX déjà chargés au bus. Il valide les bases alignées, les plages virtuelles et le non-chevauchement des tampons hôtes avant d'exposer une vue mémoire. Le workflow 51189997049 a réussi le test du pont et de l'exécution d'une instruction A32 depuis le segment Code, puis la compilation et l'artefact APK Debug.
 - Les workflows 51189927306 et 51189978593 ont échoué à l'édition de liens à cause de dépendances natives absentes dans leur commande de test; la commande CI a été corrigée dans les commits suivants. Le workflow 51189997049 a ensuite passé le test du pont.
-- Un test encore plus complet, à partir d'une image 3DSX synthétique, vérifie maintenant inspection, chargement, relocations, initialisation BSS, mapping mémoire et exécution ARM. Son workflow 51190456826 est en attente de validation.
+- Le test complet sur image 3DSX synthétique (inspection, chargement, relocations, BSS, mapping et exécution d'une instruction A32) a réussi dans le workflow 51190456826; le workflow documentaire 51190511710 a également réussi. Il reste un test synthétique unitaire, pas un lancement de homebrew.
 - Cette évolution fournit une primitive de mapping bornée; elle ne réalise pas encore un mapping officiel de l'espace mémoire Nintendo 3DS, une MMU, une protection par pages ni un environnement système de titre.
 
 ## Limites matérielles
 
 La cible Android de référence est un appareil ARM 32 bits avec 2 Go de RAM. Cette contrainte impose des mesures sur appareil réel. Elle ne permet pas, à elle seule, de conclure qu'une émulation 3DS complète sera suffisamment rapide ou compatible.
-
 
 ## Plan du premier test de jeu (nouveau jalon)
 
