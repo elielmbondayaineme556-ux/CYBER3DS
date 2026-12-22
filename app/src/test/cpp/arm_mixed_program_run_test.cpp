@@ -68,6 +68,29 @@ int main() {
     assert(readArmRegister(unsupportedState, kArmProgramCounter, value) &&
            value == 8U);
 
+    // Execute instructions from a separate read-only bank, with writable
+    // data in the primary bank. Load code before mapping it read-only.
+    std::array<std::uint8_t, 16U> dataBank{}, codeBank{};
+    ArmMemoryBus codeLoader(codeBank.data(), codeBank.size());
+    assert(codeLoader.write32(0U, 0xE0810002U)); // ADD R0, R1, R2
+    ArmMemoryBus mapped(dataBank.data(), dataBank.size());
+    constexpr std::uint32_t codeBase = 0x2000U;
+    assert(mapped.mapBank(codeBank.data(), codeBank.size(), codeBase, false));
+    assert(!mapped.write32(codeBase, 0U));
+    assert(mapped.write32(0U, 0x12345678U));
+    ArmCpuState mappedState{};
+    assert(writeArmRegister(mappedState, kArmProgramCounter, codeBase));
+    assert(writeArmRegister(mappedState, 1U, 12U));
+    assert(writeArmRegister(mappedState, 2U, 30U));
+    const auto mappedResult = runArmMixedProgram(
+            CpuTarget::kArm11, mappedState, mapped, 1U);
+    assert(mappedResult.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(mappedResult.completedSteps == 1U);
+    assert(readArmRegister(mappedState, 0U, value) && value == 42U);
+    assert(readArmRegister(mappedState, kArmProgramCounter, value) &&
+           value == codeBase + 4U);
+    assert(mapped.read32(0U, value) && value == 0x12345678U);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
