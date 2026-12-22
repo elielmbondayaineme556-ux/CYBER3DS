@@ -389,4 +389,23 @@ int main() {
         assert(state.cpsr == saved);
     }
 
+
+    // Nonzero vector bases must be applied to each exception vector.
+    for (auto kind : {ArmExceptionKind::kUndefined, ArmExceptionKind::kSoftwareInterrupt,
+                      ArmExceptionKind::kPrefetchAbort, ArmExceptionKind::kDataAbort,
+                      ArmExceptionKind::kIrq, ArmExceptionKind::kFiq}) {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x1FU;
+        state.registers[13] = 0x1234U;
+        state.registers[14] = 0x5678U;
+        auto low = planArmException(kind, 0U, state.cpsr, 100U);
+        auto high = planArmException(kind, 0xFFFF0000U, state.cpsr, 100U);
+        assert(high.vector == low.vector + 0xFFFF0000U);
+        assert(enterArmException(state, banks, high));
+        assert(state.registers[15] == high.vector && state.registers[14] == 100U);
+        assert(returnFromArmException(state, banks, 100U));
+        assert(state.cpsr == 0x1FU && state.registers[15] == 100U);
+        assert(state.registers[13] == 0x1234U && state.registers[14] == 0x5678U);
+    }
 }
