@@ -1569,6 +1569,14 @@ jobs:
             -o /tmp/cyber3ds-3dsx-load-pipeline-test
           /tmp/cyber3ds-3dsx-load-pipeline-test
 
+      - name: Test native 3DSX to ARM memory bridge
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/three_dsx_arm_memory_test.cpp \
+            -o /tmp/cyber3ds-3dsx-arm-memory-test
+          /tmp/cyber3ds-3dsx-arm-memory-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
