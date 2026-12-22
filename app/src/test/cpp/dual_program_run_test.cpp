@@ -213,4 +213,26 @@ int main() {
     assert(fiqState.arm9Exceptions.fiqR8R12[1] == 0U);
     assert(fiqState.arm11.registers[15] == 0U);
     assert(!fiqState.arm9Pending.fiq);
+
+    // When both lines are pending, FIQ is accepted first. Its return restores
+    // the unmasked state, allowing the queued IRQ to be accepted afterwards.
+    std::uint8_t priorityMemory9[64]{}, priorityMemory11[16]{};
+    ArmMemoryBus priorityMem9(priorityMemory9, sizeof priorityMemory9);
+    ArmMemoryBus priorityMem11(priorityMemory11, sizeof priorityMemory11);
+    assert(priorityMem9.write32(24U, 0xE3A04004U)); // IRQ handler: MOV r4,#4.
+    assert(priorityMem9.write32(28U, 0xE1B0F00EU)); // FIQ handler: return.
+    DualCpuState priorityState{};
+    priorityState.arm9.cpsr = 0x10U;
+    priorityState.arm11.cpsr = 0x10U;
+    requestDualInterrupt(priorityState, CpuId::Arm9, ArmExceptionKind::kIrq);
+    requestDualInterrupt(priorityState, CpuId::Arm9, ArmExceptionKind::kFiq);
+    DualCpuRunner priorityRunner(4U);
+    const auto priorityRun = runDualProgramsWithInterrupts(
+            priorityRunner, priorityState, priorityMem9, priorityMem11, 1U, 0U);
+    assert(!priorityRun.scheduler.stopped && priorityRun.scheduler.slicesCompleted == 1U);
+    assert(priorityState.arm9.cpsr == 0x12U);
+    assert(priorityState.arm9.registers[15] == 28U);
+    assert(priorityState.arm9.registers[4] == 4U);
+    assert(!priorityState.arm9Pending.fiq && !priorityState.arm9Pending.irq);
+    assert(priorityState.arm11.registers[15] == 0U);
 }
