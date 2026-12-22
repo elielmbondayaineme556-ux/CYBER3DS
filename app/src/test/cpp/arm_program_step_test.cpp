@@ -83,6 +83,20 @@ int main() {
     assert(state.registers[5] == 0x2AU);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
+    // Unknown CPU target: BX is rejected without changing PC, registers or CPSR.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    assert(memory.write32(56U, 0xE12FFF13U));
+    assert(writeArmRegister(state, kArmProgramCounter, 56U));
+    state.registers[3] = 0x00000025U;
+    const auto unknownBxRegistersBefore = state.registers;
+    const auto unknownBxCpsrBefore = state.cpsr;
+    const auto unknownBx = executeArmA32ProgramStep(
+            CpuTarget::kUnknown, state, memory);
+    assert(unknownBx.status == ArmProgramStepStatus::kUnsupportedInstruction);
+    assert(unknownBx.pcBefore == 56U && unknownBx.pcAfter == 56U);
+    assert(state.registers == unknownBxRegistersBefore);
+    assert(state.cpsr == unknownBxCpsrBefore);
+
     // A condition-failed BX advances sequentially without changing CPU state.
     assert(memory.write32(48U, 0x012FFF15U));
     assert(writeArmRegister(state, kArmProgramCounter, 48U));
