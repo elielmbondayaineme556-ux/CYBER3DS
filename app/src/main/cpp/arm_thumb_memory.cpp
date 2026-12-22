@@ -67,22 +67,31 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
             (list & (1U << rb)) != 0U)
             return ArmThumbExecuteStatus::kUnsupported;
         const std::uint32_t bytes = count * 4U;
-        if (base > 0xFFFFFFFFU - bytes ||
-            static_cast<std::uint64_t>(base) + bytes > memory.sizeBytes())
+        if (base > 0xFFFFFFFFU - bytes)
             return ArmThumbExecuteStatus::kDataAbort;
-        // Validate the entire span before changing memory or CPU registers.
+        // Validate/read the complete transfer before committing CPU or memory changes.
         if (load) {
+            std::uint32_t values[8]{};
             std::uint32_t cursor = base;
             for (unsigned reg = 0U; reg < 8U; ++reg) {
                 if ((list & (1U << reg)) == 0U) continue;
-                std::uint32_t value = 0U;
-                if (!memory.read32(cursor, value))
+                if (!memory.read32(cursor, values[reg]))
                     return ArmThumbExecuteStatus::kDataAbort;
-                state.registers[reg] = value;
                 cursor += 4U;
+            }
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) != 0U)
+                    state.registers[reg] = values[reg];
             }
         } else {
             std::uint32_t cursor = base;
+            for (unsigned reg = 0U; reg < 8U; ++reg) {
+                if ((list & (1U << reg)) == 0U) continue;
+                if (!memory.canWrite32(cursor))
+                    return ArmThumbExecuteStatus::kDataAbort;
+                cursor += 4U;
+            }
+            cursor = base;
             for (unsigned reg = 0U; reg < 8U; ++reg) {
                 if ((list & (1U << reg)) == 0U) continue;
                 if (!memory.write32(cursor, state.registers[reg]))
