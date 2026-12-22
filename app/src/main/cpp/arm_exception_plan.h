@@ -6,6 +6,14 @@ namespace cyber3ds {
 // Planning only: caller must provide the target vector base and return address.
 // No banked register storage or exception dispatch is implemented here.
 enum class ArmExceptionKind : std::uint8_t { kUndefined, kSoftwareInterrupt, kIrq, kFiq, kPrefetchAbort, kDataAbort };
+// Checked architectural return-address arithmetic; never wrap PC offsets.
+inline bool checkedArmExceptionReturnAddress(std::uint32_t pc,
+        std::uint32_t offset, std::uint32_t& result) noexcept {
+    if (pc > (~std::uint32_t{0} - offset)) return false;
+    result = pc + offset;
+    return true;
+}
+
 struct ArmExceptionPlan {
     std::uint32_t vector;
     std::uint32_t savedCpsr;
