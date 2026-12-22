@@ -70,6 +70,39 @@ int main() {
     assert(readArmInstructionSetState(failedBranchState) ==
             ArmInstructionSetState::kA32);
 
+    // PC destinations are outside the current bounded data-processing and
+    // single-transfer subsets. They must stop safely without partial changes.
+    std::array<std::uint8_t, 16U> movPcBytes{};
+    ArmMemoryBus movPcMemory(movPcBytes.data(), movPcBytes.size());
+    assert(movPcMemory.write32(0U, 0xE1A0F000U)); // MOV PC, R0
+    ArmCpuState movPcState{};
+    assert(writeArmRegister(movPcState, kArmProgramCounter, 0U));
+    assert(writeArmRegister(movPcState, 0U, 0x00000020U));
+    const auto movPcRegistersBefore = movPcState.registers;
+    const auto movPcCpsrBefore = movPcState.cpsr;
+    const auto movPc = executeArmA32ProgramStep(
+            CpuTarget::kArm11, movPcState, movPcMemory);
+    assert(movPc.status == ArmProgramStepStatus::kUnsupportedInstruction);
+    assert(movPc.pcBefore == 0U && movPc.pcAfter == 0U);
+    assert(movPcState.registers == movPcRegistersBefore);
+    assert(movPcState.cpsr == movPcCpsrBefore);
+
+    std::array<std::uint8_t, 16U> ldrPcBytes{};
+    ArmMemoryBus ldrPcMemory(ldrPcBytes.data(), ldrPcBytes.size());
+    assert(ldrPcMemory.write32(0U, 0xE591F000U)); // LDR PC, [R1]
+    assert(ldrPcMemory.write32(8U, 0x00000020U));
+    ArmCpuState ldrPcState{};
+    assert(writeArmRegister(ldrPcState, kArmProgramCounter, 0U));
+    assert(writeArmRegister(ldrPcState, 1U, 8U));
+    const auto ldrPcRegistersBefore = ldrPcState.registers;
+    const auto ldrPcCpsrBefore = ldrPcState.cpsr;
+    const auto ldrPc = executeArmA32ProgramStep(
+            CpuTarget::kArm11, ldrPcState, ldrPcMemory);
+    assert(ldrPc.status == ArmProgramStepStatus::kUnsupportedInstruction);
+    assert(ldrPc.pcBefore == 0U && ldrPc.pcAfter == 0U);
+    assert(ldrPcState.registers == ldrPcRegistersBefore);
+    assert(ldrPcState.cpsr == ldrPcCpsrBefore);
+
     assert(readArmRegister(state, 0U, value) && value == 9U);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 52U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
