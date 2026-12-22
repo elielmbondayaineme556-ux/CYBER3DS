@@ -90,9 +90,19 @@ int main() {
     assert(entered.status == ArmInterruptStepStatus::kInterruptTaken);
     assert(fiqState.arm11.registers[15] == 0x1CU);
     assert((fiqState.arm11.cpsr & 0xDFU) == 0xD1U);
+    // Modify the FIQ bank while the handler is active.
+    for (unsigned i = 8; i <= 12; ++i) fiqState.arm11.registers[i] = 0xF000U + i;
     auto returned = stepDualCpu(CpuId::Arm11, fiqState, m11, {});
     assert(returned.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(fiqState.arm11.registers[15] == 64 && fiqState.arm11.cpsr == 0x1FU);
     assert(fiqState.arm11.registers[8] == 0x1234U);
+    for (unsigned i = 9; i <= 12; ++i) assert(fiqState.arm11.registers[i] == 0);
+    // A second FIQ must recover the handler's bank, not the shared bank.
+    auto again = stepDualCpu(CpuId::Arm11, fiqState, m11, fiq);
+    assert(again.status == ArmInterruptStepStatus::kInterruptTaken);
+    for (unsigned i = 8; i <= 12; ++i) assert(fiqState.arm11.registers[i] == 0xF000U + i);
+    auto returnedAgain = stepDualCpu(CpuId::Arm11, fiqState, m11, {});
+    assert(returnedAgain.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(fiqState.arm11.registers[8] == 0x1234U && fiqState.arm11.registers[15] == 64);
     assert(fiqState.arm9.cpsr == 0x1FU && fiqState.arm9.registers[15] == 0);
 }
