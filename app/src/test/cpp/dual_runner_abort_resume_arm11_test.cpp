@@ -224,4 +224,19 @@ int main() {
     assert(nineReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(nineFetch.arm9.registers[15] == 512 && nineFetch.arm9.cpsr == 0x1FU);
     assert(nineFetch.arm11.registers[0] == 0xABCDU && nineFetch.arm11.registers[15] == 64);
+    // A Thumb prefetch abort must save T and return to the halfword address.
+    DualCpuState thumbFetch{};
+    thumbFetch.arm9.cpsr = 0x1FU;
+    thumbFetch.arm11.cpsr = 0x3FU;
+    thumbFetch.arm11.registers[15] = 514;
+    auto thumbAbort = stepDualCpu(CpuId::Arm11, thumbFetch, m11, {});
+    assert(thumbAbort.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
+    assert(thumbFetch.arm11.registers[15] == 0x0CU);
+    assert(thumbFetch.arm11.registers[14] == 518);
+    assert((thumbFetch.arm11.cpsr & 0x3FU) == 0x17U);
+    assert(m11.write32(0x0C, 0xE25EF004U)); // SUBS pc,lr,#4
+    auto thumbReturn = stepDualCpu(CpuId::Arm11, thumbFetch, m11, {});
+    assert(thumbReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(thumbFetch.arm11.registers[15] == 514 && thumbFetch.arm11.cpsr == 0x3FU);
+    assert(thumbFetch.arm9.cpsr == 0x1FU && thumbFetch.arm9.registers[15] == 0);
 }
