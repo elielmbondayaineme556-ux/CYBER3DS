@@ -1,0 +1,32 @@
+#include "gpu_command_processor.h"
+#include <cassert>
+#include <cstdint>
+#include <vector>
+
+int main() {
+    constexpr std::size_t w = 8U, h = 8U;
+    std::vector<std::uint8_t> pixels(w * h * 4U, 0U);
+    std::vector<float> depth(w * h, 0.0F);
+    cyber3ds::Framebuffer fb;
+    assert(fb.bind(pixels.data(), pixels.size(), w, h, w * 4U));
+    cyber3ds::GpuCommandProcessor gpu;
+    assert(gpu.enqueueClear(0x112233FFU));
+    const cyber3ds::RasterVertex a{1,1,0.25F,0xFF0000FFU};
+    const cyber3ds::RasterVertex b{7,1,0.25F,0xFF0000FFU};
+    const cyber3ds::RasterVertex c{1,7,0.25F,0xFF0000FFU};
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.pending() == 2U);
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(gpu.pending() == 0U);
+    std::uint32_t color = 0U;
+    assert(fb.getPixel(0,0,color) && color == 0x112233FFU);
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(depth[0] == 1.0F);
+    assert(!gpu.execute(fb,w,h,depth.data(),depth.size()-1U));
+    for (std::size_t i=0;i<cyber3ds::GpuCommandProcessor::kMaxCommands;++i)
+        assert(gpu.enqueueClear(0U));
+    assert(!gpu.enqueueClear(0U));
+    gpu.reset();
+    assert(gpu.pending() == 0U);
+    return 0;
+}
