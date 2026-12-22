@@ -41,7 +41,7 @@ int main() {
     // ARM9 may switch from A32 to Thumb without changing ARM11's
     // independent instruction-set state; the scheduler then resumes ARM9
     // in Thumb on its next slice.
-    std::uint8_t mixed9[32]{}, mixed11[16]{};
+    std::uint8_t mixed9[32]{}, mixed11[64]{};
     ArmMemoryBus mixedMem9(mixed9, sizeof mixed9);
     ArmMemoryBus mixedMem11(mixed11, sizeof mixed11);
     assert(mixedMem9.write32(0U, 0xE12FFF13U)); // BX R3 -> Thumb address 8.
