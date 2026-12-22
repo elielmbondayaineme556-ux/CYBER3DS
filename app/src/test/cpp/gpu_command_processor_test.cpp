@@ -34,6 +34,14 @@ int main() {
     assert(fb.getPixel(0,0,color) && color == 0xAABBCCDDU);
     assert(depth[0] == 0.5F);
     gpu.reset();
+    std::vector<std::uint8_t> smallPixels(4U * 4U * 4U, 0U);
+    cyber3ds::Framebuffer smallTarget;
+    assert(smallTarget.bind(smallPixels.data(), smallPixels.size(), 4U, 4U, 16U));
+    assert(gpu.enqueueClear(0x556677FFU));
+    assert(!gpu.execute(smallTarget,w,h,depth.data(),depth.size()));
+    assert(gpu.pending() == 1U);
+    assert(smallTarget.getPixel(0U,0U,color) && color == 0U);
+    gpu.reset();
     for (std::size_t i=0;i<cyber3ds::GpuCommandProcessor::kMaxCommands;++i)
         assert(gpu.enqueueClear(0U));
     assert(!gpu.enqueueClear(0U));
