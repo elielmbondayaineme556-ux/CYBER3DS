@@ -242,6 +242,22 @@ int main() {
         assert(returnFromArmException(fault, banks, 256U));
         assert(fault.cpsr == saved && fault.registers[13] == 0x1234U);
     }
+    // A Prefetch Abort return address must not wrap at the uint32 boundary.
+    {
+        ArmCpuState overflow{};
+        ArmExceptionContext overflowContext{};
+        overflow.cpsr = 0x1FU;
+        overflow.registers[15] = 0xFFFFFFFCU;
+        const auto before = overflow;
+        auto stopped = stepArmWithInterrupts(CpuTarget::kArm11, overflow,
+                memory, overflowContext, {}, 0U, 0U);
+        assert(stopped.status == ArmInterruptStepStatus::kStopped);
+        assert(overflow.cpsr == before.cpsr);
+        assert(overflow.registers == before.registers);
+        assert(overflowContext.userSystem.sp == 0U);
+        assert(overflowContext.userSystem.lr == 0U);
+    }
+
     // An unaligned PC remains a stopped step, not a memory abort.
     {
         ArmCpuState fault{};
