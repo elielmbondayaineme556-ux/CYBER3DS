@@ -317,6 +317,16 @@ jobs:
             -o /tmp/cyber3ds-gpu-rasterizer-test
           /tmp/cyber3ds-gpu-rasterizer-test
 
+      - name: Test native software GPU command processor
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/main/cpp/framebuffer.cpp \
+            app/src/main/cpp/gpu_rasterizer.cpp \
+            app/src/main/cpp/gpu_command_processor.cpp \
+            app/src/test/cpp/gpu_command_processor_test.cpp \
+            -o /tmp/cyber3ds-gpu-command-test
+          /tmp/cyber3ds-gpu-command-test
+
       - name: Test native touch input state
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
