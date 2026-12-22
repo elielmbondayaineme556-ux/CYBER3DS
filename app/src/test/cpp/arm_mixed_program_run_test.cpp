@@ -486,6 +486,7 @@ int main() {
     // changing the stack pointer, registers, or memory.
     std::array<std::uint8_t, 16U> thumbStackBytes{};
     ArmMemoryBus thumbStackMemory(thumbStackBytes.data(), thumbStackBytes.size());
+    assert(thumbStackMemory.write16(0U, 0xB401U)); // PUSH {R0}
     ArmCpuState failedPushState{};
     writeArmInstructionSetState(
             failedPushState, ArmInstructionSetState::kThumb);
@@ -498,6 +499,7 @@ int main() {
     assert(readArmRegister(failedPushState, 0U, value) && value == 0xCAFEBABEU);
     for (const auto byte : thumbStackBytes) assert(byte == 0U);
 
+    assert(thumbStackMemory.write16(0U, 0xBC01U)); // POP {R0}
     ArmCpuState failedPopState{};
     writeArmInstructionSetState(
             failedPopState, ArmInstructionSetState::kThumb);
