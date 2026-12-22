@@ -283,4 +283,28 @@ int main() {
     assert(nineThumbData.arm9.registers[15] == 68 && nineThumbData.arm9.cpsr == 0x3FU);
     assert(nineThumbData.arm11.cpsr == 0x1FU && nineThumbData.arm11.registers[0] == 0xABCDU);
 
+    // ARM11 Thumb data abort: repair the address and retry the same load.
+    assert(m11.write16(66, 0x6808U)); // LDR r0,[r1,#0]
+    assert(m11.write32(0x10, 0xE25EF008U)); // SUBS pc,lr,#8
+    DualCpuState elevenThumb{};
+    elevenThumb.arm11.cpsr = 0x3FU;
+    elevenThumb.arm11.registers[15] = 66;
+    elevenThumb.arm11.registers[1] = 300;
+    elevenThumb.arm9.cpsr = 0x1FU;
+    elevenThumb.arm9.registers[0] = 0xBEEFU;
+    auto elevenAbort = stepDualCpu(CpuId::Arm11, elevenThumb, m11, {});
+    assert(elevenAbort.status == ArmInterruptStepStatus::kDataAbortTaken);
+    assert(elevenThumb.arm11.registers[15] == 0x10U);
+    assert(elevenThumb.arm11.registers[14] == 74);
+    auto elevenReturn = stepDualCpu(CpuId::Arm11, elevenThumb, m11, {});
+    assert(elevenReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(elevenThumb.arm11.registers[15] == 66 && elevenThumb.arm11.cpsr == 0x3FU);
+    elevenThumb.arm11.registers[1] = 128;
+    assert(m11.write32(128, 0x87654321U));
+    auto elevenRetry = stepDualCpu(CpuId::Arm11, elevenThumb, m11, {});
+    assert(elevenRetry.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(elevenThumb.arm11.registers[0] == 0x87654321U);
+    assert(elevenThumb.arm11.registers[15] == 68 && elevenThumb.arm11.cpsr == 0x3FU);
+    assert(elevenThumb.arm9.cpsr == 0x1FU && elevenThumb.arm9.registers[0] == 0xBEEFU);
+
 }
