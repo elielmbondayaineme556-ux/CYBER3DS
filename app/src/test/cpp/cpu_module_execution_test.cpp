@@ -54,5 +54,20 @@ int main() {
     const auto noSamples = module.runInterruptAware(cpu, memory, context,
             nullptr, 0U, 1U, 0U);
     assert(noSamples.status == ArmInterruptRunStatus::kInvalidArguments);
+
+    cpu = ArmCpuState{};
+    context = ArmExceptionContext{};
+    cpu.cpsr = 0x1FU;
+    cpu.registers[kArmProgramCounter] = 64U;
+    cpu.registers[1] = 11U;
+    cpu.registers[2] = 5U;
+    assert(memory.write32(64U, 0xE0810002U));
+    const std::array<ArmInterruptLines, 1> noInterrupts{{{false, false}}};
+    const auto arm9Run = module.runInterruptAware(cpu, memory, context,
+            noInterrupts.data(), noInterrupts.size(), 1U, 0U);
+    assert(arm9Run.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(arm9Run.executedInstructions == 1U);
+    assert(cpu.registers[0] == 16U);
+    assert(cpu.registers[kArmProgramCounter] == 68U);
     return 0;
 }
