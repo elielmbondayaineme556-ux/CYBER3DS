@@ -46,4 +46,15 @@ int main() {
     assert(partial.scheduler.lastCpu == CpuId::Arm11);
     assert(partial.lastProgram.status == ArmMixedProgramRunStatus::kStoppedOnError);
     assert(state.arm9.registers[15] == 4U && state.arm11.registers[15] == 0U);
+    // Interrupt delivery must affect only the selected CPU.
+    state = DualCpuState{};
+    state.arm9.cpsr = 0x10U;
+    state.arm11.cpsr = 0x10U;
+    assert(deliverDualInterrupt(state, CpuId::Arm11, ArmExceptionKind::kIrq, 0U, 0x104U)
+            == ArmInterruptDelivery::kDelivered);
+    assert(state.arm9.cpsr == 0x10U && state.arm9.registers[15] == 0U);
+    assert(state.arm11.registers[15] == 24U && state.arm11.registers[14] == 0x104U);
+    assert(exceptionBank(state.arm11Exceptions.banks, 0x12U)->spsr == 0x10U);
+    assert(deliverDualInterrupt(state, CpuId::Arm11, ArmExceptionKind::kIrq, 0U, 0U)
+            == ArmInterruptDelivery::kMasked);
 }
