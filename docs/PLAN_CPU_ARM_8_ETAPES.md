@@ -28,7 +28,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 
 ## Prochaine priorité
 
-Concevoir et tester une synchronisation explicite entre ARM9, ARM11, mémoire et périphériques, après revue des interfaces actuelles. Les tests STR/LDR inter-CPU et d'ordonnancement borné sont réussis, mais la visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter cette étape comme achevée avant les tests de bout en bout.
+Assembler les trois briques 3DSX (inspection, copie des segments et relocations) dans un test de chargement de bout en bout avec une image synthétique : vérifier les trois segments, la zone BSS, les deux types de relocation pris en charge, les adresses virtuelles, et l'absence de modification des tampons en cas d'entrée invalide. Ensuite, concevoir et tester une synchronisation explicite entre ARM9, ARM11, mémoire et périphériques. Les tests STR/LDR inter-CPU et d'ordonnancement borné sont réussis, mais la visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter ces chantiers comme achevés avant les tests de bout en bout.
 
 ## Limites matérielles
 
@@ -43,7 +43,7 @@ Le premier essai doit être préparé comme un jalon distinct : il ne sera pas c
 
 - L'application Android affiche encore explicitement « aucune émulation de jeu pour le moment » dans `MainActivity`.
 - Le seul chargeur identifié (`arm_raw_program_loader.h`) copie un programme ARM brut de test dans une mémoire fournie par l'appelant. Son commentaire précise qu'il ne parse pas un exécutable 3DS.
-- Un inspecteur de métadonnées 3DSX et un premier chargeur de segments borné ont maintenant été ajoutés. Le chargeur copie Code/ROData/Data vers des tampons fournis par l'appelant et initialise la queue BSS à zéro. Il ne traite pas encore les relocations, ne crée pas de processus 3DS et ne lance pas de titre. Le parseur NCCH/NCSD et la chaîne de démarrage restent absents. Les tests du chargeur de segments sont en cours d'intégration CI et ne doivent pas être déclarés réussis avant le résultat du workflow correspondant.
+- Un inspecteur de métadonnées 3DSX, un chargeur de segments borné et un premier processeur de relocations ont été ajoutés. Le chargeur copie Code/ROData/Data vers des tampons fournis par l'appelant et initialise la queue BSS à zéro. Le workflow CI 51188041422 a réussi après correction des tampons du test de relocation : tests de l'inspecteur, du chargeur et des relocations réussis, compilation de l'APK Debug et téléversement de l'artefact réussis. Cet artefact CI n'est pas encore le paquet de test utilisateur : le processeur ne gère que les deux premières catégories standard de relocation et aucune exécution homebrew n'a été validée. Le parseur NCCH/NCSD et la chaîne de démarrage restent absents.
 - Le compositeur double écran et les modules GPU actuels sont des fondations/prototypes, pas une implémentation complète du GPU PICA200.
 
 ### Jalons obligatoires avant un premier jeu 3DS
@@ -59,7 +59,7 @@ Le premier essai doit être préparé comme un jalon distinct : il ne sera pas c
 - Inspection de l'en-tête et validation des bornes : présente.
 - Copie des segments Code, ROData et Data vers des tampons bornés : implémentée; BSS initialisée à zéro.
 - Validation de toutes les capacités de sortie avant la première écriture : implémentée.
-- Un premier processeur de relocations absolues et relatives a été ajouté dans `three_dsx_relocation.h`. Il valide d'abord toutes les entrées, puis applique les modifications dans un second passage. Il contrôle les limites des segments, les bases virtuelles alignées sur 4 Kio, les chevauchements mémoire et les types de relocation pris en charge. La validation CI de cette implémentation est encore en cours; ne pas la considérer comme validée avant le résultat du workflow.
+- Un premier processeur de relocations absolues et relatives a été ajouté dans `three_dsx_relocation.h`. Il valide d'abord toutes les entrées, puis applique les modifications dans un second passage. Il contrôle les limites des segments, les bases virtuelles alignées sur 4 Kio, les chevauchements mémoire et les types de relocation pris en charge. Les tests natifs correspondants ont réussi dans le workflow CI 51188041422, tout comme la compilation et le téléversement de l'APK Debug. Les champs de relocation additionnels sont seulement bornés puis ignorés; les règles exactes et l'intégration complète restent à vérifier.
 - Alignement des segments, espace d'adressage 3DS, point d'entrée exécutable et environnement système : non implémentés.
 - Le chargeur exige des tampons de destination distincts et non chevauchants, fournis par l'appelant. L'application des relocations est une étape séparée, appelée après la copie des segments. Les tables additionnelles au-delà des deux tables standard sont bornées et ignorées, pas interprétées. Aucun processus 3DS ni environnement système n'est créé; aucune exécution de homebrew n'est revendiquée à ce stade.
 
