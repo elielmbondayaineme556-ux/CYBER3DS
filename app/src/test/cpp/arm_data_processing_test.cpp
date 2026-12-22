@@ -273,6 +273,28 @@ int main() {
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(!readArmStatusFlag(state, ArmStatusFlag::Overflow));
 
+    // Instructions without S preserve every CPSR condition flag.
+    writeArmStatusFlag(state, ArmStatusFlag::Negative, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, false);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+    auto movWithoutFlags = decodeArmA32(0xE3A07001U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(movWithoutFlags, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 1U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
+    // MOVS updates N/Z while preserving V and the unchanged shifter carry.
+    auto movsZero = decodeArmA32(0xE3B08000U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(movsZero, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
     std::cout << "ARM bounded data-processing tests passed\n";
     return 0;
 }
