@@ -26,8 +26,8 @@ int main() {
     ok &= check(module.initialize({cyber3ds::CpuTarget::kArm11}),
                 "initialisation cible ARM11");
     status = module.status();
-    ok &= check(status.state == cyber3ds::CpuModuleState::kReadyForDiagnostics,
-                "état prêt pour diagnostics");
+    ok &= check(status.state == cyber3ds::CpuModuleState::kReadyForBoundedExecution,
+                "état prêt pour exécution bornée");
     ok &= check(status.target == cyber3ds::CpuTarget::kArm11,
                 "cible ARM11 conservée");
 
