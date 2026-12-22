@@ -42,5 +42,39 @@ int main() {
     ok &= check(evaluateArmCondition(0xAU, signedGreaterFlags), "GE vrai quand N=V");
     ok &= check(evaluateArmCondition(0xCU, signedGreaterFlags), "GT vrai quand Z=0 et N=V");
 
+    // Exhaust every NZCV combination and verify all complementary condition pairs.
+    for (unsigned bits = 0; bits < 16U; ++bits) {
+        const ArmConditionFlags f{
+            (bits & 8U) != 0U, (bits & 4U) != 0U,
+            (bits & 2U) != 0U, (bits & 1U) != 0U
+        };
+        const bool eq = evaluateArmCondition(0x0U, f);
+        const bool ne = evaluateArmCondition(0x1U, f);
+        const bool cs = evaluateArmCondition(0x2U, f);
+        const bool cc = evaluateArmCondition(0x3U, f);
+        const bool mi = evaluateArmCondition(0x4U, f);
+        const bool pl = evaluateArmCondition(0x5U, f);
+        const bool vs = evaluateArmCondition(0x6U, f);
+        const bool vc = evaluateArmCondition(0x7U, f);
+        const bool hi = evaluateArmCondition(0x8U, f);
+        const bool ls = evaluateArmCondition(0x9U, f);
+        const bool ge = evaluateArmCondition(0xAU, f);
+        const bool lt = evaluateArmCondition(0xBU, f);
+        const bool gt = evaluateArmCondition(0xCU, f);
+        const bool le = evaluateArmCondition(0xDU, f);
+        ok &= check(eq != ne, "EQ/NE are complementary for all NZCV states");
+        ok &= check(cs != cc, "CS/CC are complementary for all NZCV states");
+        ok &= check(mi != pl, "MI/PL are complementary for all NZCV states");
+        ok &= check(vs != vc, "VS/VC are complementary for all NZCV states");
+        ok &= check(hi == (f.carry && !f.zero), "HI matches C && !Z");
+        ok &= check(ls == (!f.carry || f.zero), "LS matches !C || Z");
+        ok &= check(ge == (f.negative == f.overflow), "GE matches N == V");
+        ok &= check(lt == (f.negative != f.overflow), "LT matches N != V");
+        ok &= check(gt == (!f.zero && ge), "GT matches !Z && GE");
+        ok &= check(le == (f.zero || lt), "LE matches Z || LT");
+        ok &= check(evaluateArmCondition(0xEU, f), "AL remains true for all NZCV states");
+        ok &= check(!evaluateArmCondition(0xFU, f), "NV remains rejected for all NZCV states");
+    }
+
     return ok ? 0 : 1;
 }
