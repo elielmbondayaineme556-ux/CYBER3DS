@@ -124,6 +124,18 @@ inline ThreeDsxStatus inspectThreeDsx(
     info.minimumFileSize = offset;
     if (offset > length) return ThreeDsxStatus::kTruncatedRelocations;
 
+    // Optional metadata must live after the segment and relocation payload.
+    // SMDH precedes RomFS when both are embedded in the file.
+    if (info.headerSize >= 44U) {
+        const std::uint64_t smdhEnd =
+                static_cast<std::uint64_t>(info.smdhOffset) + info.smdhSize;
+        if ((info.smdhSize != 0U && info.smdhOffset < info.minimumFileSize) ||
+            (info.romfsOffset != 0U && info.romfsOffset < info.minimumFileSize) ||
+            (info.smdhSize != 0U && info.romfsOffset != 0U &&
+             smdhEnd > info.romfsOffset))
+            return ThreeDsxStatus::kInvalidExtendedHeader;
+    }
+
     out = info;
     return ThreeDsxStatus::kValid;
 }
