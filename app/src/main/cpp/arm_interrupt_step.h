@@ -42,10 +42,20 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             std::uint16_t half = 0U;
             std::uint32_t word = 0U;
             const bool readable = thumb ? memory.read16(pc, half) : memory.read32(pc, word);
-            if (!readable && enterArmException(cpu, context,
-                    planArmException(ArmExceptionKind::kPrefetchAbort, vectorBase,
-                                     cpu.cpsr, pc + 4U)))
-                return {ArmInterruptStepStatus::kPrefetchAbortTaken, {}};
+            if (!readable) {
+                if (enterArmException(cpu, context,
+                        planArmException(ArmExceptionKind::kPrefetchAbort, vectorBase,
+                                         cpu.cpsr, pc + 4U)))
+                    return {ArmInterruptStepStatus::kPrefetchAbortTaken, {}};
+                // A failed exception entry must not fall through to execution.
+                ArmMixedProgramRunResult stopped{};
+                stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;
+                stopped.requestedSteps = 1U;
+                stopped.hasLastStep = true;
+                stopped.lastInstructionSet = readArmInstructionSetState(cpu);
+                stopped.pcBefore = stopped.pcAfter = pc;
+                return {ArmInterruptStepStatus::kStopped, stopped};
+            }
         }
         bool swi = false;
         bool undefined = false;
