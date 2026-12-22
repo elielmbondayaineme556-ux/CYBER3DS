@@ -8,6 +8,9 @@ namespace cyber3ds {
 class ArmMemoryBus final {
 public:
     ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes, const InputPort* inputPort = nullptr, std::uint32_t inputPortBase = 0U, std::uint32_t ramBase = 0U, bool writable = true) noexcept;
+    // Optional second non-overlapping bank; backing storage remains caller-owned.
+    bool mapBank(std::uint8_t* data, std::size_t sizeBytes,
+                 std::uint32_t base, bool writable) noexcept;
     bool read8(std::uint32_t address, std::uint8_t& value) const noexcept;
     bool read16(std::uint32_t address, std::uint16_t& value) const noexcept;
     bool read32(std::uint32_t address, std::uint32_t& value) const noexcept;
@@ -17,11 +20,16 @@ public:
     bool canWrite32(std::uint32_t address) const noexcept;
     std::size_t sizeBytes() const noexcept;
 private:
+    std::uint8_t* resolve(std::uint32_t address, std::size_t width, bool write) const noexcept;
     bool contains(std::uint32_t address, std::size_t width) const noexcept;
     bool isInputPortWindow(std::uint32_t address, std::size_t width) const noexcept;
     std::uint8_t* data_; std::size_t sizeBytes_;
     const InputPort* inputPort_; std::uint32_t inputPortBase_;
     std::uint32_t ramBase_;
     bool writable_;
+    std::uint8_t* bankData_ = nullptr;
+    std::size_t bankSize_ = 0U;
+    std::uint32_t bankBase_ = 0U;
+    bool bankWritable_ = false;
 };
 }
