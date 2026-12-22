@@ -5,6 +5,8 @@
 #include "arm_interrupt_program_run.h"
 #include "arm_memory_bus.h"
 
+#include <array>
+
 namespace cyber3ds {
 
 struct DualCpuInterruptInputs {
@@ -46,15 +48,25 @@ public:
             const bool isArm9 = slice.cpu == CpuId::Arm9;
             const auto* samples = isArm9 ? inputs.arm9 : inputs.arm11;
             const auto count = isArm9 ? inputs.arm9Count : inputs.arm11Count;
-            if (samples == nullptr || count < slice.ticks) {
+            if (samples == nullptr || count < slice.ticks ||
+                slice.ticks == 0U || slice.ticks > kArmMaximumInterruptRunCycles) {
                 result.stopped = true;
                 return result;
+            }
+            // Merge each processor's own pending controller lines with its
+            // sampled external lines. ARM9 pending state never reaches ARM11.
+            std::array<ArmInterruptLines, kArmMaximumInterruptRunCycles> merged{};
+            const auto& pending = state.pending(slice.cpu);
+            for (std::uint32_t cycle = 0U; cycle < slice.ticks; ++cycle) {
+                merged[cycle] = samples[cycle];
+                merged[cycle].irq = merged[cycle].irq || pending.irq;
+                merged[cycle].fiq = merged[cycle].fiq || pending.fiq;
             }
             const auto runResult = (isArm9 ? arm9Module : arm11Module)
                     .runInterruptAware(
                             state.cpu(slice.cpu),
                             isArm9 ? arm9Memory : arm11Memory,
-                            state.exceptions(slice.cpu), samples, count,
+                            state.exceptions(slice.cpu), merged.data(), slice.ticks,
                             slice.ticks,
                             isArm9 ? inputs.arm9VectorBase : inputs.arm11VectorBase);
             result.lastStatus = runResult.status;
