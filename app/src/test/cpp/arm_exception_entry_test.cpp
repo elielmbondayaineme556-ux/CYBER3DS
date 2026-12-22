@@ -47,4 +47,21 @@ int main() {
         assert(ctx.banks.banks[i].lr == ctxBefore.banks.banks[i].lr);
         assert(ctx.banks.banks[i].spsr == ctxBefore.banks.banks[i].spsr);
     }
+
+    // An invalid destination mode must leave all active and banked state intact.
+    auto invalid = planArmException(ArmExceptionKind::kIrq, 0U, cpu.cpsr, 0x888U);
+    invalid.newCpsr = (invalid.newCpsr & ~0x1FU) | 0x10U;
+    const auto beforeInvalidCpu = cpu;
+    const auto beforeInvalidCtx = ctx;
+    assert(!enterArmException(cpu, ctx, invalid));
+    assert(cpu.cpsr == beforeInvalidCpu.cpsr && cpu.registers == beforeInvalidCpu.registers);
+    assert(ctx.userSystem.sp == beforeInvalidCtx.userSystem.sp);
+    assert(ctx.userSystem.lr == beforeInvalidCtx.userSystem.lr);
+    assert(ctx.fiqR8R12 == beforeInvalidCtx.fiqR8R12);
+    assert(ctx.sharedR8R12 == beforeInvalidCtx.sharedR8R12);
+    for (unsigned i = 0; i < ctx.banks.banks.size(); ++i) {
+        assert(ctx.banks.banks[i].sp == beforeInvalidCtx.banks.banks[i].sp);
+        assert(ctx.banks.banks[i].lr == beforeInvalidCtx.banks.banks[i].lr);
+        assert(ctx.banks.banks[i].spsr == beforeInvalidCtx.banks.banks[i].spsr);
+    }
 }
