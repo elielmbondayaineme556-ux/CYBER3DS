@@ -23,7 +23,7 @@ int main() {
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[15]==4 && s.registers[2]==value);
     s.registers[1]=32;
     a=executeArmThumbFetchedStep(0,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[15]==4);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[15]==4);
     // STRB r0,[r1,#3]; LDRB r2,[r1,#3], including zero extension.
     s.registers[1]=16;
     s.registers[0]=0x123456ABU;
@@ -37,7 +37,7 @@ int main() {
     assert(a.executeStatus==ArmThumbExecuteStatus::kExecuted && s.registers[2]==0xAB && s.registers[15]==4);
     s.registers[1]=30;
     a=executeArmThumbFetchedStep(2,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[2]==0xAB && s.registers[15]==4);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[2]==0xAB && s.registers[15]==4);
     s.registers[1]=0xFFFFFFFFU;
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[15]==4);
@@ -57,7 +57,7 @@ int main() {
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[15]==4);
     s.registers[1]=30;
     a=executeArmThumbFetchedStep(0,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort);
     // STR r3,[SP,#4]; LDR r4,[SP,#4].
     s.registers[13]=16;
     s.registers[3]=0xCAFEBABEU;
@@ -76,7 +76,7 @@ int main() {
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
     s.registers[13]=28;
     a=executeArmThumbFetchedStep(2,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[4]==value);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[4]==value);
     // Register-offset STR/LDR, STRH/LDRH, STRB/LDRB and signed loads.
     s.registers[1]=16; s.registers[2]=4; s.registers[0]=0x89ABCDEFU;
     for (unsigned op=0; op<8; ++op) {
@@ -95,7 +95,7 @@ int main() {
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[0]==123 && s.registers[15]==4);
     s.registers[2]=16;
     a=executeArmThumbFetchedStep(0,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[0]==123);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[0]==123);
     s.registers[1]=0xFFFFFFFFU; s.registers[2]=1;
     a=executeArmThumbFetchedStep(0,s,mem);
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported);
@@ -108,7 +108,7 @@ int main() {
     assert(mem.write16(2,0x49FF)); // literal outside memory
     s.registers[15]=2;
     a=executeArmThumbFetchedStep(2,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==0x1234ABCDU && s.registers[15]==2);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[1]==0x1234ABCDU && s.registers[15]==2);
     // ADR r2, PC-relative: align (instruction address + 4) to a word.
     assert(mem.write16(2, 0xA202));
     s.registers[15]=2;
