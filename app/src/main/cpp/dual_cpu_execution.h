@@ -1,0 +1,79 @@
+#pragma once
+
+#include "cpu_module.h"
+#include "dual_cpu_state.h"
+#include "arm_interrupt_program_run.h"
+#include "arm_memory_bus.h"
+
+namespace cyber3ds {
+
+struct DualCpuInterruptInputs {
+    const ArmInterruptLines* arm9;
+    std::uint32_t arm9Count;
+    const ArmInterruptLines* arm11;
+    std::uint32_t arm11Count;
+    std::uint32_t arm9VectorBase;
+    std::uint32_t arm11VectorBase;
+};
+
+struct DualCpuExecutionResult {
+    std::uint32_t slicesCompleted;
+    std::uint32_t arm9Cycles;
+    std::uint32_t arm11Cycles;
+    bool stopped;
+    CpuId lastCpu;
+    ArmInterruptRunStatus lastStatus;
+};
+
+// Connects the abstract dual-CPU scheduler to the two bounded CPU modules.
+// Each CPU keeps independent registers, exception banks and memory bus.
+// Slice ticks remain scheduler quanta, not hardware-accurate 3DS cycles.
+class DualCpuExecution final {
+public:
+    explicit DualCpuExecution(std::uint32_t quantum) noexcept
+        : scheduler_(quantum) {}
+
+    DualCpuExecutionResult run(
+            DualCpuState& state, const CpuModule& arm9Module,
+            const CpuModule& arm11Module, ArmMemoryBus& arm9Memory,
+            ArmMemoryBus& arm11Memory, const DualCpuInterruptInputs& inputs,
+            std::uint32_t maxSlices) noexcept {
+        DualCpuExecutionResult result{0U, 0U, 0U, false, CpuId::Arm9,
+                ArmInterruptRunStatus::kInvalidArguments};
+        for (std::uint32_t i = 0U; i < maxSlices; ++i) {
+            const CpuSlice slice = scheduler_.next();
+            result.lastCpu = slice.cpu;
+            const bool isArm9 = slice.cpu == CpuId::Arm9;
+            const auto* samples = isArm9 ? inputs.arm9 : inputs.arm11;
+            const auto count = isArm9 ? inputs.arm9Count : inputs.arm11Count;
+            if (samples == nullptr || count < slice.ticks) {
+                result.stopped = true;
+                return result;
+            }
+            const auto runResult = (isArm9 ? arm9Module : arm11Module)
+                    .runInterruptAware(
+                            state.cpu(slice.cpu),
+                            isArm9 ? arm9Memory : arm11Memory,
+                            state.exceptions(slice.cpu), samples, count,
+                            slice.ticks,
+                            isArm9 ? inputs.arm9VectorBase : inputs.arm11VectorBase);
+            result.lastStatus = runResult.status;
+            if (runResult.status != ArmInterruptRunStatus::kCycleLimitReached ||
+                runResult.completedCycles != slice.ticks) {
+                result.stopped = true;
+                return result;
+            }
+            if (isArm9) result.arm9Cycles += runResult.completedCycles;
+            else result.arm11Cycles += runResult.completedCycles;
+            ++result.slicesCompleted;
+        }
+        return result;
+    }
+
+    void reset() noexcept { scheduler_.reset(); }
+
+private:
+    DualCpuScheduler scheduler_;
+};
+
+} // namespace cyber3ds
