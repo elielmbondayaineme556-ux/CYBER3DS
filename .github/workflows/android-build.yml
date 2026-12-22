@@ -1545,6 +1545,14 @@ jobs:
             -o /tmp/cyber3ds-3dsx-inspector-test
           /tmp/cyber3ds-3dsx-inspector-test
 
+      - name: Test native 3DSX segment loader
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/three_dsx_segment_loader_test.cpp \
+            -o /tmp/cyber3ds-3dsx-segment-loader-test
+          /tmp/cyber3ds-3dsx-segment-loader-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
