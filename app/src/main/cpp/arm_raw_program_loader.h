@@ -23,7 +23,7 @@ inline ArmRawLoadStatus loadArmRawProgram(
     const bool thumb = instructionSet == ArmInstructionSetState::kThumb;
     if ((!thumb && instructionSet != ArmInstructionSetState::kA32) ||
         (base & 3U) != 0U || (entry & (thumb ? 1U : 3U)) != 0U ||
-        capacity - 1U > std::numeric_limits<std::uint32_t>::max() - base ||
+        length - 1U > std::numeric_limits<std::uint32_t>::max() - base ||
         entry < base || static_cast<std::uint64_t>(entry - base) +
             (thumb ? 2U : 4U) > length)
         return ArmRawLoadStatus::kInvalidAddress;
