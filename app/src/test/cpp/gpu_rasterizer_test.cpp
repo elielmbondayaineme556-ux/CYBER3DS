@@ -44,5 +44,15 @@ int main() {
             oversizedDepth.data(), oversizedDepth.size(), a, b, c));
     const cyber3ds::RasterVertex invalid{1.0F, 1.0F, 2.0F, 0xFFFFFFFFU};
     assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), invalid, b, c));
+
+    // Vertex RGBA values are interpolated across the triangle.
+    std::fill(pixels.begin(), pixels.end(), 0U);
+    std::fill(depth.begin(), depth.end(), 1.0F);
+    const cyber3ds::RasterVertex red{1.0F, 1.0F, 0.4F, 0xFF0000FFU};
+    const cyber3ds::RasterVertex green{7.0F, 1.0F, 0.4F, 0x00FF00FFU};
+    const cyber3ds::RasterVertex blue{1.0F, 7.0F, 0.4F, 0x0000FFFFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), red, green, blue));
+    assert(frame.getPixel(2U, 2U, color) && color == 0x7F3F3FFFU);
     return 0;
 }
