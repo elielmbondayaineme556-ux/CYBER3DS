@@ -835,6 +835,14 @@ jobs:
             -o /tmp/cyber3ds-runner-context-test
           /tmp/cyber3ds-runner-context-test
 
+      - name: Test IRQ and FIQ priority
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_interrupt_priority_test.cpp \
+            -o /tmp/cyber3ds-interrupt-priority-test
+          /tmp/cyber3ds-interrupt-priority-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
