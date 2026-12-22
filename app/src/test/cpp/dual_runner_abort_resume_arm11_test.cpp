@@ -105,4 +105,29 @@ int main() {
     assert(returnedAgain.status == ArmInterruptStepStatus::kInstructionExecuted);
     assert(fiqState.arm11.registers[8] == 0x1234U && fiqState.arm11.registers[15] == 64);
     assert(fiqState.arm9.cpsr == 0x1FU && fiqState.arm9.registers[15] == 0);
+    // FIQ can interrupt an IRQ handler; each return restores its own mode.
+    DualCpuState nested{};
+    nested.arm9.cpsr = nested.arm11.cpsr = 0x1FU;
+    nested.arm11.registers[15] = 64;
+    nested.arm11.registers[13] = 200;
+    assert(m11.write32(0x18, 0xE25EF004U));
+    assert(m11.write32(0x1C, 0xE25EF004U));
+    auto irqEntry = stepDualCpu(CpuId::Arm11, nested, m11, irq);
+    assert(irqEntry.status == ArmInterruptStepStatus::kInterruptTaken);
+    const auto irqCpsr = nested.arm11.cpsr;
+    const auto irqLr = nested.arm11.registers[14];
+    DualCpuBoundary nestedFiq{};
+    nestedFiq.lines.fiq = true;
+    nestedFiq.returnAddress = 28;
+    auto fiqEntry = stepDualCpu(CpuId::Arm11, nested, m11, nestedFiq);
+    assert(fiqEntry.status == ArmInterruptStepStatus::kInterruptTaken);
+    auto fiqReturn = stepDualCpu(CpuId::Arm11, nested, m11, {});
+    assert(fiqReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(nested.arm11.cpsr == irqCpsr && nested.arm11.registers[15] == 24);
+    assert(nested.arm11.registers[14] == irqLr);
+    auto irqReturn = stepDualCpu(CpuId::Arm11, nested, m11, {});
+    assert(irqReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(nested.arm11.cpsr == 0x1FU && nested.arm11.registers[15] == 64);
+    assert(nested.arm11.registers[13] == 200);
+    assert(nested.arm9.cpsr == 0x1FU && nested.arm9.registers[15] == 0);
 }
