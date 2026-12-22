@@ -33,8 +33,24 @@ ArmThumbStepResult executeArmThumbFetchedStep(
             execution = ArmThumbExecuteStatus::kExecuted;
         }
     }
+    // Thumb-1 long branch with link (two halfwords). The first half
+    // writes the signed high displacement to LR; the second completes it.
+    if ((fetched.instructionHalfword & 0xF800U) == 0xF000U) {
+        const std::uint32_t imm = fetched.instructionHalfword & 0x07FFU;
+        const std::uint32_t high = (imm & 0x0400U) != 0U
+                ? (imm | 0xFFFFF800U) : imm;
+        state.registers[14] = instructionAddress + 4U + (high << 12U);
+        execution = ArmThumbExecuteStatus::kExecuted;
+    } else if ((fetched.instructionHalfword & 0xF800U) == 0xF800U) {
+        const std::uint32_t target = state.registers[14]
+                + ((fetched.instructionHalfword & 0x07FFU) << 1U);
+        state.registers[14] = (instructionAddress + 2U) | 1U;
+        state.registers[kArmProgramCounter] = target & ~1U;
+        branchTaken = true;
+        execution = ArmThumbExecuteStatus::kExecuted;
+    }
     // Thumb-1 unconditional branch (B): sign-extend imm11, then scale by two.
-    if (branchTaken) {
+    if (execution == ArmThumbExecuteStatus::kExecuted) {
         // BX above already selected the destination and instruction-set state.
     } else if ((fetched.instructionHalfword & 0xF800U) == 0xE000U) {
         const std::uint32_t rawOffset = fetched.instructionHalfword & 0x07FFU;
