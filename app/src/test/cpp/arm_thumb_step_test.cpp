@@ -129,5 +129,21 @@ int main() {
     result = executeArmThumbFetchedStep(0U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
     assert(state.registers[kArmProgramCounter] == 2U);
+    // Thumb BL: first half builds LR; second branches and saves return address.
+    const auto flagsBeforeBl = state.cpsr;
+    assert(memory.write16(0U, 0xF000U));
+    assert(memory.write16(2U, 0xF802U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[14] == 4U && state.registers[15] == 2U);
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[14] == 5U && state.registers[15] == 8U);
+    assert(state.cpsr == flagsBeforeBl);
+    // Negative high displacement sign extension.
+    assert(memory.write16(4U, 0xF7FFU));
+    result = executeArmThumbFetchedStep(4U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[14] == 0xFFFFF008U);
     return 0;
 }
