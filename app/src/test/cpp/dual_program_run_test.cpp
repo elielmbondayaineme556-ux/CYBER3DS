@@ -367,10 +367,10 @@ int main() {
             ArmExceptionKind::kIrq, 0U, invalidEntryCpu.cpsr, 0x2020U);
     malformedPlan.vector |= 0x1U;
     assert(!enterArmException(invalidEntryCpu, invalidEntryContext, malformedPlan));
-    assert(invalidCpu.cpsr == 0x10U);
-    assert(invalidCpu.registers[13] == 0x1313U);
-    assert(invalidCpu.registers[14] == 0x1414U);
-    assert(invalidCpu.registers[15] == 0x1515U);
+    assert(invalidEntryCpu.cpsr == 0x10U);
+    assert(invalidEntryCpu.registers[13] == 0x1313U);
+    assert(invalidEntryCpu.registers[14] == 0x1414U);
+    assert(invalidEntryCpu.registers[15] == 0x1515U);
 
     // An invalid saved mode on exception return must likewise leave the
     // current exception state and its bank untouched.
