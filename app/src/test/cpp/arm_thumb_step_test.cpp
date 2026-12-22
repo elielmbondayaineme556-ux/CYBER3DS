@@ -181,5 +181,24 @@ int main() {
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[13] == 16U && state.registers[15] == 0x102U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+    // MOV r0, pc reads the architectural Thumb PC.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    assert(memory.write16(2U, 0x4678U));
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 6U && state.registers[15] == 4U);
+    // MOV pc, r3 branches in Thumb state, ignoring bit 0.
+    state.registers[3] = 0x101U;
+    assert(memory.write16(0U, 0x469FU));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[15] == 0x100U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+    // ADD pc, r0 uses PC+4 as its base.
+    state.registers[0] = 4U;
+    assert(memory.write16(0U, 0x4487U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[15] == 8U);
     return 0;
 }
