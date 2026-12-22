@@ -1,4 +1,5 @@
 #include "three_dsx_arm_memory.h"
+#include "arm_program_step.h"
 
 #include <array>
 #include <cassert>
@@ -7,7 +8,7 @@
 
 int main() {
     using namespace cyber3ds;
-    std::array<std::uint8_t, 8U> code{{0x01U, 0x02U, 0x03U, 0x04U}};
+    std::array<std::uint8_t, 8U> code{{0x2AU, 0x00U, 0xA0U, 0xE3U}}; // MOV r0, #42
     std::array<std::uint8_t, 4U> ro{{0x11U, 0x12U, 0x13U, 0x14U}};
     std::array<std::uint8_t, 8U> data{{0x21U, 0x22U, 0x23U, 0x24U}};
     ThreeDsxInfo info{};
@@ -23,7 +24,14 @@ int main() {
     assert(view.valid());
 
     std::uint32_t word = 0U;
-    assert(view.bus().read32(bases.code, word) && word == 0x04030201U);
+    assert(view.bus().read32(bases.code, word) && word == 0xE3A0002AU);
+    ArmCpuState cpu{};
+    cpu.registers[kArmProgramCounter] = bases.code;
+    const ArmProgramStepResult executed =
+            executeArmA32ProgramStep(CpuTarget::kArm9, cpu, view.bus());
+    assert(executed.status == ArmProgramStepStatus::kExecuted);
+    assert(cpu.registers[0] == 42U);
+    assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
     assert(view.bus().read32(bases.readOnly, word) && word == 0x14131211U);
     assert(view.bus().read32(bases.data, word) && word == 0x24232221U);
     assert(view.bus().read32(bases.data + 4U, word) && word == 0U);
