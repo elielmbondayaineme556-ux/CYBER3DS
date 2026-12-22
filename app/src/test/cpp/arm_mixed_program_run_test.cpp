@@ -846,6 +846,33 @@ int main() {
     assert(readArmInstructionSetState(a32ReturnState) ==
             ArmInstructionSetState::kA32);
 
+    // A Thumb POP {PC} return to A32 must be followed by an A32
+    // instruction in the same mixed-run call, not by another Thumb fetch.
+    std::array<std::uint8_t, 128U> returnToA32Bytes{};
+    ArmMemoryBus returnToA32Memory(
+            returnToA32Bytes.data(), returnToA32Bytes.size());
+    assert(returnToA32Memory.write16(0U, 0xBD00U)); // POP {PC}
+    assert(returnToA32Memory.write32(32U, 0x40U));   // Even PC selects A32.
+    assert(returnToA32Memory.write32(64U, 0xE0810002U)); // ADD R0, R1, R2
+    ArmCpuState returnToA32State{};
+    writeArmInstructionSetState(
+            returnToA32State, ArmInstructionSetState::kThumb);
+    assert(writeArmRegister(returnToA32State, kArmProgramCounter, 0U));
+    assert(writeArmRegister(returnToA32State, 13U, 32U));
+    assert(writeArmRegister(returnToA32State, 1U, 6U));
+    assert(writeArmRegister(returnToA32State, 2U, 7U));
+    const auto returnedToA32 = runArmMixedProgram(
+            CpuTarget::kArm11, returnToA32State, returnToA32Memory, 2U);
+    assert(returnedToA32.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(returnedToA32.completedSteps == 2U);
+    assert(returnedToA32.lastInstructionSet == ArmInstructionSetState::kA32);
+    assert(returnedToA32.pcBefore == 64U && returnedToA32.pcAfter == 68U);
+    assert(readArmRegister(returnToA32State, 0U, value) && value == 13U);
+    assert(readArmRegister(returnToA32State, kArmProgramCounter, value) &&
+            value == 68U);
+    assert(readArmInstructionSetState(returnToA32State) ==
+            ArmInstructionSetState::kA32);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
