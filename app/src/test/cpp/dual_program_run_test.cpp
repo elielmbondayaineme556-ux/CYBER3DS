@@ -186,4 +186,31 @@ int main() {
     assert(resumeState.arm9.registers[1] == 0U);
     assert(!resumeState.arm9Pending.irq);
     assert(resumeState.arm11.registers[15] == 0U);
+
+    // FIQ uses its private R8-R12 bank and restores the shared bank on return.
+    std::uint8_t fiqMemory9[64]{}, fiqMemory11[16]{};
+    ArmMemoryBus fiqMem9(fiqMemory9, sizeof fiqMemory9);
+    ArmMemoryBus fiqMem11(fiqMemory11, sizeof fiqMemory11);
+    assert(fiqMem9.write32(4U, 0xE3A03007U));  // Resumed MOV r3,#7.
+    assert(fiqMem9.write32(28U, 0xE3A08063U)); // FIQ handler: MOV r8,#99.
+    assert(fiqMem9.write32(32U, 0xE1B0F00EU)); // Return from FIQ.
+    DualCpuState fiqState{};
+    fiqState.arm9.cpsr = 0x10U;
+    fiqState.arm11.cpsr = 0x10U;
+    fiqState.arm9.registers[8] = 0xA8U;
+    fiqState.arm9.registers[9] = 0xA9U;
+    requestDualInterrupt(fiqState, CpuId::Arm9, ArmExceptionKind::kFiq);
+    DualCpuRunner fiqRunner(4U);
+    const auto fiqRun = runDualProgramsWithInterrupts(
+            fiqRunner, fiqState, fiqMem9, fiqMem11, 1U, 0U);
+    assert(!fiqRun.scheduler.stopped && fiqRun.scheduler.slicesCompleted == 1U);
+    assert(fiqState.arm9.cpsr == 0x10U);
+    assert(fiqState.arm9.registers[15] == 8U);
+    assert(fiqState.arm9.registers[3] == 7U);
+    assert(fiqState.arm9.registers[8] == 0xA8U);
+    assert(fiqState.arm9.registers[9] == 0xA9U);
+    assert(fiqState.arm9Exceptions.fiqR8R12[0] == 99U);
+    assert(fiqState.arm9Exceptions.fiqR8R12[1] == 0U);
+    assert(fiqState.arm11.registers[15] == 0U);
+    assert(!fiqState.arm9Pending.fiq);
 }
