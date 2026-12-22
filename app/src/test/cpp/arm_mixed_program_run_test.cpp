@@ -103,6 +103,26 @@ int main() {
     assert(readArmRegister(unmappedState, kArmProgramCounter, value) &&
            value == 0x3000U);
 
+    // A second guest bank cannot alias the primary host RAM, even if
+    // the guest address ranges themselves do not overlap.
+    std::array<std::uint8_t, 16U> aliasStorage{};
+    ArmMemoryBus aliasBus(aliasStorage.data(), aliasStorage.size());
+    assert(!aliasBus.mapBank(aliasStorage.data() + 8U, 4U, 0x4000U, false));
+    assert(!aliasBus.mapBank(aliasStorage.data(), 4U, 0x4000U, false));
+    std::array<std::uint8_t, 4U> independentBank{};
+    assert(aliasBus.mapBank(independentBank.data(), independentBank.size(),
+            0x4000U, false));
+    assert(!aliasBus.mapBank(independentBank.data(), independentBank.size(),
+            0x5000U, false));
+
+    // Guest address overlap is rejected, and a failed mapping leaves the
+    // existing valid bank usable.
+    ArmMemoryBus overlapBus(dataBank.data(), dataBank.size(), nullptr, 0U,
+            0x2000U);
+    assert(!overlapBus.mapBank(independentBank.data(), 4U, 0x200CU, false));
+    assert(overlapBus.mapBank(independentBank.data(), 4U, 0x3000U, false));
+    assert(overlapBus.read8(0x3000U, value));
+
     // Load a raw A32 program, map it read-only, and execute it.
     const std::array<std::uint8_t, 4U> program{{0x02U, 0x00U, 0x81U, 0xE0U}};
     std::array<std::uint8_t, 16U> code{}, data{};
