@@ -367,4 +367,26 @@ int main() {
         assert(state.registers[0] == 42U && state.registers[1] == 300U);
     }
 
+    // An accepted IRQ precedes an invalid instruction fetch; after return,
+    // the same fetch must take a prefetch abort.
+    for (bool thumb : {false, true}) {
+        ArmCpuState state{};
+        ArmExceptionContext banks{};
+        state.cpsr = 0x1FU | (thumb ? 0x20U : 0U);
+        state.registers[15] = 256U;
+        const auto saved = state.cpsr;
+        auto irq = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                         banks, {true,false}, 0U, 260U);
+        assert(irq.status == ArmInterruptStepStatus::kInterruptTaken);
+        assert(state.registers[15] == 24U);
+        assert(returnFromArmException(state, banks, 256U));
+        assert(state.cpsr == saved);
+        auto abort = stepArmWithInterrupts(CpuTarget::kArm11, state, memory,
+                                           banks, {}, 0U, 0U);
+        assert(abort.status == ArmInterruptStepStatus::kPrefetchAbortTaken);
+        assert(state.registers[15] == 12U && state.registers[14] == 260U);
+        assert(returnFromArmException(state, banks, 256U));
+        assert(state.cpsr == saved);
+    }
+
 }
