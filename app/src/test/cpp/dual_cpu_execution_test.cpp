@@ -1,4 +1,5 @@
 #include "dual_cpu_execution.h"
+#include "arm_memory_transfer.h"
 #include <array>
 #include <cassert>
 #include <cstdint>
@@ -153,5 +154,27 @@ int main() {
     assert(arm11SharedBus.write32(12U, 0xA5A55A5AU));
     assert(arm9SharedBus.read32(12U, sharedValue));
     assert(sharedValue == 0xA5A55A5AU);
+
+    // Exercise actual bounded A32 STR/LDR operations through two CPU bus
+    // views backed by the same RAM, not just host-side read/write helpers.
+    std::array<std::uint8_t, 64> transferSharedRam{};
+    ArmMemoryBus arm9TransferBus(transferSharedRam.data(), transferSharedRam.size());
+    ArmMemoryBus arm11TransferBus(transferSharedRam.data(), transferSharedRam.size());
+    ArmCpuState arm9TransferState{};
+    ArmCpuState arm11TransferState{};
+    assert(writeArmRegister(arm9TransferState, 1U, 16U));
+    assert(writeArmRegister(arm9TransferState, 2U, 0xC001D00DU));
+    const auto sharedStore = executeArmA32MemoryTransfer(
+            0xE5812004U, CpuTarget::kArm9, arm9TransferState, arm9TransferBus);
+    assert(sharedStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(sharedStore.address == 20U && !sharedStore.load);
+    assert(writeArmRegister(arm11TransferState, 1U, 16U));
+    const auto sharedLoad = executeArmA32MemoryTransfer(
+            0xE5913004U, CpuTarget::kArm11, arm11TransferState, arm11TransferBus);
+    std::uint32_t loadedSharedValue = 0U;
+    assert(sharedLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(sharedLoad.address == 20U && sharedLoad.load);
+    assert(readArmRegister(arm11TransferState, 3U, loadedSharedValue));
+    assert(loadedSharedValue == 0xC001D00DU);
 
 }
