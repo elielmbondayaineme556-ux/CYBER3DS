@@ -1,6 +1,7 @@
 #pragma once
 #include "dual_cpu_runner.h"
 #include "arm_mixed_program_run.h"
+#include "arm_interrupt_step.h"
 
 namespace cyber3ds {
 // Connect the bounded instruction prototype to the alternating CPU scheduler.
