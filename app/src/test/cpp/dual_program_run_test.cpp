@@ -367,6 +367,10 @@ int main() {
             ArmExceptionKind::kIrq, 0U, invalidEntryCpu.cpsr, 0x2020U);
     malformedPlan.vector |= 0x1U;
     assert(!enterArmException(invalidEntryCpu, invalidEntryContext, malformedPlan));
+    malformedPlan = planArmException(
+            ArmExceptionKind::kFiq, 0U, invalidEntryCpu.cpsr, 0x2020U);
+    malformedPlan.newCpsr &= ~0x40U; // FIQ entry must mask further FIQs.
+    assert(!enterArmException(invalidEntryCpu, invalidEntryContext, malformedPlan));
     assert(invalidEntryCpu.cpsr == 0x10U);
     assert(invalidEntryCpu.registers[13] == 0x1313U);
     assert(invalidEntryCpu.registers[14] == 0x1414U);
