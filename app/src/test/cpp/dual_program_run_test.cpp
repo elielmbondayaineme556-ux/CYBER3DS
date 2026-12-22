@@ -159,6 +159,20 @@ int main() {
     assert(deliveryOnlyState.arm9.registers[15] == 24U);
     assert(!deliveryOnly.hasProgramResult);
 
+    // A PC+4 return address must not wrap around uint32 and vector an
+    // interrupt to a fabricated low address.
+    DualCpuState overflowPcState{};
+    overflowPcState.arm9.cpsr = 0x10U;
+    overflowPcState.arm9.registers[15] = 0xFFFFFFFCU;
+    requestDualInterrupt(overflowPcState, CpuId::Arm9, ArmExceptionKind::kIrq);
+    const auto overflowPcStep = stepDualCpuWithPendingInterrupt(
+            overflowPcState, CpuId::Arm9, irqMem9, 0U);
+    assert(overflowPcStep.status == DualCpuStepStatus::kStopped);
+    assert(overflowPcStep.interrupt == ArmInterruptDelivery::kInvalidState);
+    assert(overflowPcState.arm9.registers[15] == 0xFFFFFFFCU);
+    assert(overflowPcState.arm9Pending.irq);
+    assert(overflowPcState.arm9.cpsr == 0x10U);
+
     // The interrupt-aware scheduler samples ARM9's queued IRQ at an
     // instruction boundary, vectors first, then executes the handler.
     std::uint8_t irqMemory9[64]{}, irqMemory11[64]{};
