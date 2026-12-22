@@ -64,4 +64,21 @@ int main() {
         assert(ctx.banks.banks[i].lr == beforeInvalidCtx.banks.banks[i].lr);
         assert(ctx.banks.banks[i].spsr == beforeInvalidCtx.banks.banks[i].spsr);
     }
+    // Masked interrupts must not modify the active or banked state.
+    ArmCpuState interruptCpu{};
+    ArmExceptionContext interruptCtx{};
+    interruptCpu.cpsr = 0xD0U; // user mode, IRQ and FIQ masked
+    interruptCpu.registers[15] = 0x100U;
+    assert(deliverArmInterrupt(interruptCpu, interruptCtx, ArmExceptionKind::kIrq, 0U, 0x104U)
+            == ArmInterruptDelivery::kMasked);
+    assert(deliverArmInterrupt(interruptCpu, interruptCtx, ArmExceptionKind::kFiq, 0U, 0x104U)
+            == ArmInterruptDelivery::kMasked);
+    assert(interruptCpu.cpsr == 0xD0U && interruptCpu.registers[15] == 0x100U);
+    interruptCpu.cpsr = 0x50U; // IRQ enabled, FIQ masked
+    assert(deliverArmInterrupt(interruptCpu, interruptCtx, ArmExceptionKind::kIrq, 0U, 0x104U)
+            == ArmInterruptDelivery::kDelivered);
+    assert(interruptCpu.registers[15] == 24U && interruptCpu.registers[14] == 0x104U);
+    assert(exceptionBank(interruptCtx.banks, 0x12U)->spsr == 0x50U);
+    assert(deliverArmInterrupt(interruptCpu, interruptCtx, ArmExceptionKind::kSoftwareInterrupt, 0U, 0U)
+            == ArmInterruptDelivery::kInvalidKind);
 }
