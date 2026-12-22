@@ -87,4 +87,25 @@ int main() {
     assert(exceptionBank(state.arm11Exceptions.banks, 0x12U)->spsr == 0x10U);
     assert(deliverDualInterrupt(state, CpuId::Arm11, ArmExceptionKind::kIrq, 0U, 0U)
             == ArmInterruptDelivery::kMasked);
+
+    // ARM11 returns from its IRQ using its own banked SPSR/LR; ARM9 stays intact.
+    state = DualCpuState{};
+    state.arm9.cpsr = 0x1FU;
+    state.arm9.registers[15] = 0x80U;
+    state.arm9.registers[0] = 0xA9U;
+    state.arm11.cpsr = 0x10U;
+    state.arm11.registers[15] = 0x100U;
+    state.arm11.registers[0] = 0x11U;
+    assert(mixedMem11.write32(24U, 0xE1B0F00EU)); // MOVS PC, LR: IRQ return.
+    assert(deliverDualInterrupt(state, CpuId::Arm11, ArmExceptionKind::kIrq,
+                                0U, 0x104U) == ArmInterruptDelivery::kDelivered);
+    assert(state.arm11.registers[15] == 24U);
+    assert(state.arm9.registers[15] == 0x80U && state.arm9.registers[0] == 0xA9U);
+    const auto irqReturn = stepArmWithInterrupts(
+            CpuTarget::kArm11, state.arm11, mixedMem11,
+            state.arm11Exceptions, {}, 0U, 0U);
+    assert(irqReturn.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(state.arm11.cpsr == 0x10U && state.arm11.registers[15] == 0x104U);
+    assert(state.arm11.registers[0] == 0x11U);
+    assert(state.arm9.cpsr == 0x1FU && state.arm9.registers[15] == 0x80U);
 }
