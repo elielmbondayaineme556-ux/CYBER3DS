@@ -121,8 +121,6 @@ inline DualProgramRunResult runDualProgramsWithInterrupts(
                 if (step.status == DualCpuStepStatus::kInstructionCompleted) {
                     result.lastProgram = step.instruction.instruction;
                     result.hasProgramResult = true;
-                } else {
-                    result.hasProgramResult = true;
                 }
             }
             return true;
