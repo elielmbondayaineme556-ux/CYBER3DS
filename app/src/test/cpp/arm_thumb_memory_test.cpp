@@ -246,7 +246,7 @@ int main() {
     assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==9U);
     s.registers[1]=28; s.registers[0]=0x55556666U; s.registers[2]=0x77778888U;
     a=executeArmThumbFetchedStep(0,s,mem);
-    assert(a.executeStatus==ArmThumbExecuteStatus::kUnsupported && s.registers[1]==28U);
+    assert(a.executeStatus==ArmThumbExecuteStatus::kDataAbort && s.registers[1]==28U);
     assert(mem.read32(28,value) && value!=0x55556666U);
     return 0;
 }
