@@ -76,6 +76,22 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
 
+    // Register-form test operations must not write their destination register.
+    writeArmRegister(state, 0U, 12U);
+    writeArmRegister(state, 1U, 7U);
+    const std::uint32_t preservedR2 = state.registers[2U];
+    auto tstRegister = decodeArmA32(0xE1100001U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(tstRegister, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 4U);
+    assert(state.registers[2U] == preservedR2);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+
+    auto teqRegister = decodeArmA32(0xE1300001U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(teqRegister, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 11U);
+    assert(state.registers[2U] == preservedR2);
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+
     auto bic = decodeArmA32(0xE3C01005U, CpuTarget::kArm11);
     result = executeArmDataProcessing(bic, state);
     assert(result.status == ArmExecutionStatus::kExecuted);
