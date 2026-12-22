@@ -52,6 +52,20 @@ int main() {
     assert(readArmRegister(branchState, kArmProgramCounter, value) && value == 8U);
     assert(readArmInstructionSetState(branchState) == ArmInstructionSetState::kA32);
 
+    // BX PC reads the architectural A32 PC value (instruction address + 8).
+    // The aligned target remains in A32 state because that value is word-aligned.
+    std::array<std::uint8_t, 16U> bxPcBytes{};
+    ArmMemoryBus bxPcMemory(bxPcBytes.data(), bxPcBytes.size());
+    assert(bxPcMemory.write32(0U, 0xE12FFF1FU)); // BX PC
+    ArmCpuState bxPcState{};
+    assert(writeArmRegister(bxPcState, kArmProgramCounter, 0U));
+    const auto bxPc = executeArmA32ProgramStep(
+            CpuTarget::kArm11, bxPcState, bxPcMemory);
+    assert(bxPc.status == ArmProgramStepStatus::kExecuted);
+    assert(bxPc.pcBefore == 0U && bxPc.pcAfter == 8U);
+    assert(readArmRegister(bxPcState, kArmProgramCounter, value) && value == 8U);
+    assert(readArmInstructionSetState(bxPcState) == ArmInstructionSetState::kA32);
+
     // A condition-failed A32 branch must not branch or alter condition flags;
     // it advances by one A32 instruction instead.
     std::array<std::uint8_t, 16U> failedBranchBytes{};
