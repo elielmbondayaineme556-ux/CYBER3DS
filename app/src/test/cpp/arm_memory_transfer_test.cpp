@@ -429,7 +429,7 @@ int main() {
     assert(bottomMemory.write32(4U, 0x05060708U));
     assert(writeArmRegister(state, 1U, 8U));
     const auto bottomLdm = executeArmA32MemoryTransfer(
-            0xE811000CU, CpuTarget::kArm11, state, bottomMemory);
+            0xE911000CU, CpuTarget::kArm11, state, bottomMemory);
     assert(bottomLdm.status == ArmMemoryTransferStatus::kExecuted);
     assert(bottomLdm.address == 0U);
     assert(readArmRegister(state, 2U, value) && value == 0x01020304U);
