@@ -21,6 +21,11 @@ ArmMixedProgramRunResult runArmMixedProgram(
     if (maxSteps == 0U || maxSteps > kArmMaximumMixedProgramSteps)
         return result;
 
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11) {
+        result.status = ArmMixedProgramRunStatus::kInvalidTarget;
+        return result;
+    }
+
     result.status = ArmMixedProgramRunStatus::kStepLimitReached;
     for (std::uint32_t index = 0U; index < maxSteps; ++index) {
         std::uint32_t pc = 0U;
