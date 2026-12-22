@@ -115,10 +115,20 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                 advance = 2U;
             }
         }
-        if ((swi || undefined) && enterArmException(cpu, context,
-                planArmException(undefined ? ArmExceptionKind::kUndefined : ArmExceptionKind::kSoftwareInterrupt,
-                                 vectorBase, cpu.cpsr, pc + advance)))
-            return {undefined ? ArmInterruptStepStatus::kUndefinedInstructionTaken : ArmInterruptStepStatus::kSoftwareInterruptTaken, {}};
+        if (swi || undefined) {
+            if (enterArmException(cpu, context,
+                    planArmException(undefined ? ArmExceptionKind::kUndefined : ArmExceptionKind::kSoftwareInterrupt,
+                                     vectorBase, cpu.cpsr, pc + advance)))
+                return {undefined ? ArmInterruptStepStatus::kUndefinedInstructionTaken : ArmInterruptStepStatus::kSoftwareInterruptTaken, {}};
+            // Invalid processor mode: do not execute a synchronous exception as an ordinary instruction.
+            ArmMixedProgramRunResult stopped{};
+            stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;
+            stopped.requestedSteps = 1U;
+            stopped.hasLastStep = true;
+            stopped.lastInstructionSet = readArmInstructionSetState(cpu);
+            stopped.pcBefore = stopped.pcAfter = pc;
+            return {ArmInterruptStepStatus::kStopped, stopped};
+        }
     }
     auto result = runArmMixedProgram(target, cpu, memory, 1U);
     // A supported data transfer that faults must not be reported as an
