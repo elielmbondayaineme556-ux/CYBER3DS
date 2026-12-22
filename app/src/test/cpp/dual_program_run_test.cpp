@@ -290,4 +290,45 @@ int main() {
         assert(exceptionBank(modeContext.banks, 0x12U)->sp == 0xE000U);
         assert(exceptionBank(modeContext.banks, 0x12U)->lr == 0xF000U);
     }
+
+    // Supervisor, Abort and Undefined each require independent SP/LR/SPSR
+    // banks and must restore the interrupted User state on exception return.
+    struct ExceptionCase {
+        ArmExceptionKind kind;
+        std::uint32_t mode;
+        std::uint32_t vector;
+    };
+    const ExceptionCase exceptionCases[] = {
+        {ArmExceptionKind::kSoftwareInterrupt, 0x13U, 8U},
+        {ArmExceptionKind::kPrefetchAbort, 0x17U, 12U},
+        {ArmExceptionKind::kDataAbort, 0x17U, 16U},
+        {ArmExceptionKind::kUndefined, 0x1BU, 4U}
+    };
+    for (const auto& testCase : exceptionCases) {
+        ArmCpuState exceptionCpu{};
+        ArmExceptionContext exceptionContext{};
+        exceptionCpu.cpsr = 0x10U;
+        exceptionCpu.registers[13] = 0x11110000U;
+        exceptionCpu.registers[14] = 0x22220000U;
+        const auto plan = planArmException(
+                testCase.kind, 0U, exceptionCpu.cpsr, 0x33330000U);
+        assert((plan.newCpsr & 0x1FU) == testCase.mode);
+        assert(plan.vector == testCase.vector);
+        assert(enterArmException(exceptionCpu, exceptionContext, plan));
+        assert(exceptionCpu.cpsr == plan.newCpsr);
+        assert(exceptionCpu.registers[15] == testCase.vector);
+        assert(exceptionBank(exceptionContext.banks, testCase.mode)->spsr
+                == 0x10U);
+        exceptionCpu.registers[13] = 0x44440000U + testCase.mode;
+        exceptionCpu.registers[14] = 0x55550000U + testCase.mode;
+        assert(returnFromArmException(exceptionCpu, exceptionContext, 0x33330000U));
+        assert(exceptionCpu.cpsr == 0x10U);
+        assert(exceptionCpu.registers[13] == 0x11110000U);
+        assert(exceptionCpu.registers[14] == 0x22220000U);
+        assert(exceptionCpu.registers[15] == 0x33330000U);
+        assert(exceptionBank(exceptionContext.banks, testCase.mode)->sp
+                == 0x44440000U + testCase.mode);
+        assert(exceptionBank(exceptionContext.banks, testCase.mode)->lr
+                == 0x55550000U + testCase.mode);
+    }
 }
