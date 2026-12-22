@@ -843,6 +843,14 @@ jobs:
             -o /tmp/cyber3ds-interrupt-priority-test
           /tmp/cyber3ds-interrupt-priority-test
 
+      - name: Test FIQ entry and return
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_fiq_roundtrip_test.cpp \
+            -o /tmp/cyber3ds-fiq-roundtrip-test
+          /tmp/cyber3ds-fiq-roundtrip-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
