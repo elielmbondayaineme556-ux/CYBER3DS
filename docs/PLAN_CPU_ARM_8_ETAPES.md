@@ -43,7 +43,7 @@ Le premier essai doit être préparé comme un jalon distinct : il ne sera pas c
 
 - L'application Android affiche encore explicitement « aucune émulation de jeu pour le moment » dans `MainActivity`.
 - Le seul chargeur identifié (`arm_raw_program_loader.h`) copie un programme ARM brut de test dans une mémoire fournie par l'appelant. Son commentaire précise qu'il ne parse pas un exécutable 3DS.
-- Aucun parseur de conteneur 3DS/NCCH/NCSD, aucun chargeur de programme 3DSX et aucune chaîne de démarrage de titre 3DS n'ont été identifiés dans cette branche.
+- Un inspecteur de métadonnées 3DSX et un premier chargeur de segments borné ont maintenant été ajoutés. Le chargeur copie Code/ROData/Data vers des tampons fournis par l'appelant et initialise la queue BSS à zéro. Il ne traite pas encore les relocations, ne crée pas de processus 3DS et ne lance pas de titre. Le parseur NCCH/NCSD et la chaîne de démarrage restent absents. Les tests du chargeur de segments sont en cours d'intégration CI et ne doivent pas être déclarés réussis avant le résultat du workflow correspondant.
 - Le compositeur double écran et les modules GPU actuels sont des fondations/prototypes, pas une implémentation complète du GPU PICA200.
 
 ### Jalons obligatoires avant un premier jeu 3DS
@@ -54,6 +54,14 @@ Le premier essai doit être préparé comme un jalon distinct : il ne sera pas c
 4. Fournir l'environnement d'exécution requis : mémoire, exceptions, interruptions, entrées et services système minimaux explicitement documentés.
 5. Relier le programme chargé au CPU ARM9/ARM11 et à un chemin graphique réellement alimenté par le programme, sans afficher un aperçu synthétique comme s'il s'agissait du jeu.
 6. Réaliser un test sur appareil Android 32 bits avec un homebrew que l'utilisateur est autorisé à utiliser; enregistrer le nom/version du test, les étapes, les journaux, le résultat et les limites.
+
+### État du chargeur 3DSX (mise à jour)
+- Inspection de l'en-tête et validation des bornes : présente.
+- Copie des segments Code, ROData et Data vers des tampons bornés : implémentée; BSS initialisée à zéro.
+- Validation de toutes les capacités de sortie avant la première écriture : implémentée.
+- Relocations absolues et relatives : non implémentées.
+- Alignement des segments, espace d'adressage 3DS, point d'entrée exécutable et environnement système : non implémentés.
+- Le chargeur exige des tampons de destination distincts et non chevauchants, fournis par l'appelant. Il ne revendique aucune exécution de homebrew à ce stade.
 
 ### Critères de réussite du premier essai
 
