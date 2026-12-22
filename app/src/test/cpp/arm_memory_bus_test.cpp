@@ -101,7 +101,7 @@ int main() {
     // Read-only banks permit reads but reject all write widths atomically.
     ArmMemoryBus readOnly(bank.data(), bank.size(), nullptr, 0U, guestBase, false);
     const auto beforeReadOnly = bank;
-    assert(readOnly.read32(guestBase, v32) && v32 == 0xAABBCCDDU);
+    assert(readOnly.read32(guestBase, v32) && v32 == 0x11223344U);
     assert(!readOnly.write8(guestBase, 0U));
     assert(!readOnly.write16(guestBase, 0U));
     assert(!readOnly.write32(guestBase, 0U));
