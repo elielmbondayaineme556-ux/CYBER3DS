@@ -879,6 +879,14 @@ jobs:
             -o /tmp/cyber3ds-fiq-roundtrip-test
           /tmp/cyber3ds-fiq-roundtrip-test
 
+      - name: Test all FIQ banked high registers across nested modes
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_fiq_bank_switch_test.cpp \
+            -o /tmp/cyber3ds-fiq-bank-switch-test
+          /tmp/cyber3ds-fiq-bank-switch-test
+
       - name: Test exception return guards
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
