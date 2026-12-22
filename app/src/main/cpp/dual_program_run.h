@@ -28,4 +28,12 @@ inline DualProgramRunResult runDualPrograms(
         });
     return result;
 }
+// Deliver an externally pending interrupt to one CPU only. The caller retains
+// pending state when delivery is masked; this is not an interrupt controller.
+inline ArmInterruptDelivery deliverDualInterrupt(DualCpuState& state, CpuId id,
+        ArmExceptionKind kind, std::uint32_t vectorBase,
+        std::uint32_t returnAddress) noexcept {
+    return deliverArmInterrupt(state.cpu(id), state.exceptions(id), kind,
+                               vectorBase, returnAddress);
+}
 } // namespace cyber3ds
