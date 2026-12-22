@@ -313,6 +313,32 @@ int main() {
     assert(shiftedRegisterLdr.address == 4U);
     assert(readArmRegister(transferState, 0U, value) && value == 0xA1B2C3D4U);
 
+    // LDM/STM must preflight the complete register-list range before
+    // changing any memory, register, or writeback state.
+    std::array<std::uint8_t, 16U> multipleBytes{};
+    ArmMemoryBus multipleMemory(multipleBytes.data(), multipleBytes.size());
+    ArmCpuState storeMultipleState{};
+    assert(multipleMemory.write32(12U, 0xDEADBEEFU));
+    assert(writeArmRegister(storeMultipleState, 0U, 0x11111111U));
+    assert(writeArmRegister(storeMultipleState, 1U, 12U));
+    assert(writeArmRegister(storeMultipleState, 2U, 0x22222222U));
+    const auto failedStoreMultiple = executeArmA32MemoryTransfer(
+            0xE8A10005U, CpuTarget::kArm11, storeMultipleState, multipleMemory);
+    assert(failedStoreMultiple.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(storeMultipleState, 1U, value) && value == 12U);
+    assert(multipleMemory.read32(12U, value) && value == 0xDEADBEEFU);
+
+    ArmCpuState loadMultipleState{};
+    assert(writeArmRegister(loadMultipleState, 0U, 0xAAAAAAAAU));
+    assert(writeArmRegister(loadMultipleState, 1U, 12U));
+    assert(writeArmRegister(loadMultipleState, 2U, 0xBBBBBBBBU));
+    const auto failedLoadMultiple = executeArmA32MemoryTransfer(
+            0xE8B10005U, CpuTarget::kArm11, loadMultipleState, multipleMemory);
+    assert(failedLoadMultiple.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+    assert(readArmRegister(loadMultipleState, 0U, value) && value == 0xAAAAAAAAU);
+    assert(readArmRegister(loadMultipleState, 1U, value) && value == 12U);
+    assert(readArmRegister(loadMultipleState, 2U, value) && value == 0xBBBBBBBBU);
+
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
 }
