@@ -207,6 +207,25 @@ int main() {
     auto invalidTst = decodeArmA32(0xE3000007U, CpuTarget::kArm11);
     assert(invalidTst.status == ArmDecodeStatus::kUnsupportedEncoding);
 
+    // Signed overflow and unsigned borrow boundaries for flag-setting arithmetic.
+    writeArmRegister(state, 1U, 0x7FFFFFFFU);
+    auto addOverflow = decodeArmA32(0xE2910001U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(addOverflow, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0x80000000U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
+    writeArmRegister(state, 1U, 0U);
+    auto subBorrow = decodeArmA32(0xE2510001U, CpuTarget::kArm11);
+    result = executeArmDataProcessing(subBorrow, state);
+    assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFFU);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Zero));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(!readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
     std::cout << "ARM bounded data-processing tests passed\n";
     return 0;
 }
