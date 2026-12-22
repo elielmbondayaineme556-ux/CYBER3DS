@@ -108,6 +108,27 @@ int main() {
     assert(!readOnly.canWrite32(guestBase));
     assert(bank == beforeReadOnly);
 
+    // Two independent guest banks, with different write permissions.
+    std::array<std::uint8_t, 8U> primary{}, secondary{};
+    ArmMemoryBus multi(primary.data(), primary.size());
+    assert(multi.mapBank(secondary.data(), secondary.size(), 0x2000U, false));
+    assert(multi.write32(0U, 0x12345678U));
+    assert(multi.read32(0x2000U, v32) && v32 == 0U);
+    assert(!multi.write8(0x2000U, 1U));
+    assert(!multi.write16(0x2000U, 1U));
+    assert(!multi.write32(0x2000U, 1U));
+    assert(!multi.canWrite32(0x2000U));
+    assert(!multi.read32(0x1FFFU, v32));
+    assert(!multi.mapBank(secondary.data(), secondary.size(), 0x3000U, true));
+    ArmMemoryBus invalid(primary.data(), primary.size(), &port, base);
+    assert(!invalid.mapBank(secondary.data(), secondary.size(), 4U, true));
+    assert(!invalid.mapBank(secondary.data(), secondary.size(), base, true));
+    assert(!invalid.mapBank(secondary.data(), secondary.size(), 0xFFFFFFFCU, true));
+    assert(invalid.mapBank(secondary.data(), secondary.size(), 8U, true));
+    assert(invalid.write32(8U, 0xABCDEF01U));
+    assert(invalid.read32(8U, v32) && v32 == 0xABCDEF01U);
+    assert(!invalid.write32(6U, 0U)); // no cross-bank writes
+
     ArmMemoryBus nullBus(nullptr, 8U);
     assert(nullBus.sizeBytes() == 0U);
     assert(!nullBus.read8(0U, v8));
