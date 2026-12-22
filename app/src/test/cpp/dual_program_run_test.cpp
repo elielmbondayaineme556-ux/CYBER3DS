@@ -260,4 +260,33 @@ int main() {
     assert(nestedState.arm9.registers[14] == 0x1400U);
     assert(nestedState.arm9.registers[8] == 0x8800U);
     assert(nestedState.arm9Exceptions.fiqR8R12[0] == 0xF800U);
+
+    // User and System modes share the unbanked SP/LR storage on exception
+    // entry and must recover their own values after exception return.
+    for (const std::uint32_t sourceMode : {0x10U, 0x1FU}) {
+        ArmCpuState modeCpu{};
+        ArmExceptionContext modeContext{};
+        modeCpu.cpsr = sourceMode;
+        modeCpu.registers[13] = 0xA000U + sourceMode;
+        modeCpu.registers[14] = 0xB000U + sourceMode;
+        modeCpu.registers[8] = 0xC000U + sourceMode;
+        const auto modePlan = planArmException(
+                ArmExceptionKind::kIrq, 0U, modeCpu.cpsr, 0xD000U);
+        assert(enterArmException(modeCpu, modeContext, modePlan));
+        assert(modeCpu.cpsr == ((sourceMode & ~0x3FU) | 0x92U));
+        assert(modeCpu.registers[15] == 24U);
+        assert(modeContext.userSystem.sp == 0xA000U + sourceMode);
+        assert(modeContext.userSystem.lr == 0xB000U + sourceMode);
+        assert(modeCpu.registers[8] == 0xC000U + sourceMode);
+        modeCpu.registers[13] = 0xE000U;
+        modeCpu.registers[14] = 0xF000U;
+        assert(returnFromArmException(modeCpu, modeContext, 0xD000U));
+        assert(modeCpu.cpsr == sourceMode);
+        assert(modeCpu.registers[13] == 0xA000U + sourceMode);
+        assert(modeCpu.registers[14] == 0xB000U + sourceMode);
+        assert(modeCpu.registers[15] == 0xD000U);
+        assert(modeCpu.registers[8] == 0xC000U + sourceMode);
+        assert(exceptionBank(modeContext.banks, 0x12U)->sp == 0xE000U);
+        assert(exceptionBank(modeContext.banks, 0x12U)->lr == 0xF000U);
+    }
 }
