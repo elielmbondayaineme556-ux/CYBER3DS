@@ -198,7 +198,6 @@ int main() {
     result = executeArmDataProcessing(regLsr, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0U);
     assert(!readArmStatusFlag(state, ArmStatusFlag::Carry));
-    auto regAsr = decodeArmA32(0xE1B00352U, CpuTarget::kArm11);
     result = executeArmDataProcessing(regAsr, state);
     assert(result.status == ArmExecutionStatus::kExecuted && result.value == 0xFFFFFFFFU);
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
