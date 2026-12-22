@@ -220,6 +220,15 @@ int main() {
     assert(failure.pcBefore == 0x5002U && failure.pcAfter == 0x5002U);
     assert(readArmRegister(failureState, kArmProgramCounter, value) && value == 0x5002U);
 
+    // A primary bank near the top of the guest address space is truncated.
+    std::array<std::uint8_t, 8U> topBytes{};
+    ArmMemoryBus topBus(topBytes.data(), topBytes.size(), nullptr, 0U, 0xFFFFFFFCU);
+    assert(topBus.sizeBytes() == 4U);
+    assert(topBus.write32(0xFFFFFFFCU, 0x12345678U));
+    assert(!topBus.write32(0xFFFFFFFDU, 0U));
+    assert(topBus.read32(0xFFFFFFFCU, value) && value == 0x12345678U);
+    assert(topBytes[4] == 0U);
+
     // Unknown CPU targets must not execute even in Thumb mode.
     const auto beforeUnknown = thumbState;
     const auto unknown = runArmSession(CpuTarget::kUnknown, thumbState, thumbMemory, 1U);
