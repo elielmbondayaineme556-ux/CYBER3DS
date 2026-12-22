@@ -161,10 +161,22 @@ int main() {
     assert(!sessionBus.write32(0x2000U, 0U));
     assert(writeArmRegister(sessionState, 1U, 3U));
     assert(writeArmRegister(sessionState, 2U, 4U));
-    const auto sessionResult = runArmMixedProgram(CpuTarget::kArm11,
+    const auto sessionResult = runArmSession(CpuTarget::kArm11,
             sessionState, sessionBus, 1U);
     assert(sessionResult.completedSteps == 1U);
     assert(readArmRegister(sessionState, 0U, value) && value == 7U);
+
+    // A session can resume at its current PC; invalid budgets do not advance it.
+    const auto beforeResume = sessionState;
+    const auto invalidSession = runArmSession(CpuTarget::kArm11,
+            sessionState, sessionBus, 0U);
+    assert(invalidSession.status == ArmMixedProgramRunStatus::kInvalidStepLimit);
+    assert(sessionState.registers == beforeResume.registers);
+    assert(sessionState.cpsr == beforeResume.cpsr);
+    const auto resumed = runArmSession(CpuTarget::kArm11,
+            sessionState, sessionBus, 1U);
+    assert(resumed.status == ArmMixedProgramRunStatus::kStepLimitReached ||
+           resumed.status == ArmMixedProgramRunStatus::kStoppedOnError);
 
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
