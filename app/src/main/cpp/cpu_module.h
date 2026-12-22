@@ -13,7 +13,8 @@ enum class CpuTarget : std::uint8_t {
 enum class CpuModuleState : std::uint8_t {
     kNotInitialized = 0,
     kReadyForDiagnostics = 1,
-    kUnsupported = 2,
+    kReadyForBoundedExecution = 2,
+    kUnsupported = 3,
 };
 
 struct CpuModuleConfig {
@@ -26,7 +27,14 @@ struct CpuModuleStatus {
     const char* message;
 };
 
-// Diagnostic foundation only: this module does not execute CPU instructions.
+struct ArmCpuState;
+class ArmMemoryBus;
+struct ArmExceptionContext;
+struct ArmInterruptLines;
+struct ArmInterruptRunResult;
+
+// The module selects a CPU target and exposes a bounded execution adapter.
+// CPU state, memory and exception banks remain caller-owned.
 class CpuModule final {
 public:
     CpuModule() noexcept;
@@ -34,6 +42,12 @@ public:
     bool initialize(const CpuModuleConfig& config) noexcept;
     void shutdown() noexcept;
     CpuModuleStatus status() const noexcept;
+
+    ArmInterruptRunResult runInterruptAware(
+            ArmCpuState& cpu, ArmMemoryBus& memory,
+            ArmExceptionContext& context, const ArmInterruptLines* lineSamples,
+            std::uint32_t lineSampleCount, std::uint32_t maxCycles,
+            std::uint32_t vectorBase) const noexcept;
 
 private:
     CpuModuleState state_;
