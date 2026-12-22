@@ -10,7 +10,8 @@ namespace cyber3ds {
 enum class ArmMixedProgramRunStatus : std::uint8_t {
     kStepLimitReached = 0,
     kStoppedOnError = 1,
-    kInvalidStepLimit = 2
+    kInvalidStepLimit = 2,
+    kInvalidTarget = 3
 };
 
 constexpr std::uint32_t kArmMaximumMixedProgramSteps = 4096U;
