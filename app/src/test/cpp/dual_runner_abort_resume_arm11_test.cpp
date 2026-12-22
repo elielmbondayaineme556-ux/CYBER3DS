@@ -180,4 +180,12 @@ int main() {
     auto rejected = stepDualCpu(CpuId::Arm11, invalid, m11, irq);
     assert(rejected.status == ArmInterruptStepStatus::kStopped);
     assert(invalid.arm11.cpsr == 0 && invalid.arm11.registers[15] == 64);
+    // An unreadable fetch with an invalid CPU mode must stop atomically.
+    DualCpuState badFetch{};
+    badFetch.arm11.cpsr = 0;
+    badFetch.arm11.registers[15] = 512;
+    auto fetchFailure = stepDualCpu(CpuId::Arm11, badFetch, m11, {});
+    assert(fetchFailure.status == ArmInterruptStepStatus::kStopped);
+    assert(badFetch.arm11.cpsr == 0 && badFetch.arm11.registers[15] == 512);
+    assert(badFetch.arm9.registers[15] == 0);
 }
