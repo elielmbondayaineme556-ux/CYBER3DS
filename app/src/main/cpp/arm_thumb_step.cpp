@@ -16,6 +16,21 @@ ArmThumbStepResult executeArmThumbFetchedStep(
 
     ArmThumbExecuteStatus execution = ArmThumbExecuteStatus::kUnsupported;
     bool branchTaken = false;
+    // ARMv5T Thumb BLX register: capture the target before writing LR
+    // (the source may itself be LR). PC as source is unpredictable.
+    if ((fetched.instructionHalfword & 0xFF87U) == 0x4780U) {
+        const unsigned rm = (fetched.instructionHalfword >> 3U) & 15U;
+        if (rm != 15U) {
+            const std::uint32_t target = state.registers[rm];
+            state.registers[14] = (instructionAddress + 2U) | 1U;
+            const bool thumb = (target & 1U) != 0U;
+            state.registers[15] = thumb ? (target & ~1U) : (target & ~3U);
+            writeArmInstructionSetState(state, thumb
+                    ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
+            branchTaken = true;
+            execution = ArmThumbExecuteStatus::kExecuted;
+        }
+    }
     // Thumb-1 BX: branch to Rm and select ARM/Thumb state from target bit 0.
     if ((fetched.instructionHalfword & 0xFF87U) == 0x4700U) {
         const unsigned rm = (fetched.instructionHalfword >> 3U) & 0x0FU;
