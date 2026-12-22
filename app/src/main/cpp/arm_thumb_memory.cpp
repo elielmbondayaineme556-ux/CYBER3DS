@@ -69,7 +69,7 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         const std::uint32_t bytes = count * 4U;
         if (base > 0xFFFFFFFFU - bytes ||
             static_cast<std::uint64_t>(base) + bytes > memory.sizeBytes())
-            return ArmThumbExecuteStatus::kUnsupported;
+            return ArmThumbExecuteStatus::kDataAbort;
         // Validate the entire span before changing memory or CPU registers.
         if (load) {
             std::uint32_t cursor = base;
