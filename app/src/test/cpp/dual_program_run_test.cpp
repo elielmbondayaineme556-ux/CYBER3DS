@@ -412,4 +412,43 @@ int main() {
     assert(invalidReturnBank->sp == 0x1212U);
     assert(invalidReturnBank->lr == 0x1222U);
     assert(invalidReturnBank->spsr == 0x16U);
+
+    // A mismatched saved CPSR must be rejected before changing CPU or banks.
+    ArmCpuState mismatchCpu{};
+    ArmExceptionContext mismatchContext{};
+    mismatchCpu.cpsr = 0x10U;
+    mismatchCpu.registers[8] = 0x8888U;
+    mismatchCpu.registers[13] = 0x1313U;
+    mismatchCpu.registers[14] = 0x1414U;
+    mismatchCpu.registers[15] = 0x1515U;
+    auto mismatchPlan = planArmException(
+            ArmExceptionKind::kIrq, 0U, 0x1FU, 0x2020U);
+    assert(!enterArmException(mismatchCpu, mismatchContext, mismatchPlan));
+    assert(mismatchCpu.cpsr == 0x10U);
+    assert(mismatchCpu.registers[8] == 0x8888U);
+    assert(mismatchCpu.registers[13] == 0x1313U);
+    assert(mismatchCpu.registers[14] == 0x1414U);
+    assert(mismatchCpu.registers[15] == 0x1515U);
+    assert(mismatchContext.userSystem.sp == 0U);
+    assert(mismatchContext.userSystem.lr == 0U);
+
+    // An unsupported source CPU mode must also fail atomically.
+    ArmCpuState invalidSourceCpu{};
+    ArmExceptionContext invalidSourceContext{};
+    invalidSourceCpu.cpsr = 0x16U;
+    invalidSourceCpu.registers[8] = 0x8888U;
+    invalidSourceCpu.registers[13] = 0x1313U;
+    invalidSourceCpu.registers[14] = 0x1414U;
+    invalidSourceCpu.registers[15] = 0x1515U;
+    const auto invalidSourcePlan = planArmException(
+            ArmExceptionKind::kIrq, 0U, invalidSourceCpu.cpsr, 0x2020U);
+    assert(!enterArmException(invalidSourceCpu, invalidSourceContext,
+            invalidSourcePlan));
+    assert(invalidSourceCpu.cpsr == 0x16U);
+    assert(invalidSourceCpu.registers[8] == 0x8888U);
+    assert(invalidSourceCpu.registers[13] == 0x1313U);
+    assert(invalidSourceCpu.registers[14] == 0x1414U);
+    assert(invalidSourceCpu.registers[15] == 0x1515U);
+    assert(invalidSourceContext.userSystem.sp == 0U);
+    assert(invalidSourceContext.userSystem.lr == 0U);
 }
