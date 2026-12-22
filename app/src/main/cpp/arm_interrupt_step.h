@@ -165,18 +165,21 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
     auto result = runArmMixedProgram(target, cpu, memory, 1U);
     // A supported data transfer that faults must not be reported as an
     // unsupported opcode. ARM data abort LR is the faulting instruction + 8.
-    if (result.status == ArmMixedProgramRunStatus::kStoppedOnError &&
-        result.lastInstructionSet == ArmInstructionSetState::kA32 &&
-        result.a32Status == ArmProgramStepStatus::kDataAbort &&
-        enterArmException(cpu, context, planArmException(
+    const bool dataAbort = result.status == ArmMixedProgramRunStatus::kStoppedOnError &&
+            ((result.lastInstructionSet == ArmInstructionSetState::kA32 &&
+              result.a32Status == ArmProgramStepStatus::kDataAbort) ||
+             (result.lastInstructionSet == ArmInstructionSetState::kThumb &&
+              result.thumbExecuteStatus == ArmThumbExecuteStatus::kDataAbort));
+    if (dataAbort) {
+        // Data Abort LR is the faulting instruction + 8. Never wrap this
+        // architectural return address at the top of the 32-bit address space.
+        // Both bounded executors leave CPU state untouched on a failed transfer.
+        if (pc > 0xFFFFFFF7U)
+            return {ArmInterruptStepStatus::kStopped, result};
+        if (enterArmException(cpu, context, planArmException(
                 ArmExceptionKind::kDataAbort, vectorBase, cpu.cpsr, pc + 8U)))
-        return {ArmInterruptStepStatus::kDataAbortTaken, result};
-    if (result.status == ArmMixedProgramRunStatus::kStoppedOnError &&
-        result.lastInstructionSet == ArmInstructionSetState::kThumb &&
-        result.thumbExecuteStatus == ArmThumbExecuteStatus::kDataAbort &&
-        enterArmException(cpu, context, planArmException(
-                ArmExceptionKind::kDataAbort, vectorBase, cpu.cpsr, pc + 8U)))
-        return {ArmInterruptStepStatus::kDataAbortTaken, result};
+            return {ArmInterruptStepStatus::kDataAbortTaken, result};
+    }
     return {result.status == ArmMixedProgramRunStatus::kStepLimitReached
             ? ArmInterruptStepStatus::kInstructionExecuted
             : ArmInterruptStepStatus::kStopped, result};
