@@ -38,6 +38,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeGetMemoryStatus(JNIEnv* env, jobject
 }
 
 #include "framebuffer.h"
+#include "dual_screen_display.h"
 #include <vector>
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_nexora_cyber3ds_MainActivity_nativePreview(JNIEnv* env, jobject, jint screen) {
@@ -57,6 +58,39 @@ Java_com_nexora_cyber3ds_MainActivity_nativePreview(JNIEnv* env, jobject, jint s
     }
     jintArray result = env->NewIntArray(static_cast<jsize>(argb.size()));
     if (result) env->SetIntArrayRegion(result, 0, static_cast<jsize>(argb.size()), argb.data());
+    return result;
+}
+
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeDualScreenPreview(JNIEnv* env, jobject) {
+    constexpr std::size_t topWidth = 400U, bottomWidth = 320U;
+    constexpr std::size_t height = 240U, outputWidth = 400U, outputHeight = 480U;
+    std::vector<std::uint8_t> top(topWidth * height * 4U);
+    std::vector<std::uint8_t> bottom(bottomWidth * height * 4U);
+    std::vector<std::uint8_t> output(outputWidth * outputHeight * 4U);
+    cyber3ds::Framebuffer topFrame, bottomFrame;
+    if (!topFrame.bind(top.data(), top.size(), topWidth, height, topWidth * 4U) ||
+        !bottomFrame.bind(bottom.data(), bottom.size(), bottomWidth, height, bottomWidth * 4U))
+        return nullptr;
+    topFrame.fillRect(0U, 0U, topWidth, height, 0x182438FFU);
+    topFrame.fillRect(12U, 12U, 130U, 80U, 0x39A8FFFFU);
+    topFrame.drawHorizontalLine(0U, 120U, topWidth, 0xFFFFFFFFU);
+    bottomFrame.fillRect(0U, 0U, bottomWidth, height, 0x182438FFU);
+    bottomFrame.fillRect(12U, 12U, 100U, 80U, 0x36B888FFU);
+    bottomFrame.fillRect(160U, 120U, 100U, 80U, 0xF4B942FFU);
+    if (!cyber3ds::composeDualScreens(top.data(), top.size(), topWidth * 4U,
+            bottom.data(), bottom.size(), bottomWidth * 4U,
+            output.data(), output.size(), outputWidth * 4U))
+        return nullptr;
+    std::vector<jint> pixels(outputWidth * outputHeight);
+    for (std::size_t i = 0; i < pixels.size(); ++i) {
+        const auto* pixel = output.data() + i * 4U;
+        pixels[i] = static_cast<jint>((std::uint32_t(pixel[3]) << 24U) |
+                (std::uint32_t(pixel[0]) << 16U) |
+                (std::uint32_t(pixel[1]) << 8U) | pixel[2]);
+    }
+    jintArray result = env->NewIntArray(static_cast<jsize>(pixels.size()));
+    if (result) env->SetIntArrayRegion(result, 0, static_cast<jsize>(pixels.size()), pixels.data());
     return result;
 }
 
