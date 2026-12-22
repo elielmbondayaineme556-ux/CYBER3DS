@@ -250,8 +250,8 @@ int main() {
     assert(nestedState.arm9.registers[15] == 28U);
     assert(nestedState.arm9.registers[13] != 0x1300U);
     assert(nestedState.arm9.registers[8] == 0U);
-    assert(nestedState.arm9Exceptions.banks.irq.sp == 0x1300U);
-    assert(nestedState.arm9Exceptions.banks.irq.lr == 0x1400U);
+    assert(exceptionBank(nestedState.arm9Exceptions.banks, 0x12U)->sp == 0x1300U);
+    assert(exceptionBank(nestedState.arm9Exceptions.banks, 0x12U)->lr == 0x1400U);
     nestedState.arm9.registers[8] = 0xF800U;
     assert(returnFromArmException(nestedState.arm9,
             nestedState.arm9Exceptions, 0x1500U));
