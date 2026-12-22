@@ -139,6 +139,12 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
         enterArmException(cpu, context, planArmException(
                 ArmExceptionKind::kDataAbort, vectorBase, cpu.cpsr, pc + 8U)))
         return {ArmInterruptStepStatus::kDataAbortTaken, result};
+    if (result.status == ArmMixedProgramRunStatus::kStoppedOnError &&
+        result.lastInstructionSet == ArmInstructionSetState::kThumb &&
+        result.thumbExecuteStatus == ArmThumbExecuteStatus::kDataAbort &&
+        enterArmException(cpu, context, planArmException(
+                ArmExceptionKind::kDataAbort, vectorBase, cpu.cpsr, pc + 8U)))
+        return {ArmInterruptStepStatus::kDataAbortTaken, result};
     return {result.status == ArmMixedProgramRunStatus::kStepLimitReached
             ? ArmInterruptStepStatus::kInstructionExecuted
             : ArmInterruptStepStatus::kStopped, result};
