@@ -130,4 +130,30 @@ int main() {
     assert(nested.arm11.cpsr == 0x1FU && nested.arm11.registers[15] == 64);
     assert(nested.arm11.registers[13] == 200);
     assert(nested.arm9.cpsr == 0x1FU && nested.arm9.registers[15] == 0);
+    // Both pending: FIQ has priority when both are enabled.
+    DualCpuState priority{};
+    priority.arm11.cpsr = priority.arm9.cpsr = 0x1FU;
+    priority.arm11.registers[15] = 64;
+    DualCpuBoundary both{};
+    both.lines.irq = both.lines.fiq = true;
+    both.returnAddress = 68;
+    auto high = stepDualCpu(CpuId::Arm11, priority, m11, both);
+    assert(high.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(priority.arm11.registers[15] == 0x1CU);
+    // Masked FIQ must not prevent an enabled IRQ from being accepted.
+    DualCpuState maskedFiq{};
+    maskedFiq.arm11.cpsr = 0x5FU;
+    maskedFiq.arm9.cpsr = 0x1FU;
+    auto low = stepDualCpu(CpuId::Arm11, maskedFiq, m11, both);
+    assert(low.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(maskedFiq.arm11.registers[15] == 0x18U);
+    assert(maskedFiq.arm9.cpsr == 0x1FU);
+    // With both lines masked, execute the instruction instead.
+    DualCpuState maskedBoth{};
+    maskedBoth.arm11.cpsr = 0xDFU;
+    maskedBoth.arm11.registers[15] = 64;
+    auto normal = stepDualCpu(CpuId::Arm11, maskedBoth, m11, both);
+    assert(normal.status == ArmInterruptStepStatus::kInstructionExecuted);
+    assert(maskedBoth.arm11.registers[15] == 68 && maskedBoth.arm11.registers[0] == 42);
+    assert(maskedBoth.arm11.cpsr == 0xDFU);
 }
