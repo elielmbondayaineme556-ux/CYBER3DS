@@ -53,6 +53,26 @@ int main() {
     assert(!mapped.write32(base + 4U, 0U));
     assert(!mapped.write32(base + 8U, 0U));
 
+    // Even when RAM overlaps the input window, partial accesses cannot
+    // read or overwrite the backing RAM through the device registers.
+    ArmMemoryBus overlapping(bytes.data(), bytes.size(), &port, 0U);
+    const auto saved = bytes;
+    assert(overlapping.read32(0U, v32) && v32 == 0x81U);
+    assert(!overlapping.read8(0U, v8));
+    assert(!overlapping.read16(1U, v16));
+    assert(!overlapping.read32(1U, v32));
+    assert(!overlapping.write8(0U, 0U));
+    assert(!overlapping.write16(1U, 0U));
+    assert(!overlapping.write32(1U, 0U));
+    assert(!overlapping.canWrite32(1U));
+    assert(bytes == saved);
+    ArmMemoryBus boundary(bytes.data(), bytes.size(), &port, 4U);
+    assert(boundary.read32(0U, v32));
+    assert(!boundary.read32(2U, v32));
+    assert(!boundary.write32(2U, 0U));
+    assert(!boundary.write16(3U, 0U));
+    assert(bytes == saved);
+
     ArmMemoryBus nullBus(nullptr, 8U);
     assert(nullBus.sizeBytes() == 0U);
     assert(!nullBus.read8(0U, v8));
