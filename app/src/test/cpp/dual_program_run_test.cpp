@@ -1,5 +1,6 @@
 #include "dual_program_run.h"
 #include <cassert>
+#include <cstdio>
 using namespace cyber3ds;
 int main() {
     std::uint32_t value = 0U;
@@ -260,7 +261,7 @@ int main() {
     const auto priorityRun = runDualProgramsWithInterrupts(
             priorityRunner, priorityState, priorityMem9, priorityMem11, 1U, 0U);
     assert(!priorityRun.scheduler.stopped && priorityRun.scheduler.slicesCompleted == 1U);
-    assert(priorityState.arm9.cpsr == 0x12U);
+    std::fprintf(stderr, "priority debug: cpsr=%08x pc=%08x r4=%08x fiq=%d irq=%d slices=%u stopped=%d\\n", priorityState.arm9.cpsr, priorityState.arm9.registers[15], priorityState.arm9.registers[4], priorityState.arm9Pending.fiq, priorityState.arm9Pending.irq, priorityRun.scheduler.slicesCompleted, priorityRun.scheduler.stopped);\n    assert(priorityState.arm9.cpsr == 0x12U);
     assert(priorityState.arm9.registers[15] == 28U);
     assert(priorityState.arm9.registers[4] == 4U);
     assert(!priorityState.arm9Pending.fiq && !priorityState.arm9Pending.irq);
