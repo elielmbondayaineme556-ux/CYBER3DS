@@ -971,6 +971,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_return_alignment_test.cpp -o /tmp/cyber3ds-return-alignment-test
           /tmp/cyber3ds-return-alignment-test
 
+      - name: Test exception return rejection preserves registers
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_return_invalid_test.cpp -o /tmp/cyber3ds-return-invalid-test
+          /tmp/cyber3ds-return-invalid-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
