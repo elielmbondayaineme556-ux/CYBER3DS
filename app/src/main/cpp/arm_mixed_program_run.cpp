@@ -37,6 +37,8 @@ ArmMixedProgramRunResult runArmMixedProgram(
         result.hasLastStep = true;
         result.lastInstructionSet = readArmInstructionSetState(state);
         result.pcBefore = pc;
+        // A failed fetch must not report the previous step's PC.
+        result.pcAfter = pc;
 
         if (result.lastInstructionSet == ArmInstructionSetState::kA32) {
             const ArmProgramStepResult step =
