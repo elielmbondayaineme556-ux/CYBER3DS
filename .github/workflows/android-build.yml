@@ -1537,6 +1537,14 @@ jobs:
             -o /tmp/cyber3ds-dual-cpu-execution-test
           /tmp/cyber3ds-dual-cpu-execution-test
 
+      - name: Test native 3DSX homebrew header inspector
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/three_dsx_inspector_test.cpp \
+            -o /tmp/cyber3ds-3dsx-inspector-test
+          /tmp/cyber3ds-3dsx-inspector-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
