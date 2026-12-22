@@ -15,6 +15,7 @@ enum class ThreeDsxStatus : std::uint8_t {
     kInvalidRelocationHeaderSize,
     kInvalidSegmentSizes,
     kSizeOverflow,
+    kTruncatedRelocationHeaders,
     kTruncatedRelocations,
     kInvalidExtendedHeader
 };
@@ -100,6 +101,8 @@ inline ThreeDsxStatus inspectThreeDsx(
     if (!addThreeDsxSize(offset, 3ULL * info.relocationHeaderSize))
         return ThreeDsxStatus::kSizeOverflow;
     info.segmentPayloadOffset = offset;
+    // The three relocation headers must be present before reading their counts.
+    if (offset > length) return ThreeDsxStatus::kTruncatedRelocationHeaders;
     if (!addThreeDsxSize(offset, info.codeSize) ||
         !addThreeDsxSize(offset, info.readOnlySize) ||
         !addThreeDsxSize(offset, info.dataSize - info.bssSize))
