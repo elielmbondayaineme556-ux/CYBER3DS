@@ -72,6 +72,16 @@ int main() {
     ok &= check(registerControlledShift.status == ArmDecodeStatus::kDecoded,
                 "décalage piloté par registre reconnu");
 
+    const auto malformedRegisterControlledShift =
+            decodeArmA32(0xE08103B2U, CpuTarget::kArm11);
+    ok &= check(malformedRegisterControlledShift.status ==
+                        ArmDecodeStatus::kUnsupportedEncoding,
+                "décalage piloté par registre avec bit réservé rejeté");
+
+    const auto swap = decodeArmA32(0xE1000090U, CpuTarget::kArm11);
+    ok &= check(swap.status == ArmDecodeStatus::kUnsupportedEncoding,
+                "instruction SWP hors du sous-ensemble rejetée");
+
     const auto branch = decodeArmA32(0xEA000000U, CpuTarget::kArm11);
     ok &= check(branch.status == ArmDecodeStatus::kUnsupportedEncoding,
                 "branche hors du sous-ensemble rejetée");
