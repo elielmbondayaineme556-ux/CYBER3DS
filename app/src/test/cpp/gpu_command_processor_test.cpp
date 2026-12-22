@@ -1,6 +1,7 @@
 #include "gpu_command_processor.h"
 #include <cassert>
 #include <cstdint>
+#include <algorithm>
 #include <vector>
 
 int main() {
@@ -24,9 +25,14 @@ int main() {
     assert(depth[0] == 1.0F);
     assert(!gpu.execute(fb,w,h,depth.data(),depth.size()-1U));
     const cyber3ds::RasterVertex invalid{1,1,2.0F,0xFFFFFFFFU};
+    assert(fb.setPixel(0,0,0xAABBCCDDU));
+    std::fill(depth.begin(),depth.end(),0.5F);
+    assert(gpu.enqueueClear(0U));
     assert(gpu.enqueueTriangle(invalid,b,c));
     assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
-    assert(gpu.pending() == 1U);
+    assert(gpu.pending() == 2U);
+    assert(fb.getPixel(0,0,color) && color == 0xAABBCCDDU);
+    assert(depth[0] == 0.5F);
     gpu.reset();
     for (std::size_t i=0;i<cyber3ds::GpuCommandProcessor::kMaxCommands;++i)
         assert(gpu.enqueueClear(0U));
