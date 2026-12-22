@@ -1,5 +1,6 @@
 #include "arm_mixed_program_run.h"
 #include "arm_raw_program_loader.h"
+#include "arm_session.h"
 
 #include <array>
 #include <cassert>
@@ -143,6 +144,27 @@ int main() {
     assert(readArmRegister(thumbState, 0U, value) && value == 7U);
     assert(readArmRegister(thumbState, kArmProgramCounter, value) && value == 0x4002U);
     assert(readArmInstructionSetState(thumbState) == ArmInstructionSetState::kThumb);
+
+    // Integrated session: validate mapping before changing code or CPU.
+    std::array<std::uint8_t, 16U> sessionCode{}, sessionRam{};
+    ArmMemoryBus sessionBus(sessionRam.data(), sessionRam.size());
+    ArmCpuState sessionState{};
+    assert(prepareArmSession(program.data(), program.size(), sessionCode.data(),
+            sessionCode.size(), 0U, 0U, ArmInstructionSetState::kA32,
+            sessionRam.data(), sessionRam.size(), 0U, sessionBus, sessionState)
+            == ArmSessionStatus::kInvalidMemoryMap);
+    assert(sessionCode[0] == 0U);
+    assert(prepareArmSession(program.data(), program.size(), sessionCode.data(),
+            sessionCode.size(), 0x2000U, 0x2000U, ArmInstructionSetState::kA32,
+            sessionRam.data(), sessionRam.size(), 0U, sessionBus, sessionState)
+            == ArmSessionStatus::kReady);
+    assert(!sessionBus.write32(0x2000U, 0U));
+    assert(writeArmRegister(sessionState, 1U, 3U));
+    assert(writeArmRegister(sessionState, 2U, 4U));
+    const auto sessionResult = runArmMixedProgram(CpuTarget::kArm11,
+            sessionState, sessionBus, 1U);
+    assert(sessionResult.completedSteps == 1U);
+    assert(readArmRegister(sessionState, 0U, value) && value == 7U);
 
     std::cout << "ARM mixed A32/Thumb bounded program runner tests passed\n";
     return 0;
