@@ -40,7 +40,7 @@ bool GpuCommandProcessor::enqueueTriangle(const RasterVertex& a,
 void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; }
 bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount) noexcept {
-    if (!width || !height ||
+    if (!width || !height || width > target.width() || height > target.height() ||
         width > std::numeric_limits<std::size_t>::max() / height ||
         !depthBuffer || depthCount < width * height) return false;
 
