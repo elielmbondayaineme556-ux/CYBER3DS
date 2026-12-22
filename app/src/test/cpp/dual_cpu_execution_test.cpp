@@ -177,4 +177,35 @@ int main() {
     assert(readArmRegister(arm11TransferState, 3U, loadedSharedValue));
     assert(loadedSharedValue == 0xC001D00DU);
 
+    // Four bounded slices must alternate ARM9/ARM11 twice, with independent
+    // PCs and two completed instructions per CPU.
+    std::array<std::uint8_t, 128> repeatArm9Bytes{};
+    std::array<std::uint8_t, 128> repeatArm11Bytes{};
+    ArmMemoryBus repeatArm9Memory(repeatArm9Bytes.data(), repeatArm9Bytes.size());
+    ArmMemoryBus repeatArm11Memory(repeatArm11Bytes.data(), repeatArm11Bytes.size());
+    assert(repeatArm9Memory.write32(0U, 0xE0810002U));
+    assert(repeatArm9Memory.write32(4U, 0xE0810002U));
+    assert(repeatArm11Memory.write32(0U, 0xE0810002U));
+    assert(repeatArm11Memory.write32(4U, 0xE0810002U));
+    DualCpuState repeatState{};
+    repeatState.arm9.cpsr = 0x1FU;
+    repeatState.arm9.registers[1] = 10U;
+    repeatState.arm9.registers[2] = 2U;
+    repeatState.arm11.cpsr = 0x1FU;
+    repeatState.arm11.registers[1] = 20U;
+    repeatState.arm11.registers[2] = 3U;
+    const std::array<ArmInterruptLines, 4> repeatLines{};
+    DualCpuInterruptInputs repeatInputs{
+            repeatLines.data(), 4U, repeatLines.data(), 4U, 0U, 0U};
+    DualCpuExecution repeatRunner(1U);
+    const auto repeatResult = repeatRunner.run(repeatState, arm9Module,
+            arm11Module, repeatArm9Memory, repeatArm11Memory,
+            repeatInputs, 4U);
+    assert(!repeatResult.stopped && repeatResult.slicesCompleted == 4U);
+    assert(repeatResult.arm9Cycles == 2U && repeatResult.arm11Cycles == 2U);
+    assert(repeatState.arm9.registers[0] == 12U);
+    assert(repeatState.arm11.registers[0] == 23U);
+    assert(repeatState.arm9.registers[15] == 8U);
+    assert(repeatState.arm11.registers[15] == 8U);
+
 }
