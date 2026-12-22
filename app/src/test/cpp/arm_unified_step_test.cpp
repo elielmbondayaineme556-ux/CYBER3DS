@@ -118,6 +118,20 @@ int main() {
     assert(badTarget.kind == ArmUnifiedStepKind::kDataProcessing);
     assert(badTarget.decodeStatus == ArmDecodeStatus::kUnsupportedTarget);
 
+    // BX must reject an unknown CPU target before changing PC or CPSR.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    assert(writeArmRegister(state, kArmProgramCounter, 0x80U));
+    assert(writeArmRegister(state, 4U, 0x00000051U));
+    const auto bxUnknownRegistersBefore = state.registers;
+    const auto bxUnknownCpsrBefore = state.cpsr;
+    const auto bxUnknown = executeArmA32UnifiedStep(0xE12FFF14U,
+            CpuTarget::kUnknown, state, memory);
+    assert(bxUnknown.kind == ArmUnifiedStepKind::kBranch);
+    assert(bxUnknown.decodeStatus == ArmDecodeStatus::kUnsupportedTarget);
+    assert(bxUnknown.executionStatus == ArmExecutionStatus::kInvalidInstruction);
+    assert(state.registers == bxUnknownRegistersBefore);
+    assert(state.cpsr == bxUnknownCpsrBefore);
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
