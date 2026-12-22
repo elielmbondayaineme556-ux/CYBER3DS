@@ -1,5 +1,6 @@
 #include "three_dsx_arm_memory.h"
 #include "arm_program_step.h"
+#include "arm_program_run.h"
 
 #include <array>
 #include <cassert>
@@ -20,17 +21,18 @@ static void put32(std::vector<std::uint8_t>& bytes, std::size_t offset,
 }
 
 static std::vector<std::uint8_t> makeExecutableImage() {
-    std::vector<std::uint8_t> file(68U, 0U);
+    std::vector<std::uint8_t> file(76U, 0U);
     file[0] = '3'; file[1] = 'D'; file[2] = 'S'; file[3] = 'X';
     put16(file, 4U, 32U);
     put16(file, 6U, 8U);
-    put32(file, 16U, 4U);
+    put32(file, 16U, 8U);
     put32(file, 20U, 4U);
     put32(file, 24U, 8U);
     put32(file, 28U, 4U);
     put32(file, 56U, 0xE3A0002AU); // MOV r0, #42
-    put32(file, 60U, 0x12345678U);
-    put32(file, 64U, 0xAABBCCDDU);
+    put32(file, 60U, 0xE2801001U); // ADD r1, r0, #1
+    put32(file, 64U, 0x12345678U);
+    put32(file, 68U, 0xAABBCCDDU);
     return file;
 }
 
@@ -93,7 +95,7 @@ int main() {
 
     // Complete synthetic path: inspect, load, relocate, map, fetch and execute.
     const std::vector<std::uint8_t> executableFile = makeExecutableImage();
-    std::array<std::uint8_t, 4U> loadedCode{};
+    std::array<std::uint8_t, 8U> loadedCode{};
     std::array<std::uint8_t, 4U> loadedReadOnly{};
     std::array<std::uint8_t, 8U> loadedData{};
     const ThreeDsxSegmentBuffers loadedBuffers{
@@ -118,6 +120,17 @@ int main() {
             CpuTarget::kArm9, loadedCpu, loadedView.bus());
     assert(loadedStep.status == ArmProgramStepStatus::kExecuted);
     assert(loadedCpu.registers[0] == 42U);
+    assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 4U);
+
+    // Execute the loaded image through the bounded multi-instruction runner.
+    loadedCpu.registers[kArmProgramCounter] = bases.code;
+    const auto loadedRun = runArmA32Program(
+            CpuTarget::kArm9, loadedCpu, loadedView.bus(), 2U);
+    assert(loadedRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(loadedRun.completedSteps == 2U);
+    assert(loadedCpu.registers[0] == 42U);
+    assert(loadedCpu.registers[1] == 43U);
+    assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
 
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
