@@ -991,6 +991,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_all_roundtrip_test.cpp -o /tmp/cyber3ds-all-roundtrip-test
           /tmp/cyber3ds-all-roundtrip-test
 
+      - name: Test exception bank isolation
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_bank_isolation_test.cpp -o /tmp/cyber3ds-bank-isolation-test
+          /tmp/cyber3ds-bank-isolation-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
