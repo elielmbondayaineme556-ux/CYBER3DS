@@ -28,7 +28,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 
 ## Prochaine priorité
 
-Assembler les trois briques 3DSX (inspection, copie des segments et relocations) dans un test de chargement de bout en bout avec une image synthétique : vérifier les trois segments, la zone BSS, les deux types de relocation pris en charge, les adresses virtuelles, et l'absence de modification des tampons en cas d'entrée invalide. Ensuite, concevoir et tester une synchronisation explicite entre ARM9, ARM11, mémoire et périphériques. Les tests STR/LDR inter-CPU et d'ordonnancement borné sont réussis, mais la visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter ces chantiers comme achevés avant les tests de bout en bout.
+Un test de pipeline 3DSX de bout en bout a été ajouté : il enchaîne inspection, copie des segments et relocations absolue/relative sur une image synthétique. Un cas négatif vérifie qu'une table de relocation invalide ne modifie pas partiellement le segment code. Les workflows CI correspondants sont déclenchés, mais ce nouveau pipeline combiné reste à valider par leur résultat. Après validation, compléter le vrai espace mémoire/adressage du titre et le raccordement au CPU; ensuite, concevoir et tester une synchronisation explicite entre ARM9, ARM11, mémoire et périphériques. Les tests STR/LDR inter-CPU et d'ordonnancement borné sont réussis, mais la visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter ces chantiers comme achevés avant les tests de bout en bout.
 
 ## Limites matérielles
 
