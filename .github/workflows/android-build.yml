@@ -1011,6 +1011,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_interrupt_idle_test.cpp -o /tmp/cyber3ds-interrupt-idle-test
           /tmp/cyber3ds-interrupt-idle-test
 
+      - name: Test maximum CPU quantum
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/dual_cpu_max_quantum_test.cpp -o /tmp/cyber3ds-max-quantum-test
+          /tmp/cyber3ds-max-quantum-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
