@@ -126,4 +126,23 @@ int main() {
             == ArmInterruptDelivery::kDelivered);
     assert(!state.arm9Pending.irq && state.arm9.registers[15] == 24U);
     assert(state.arm11.registers[14] == 0x304U);
+
+    // FIQ has priority over IRQ on the same CPU; IRQ remains queued.
+    state = DualCpuState{};
+    state.arm9.cpsr = 0x10U;
+    requestDualInterrupt(state, CpuId::Arm9, ArmExceptionKind::kIrq);
+    requestDualInterrupt(state, CpuId::Arm9, ArmExceptionKind::kFiq);
+    assert(deliverPendingDualInterrupt(state, CpuId::Arm9, 0U, 0x404U)
+            == ArmInterruptDelivery::kDelivered);
+    assert(state.arm9.registers[15] == 28U);
+    assert(!state.arm9Pending.fiq && state.arm9Pending.irq);
+    assert(exceptionBank(state.arm9Exceptions.banks, 0x11U)->spsr == 0x10U);
+    // FIQ entry masks IRQ. The queued IRQ is not discarded.
+    assert(deliverPendingDualInterrupt(state, CpuId::Arm9, 0U, 0x408U)
+            == ArmInterruptDelivery::kMasked);
+    assert(state.arm9Pending.irq);
+    state.arm9.cpsr = 0x10U; // Model return from FIQ with IRQ unmasked.
+    assert(deliverPendingDualInterrupt(state, CpuId::Arm9, 0U, 0x408U)
+            == ArmInterruptDelivery::kDelivered);
+    assert(!state.arm9Pending.irq && state.arm9.registers[15] == 24U);
 }
