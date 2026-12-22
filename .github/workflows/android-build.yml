@@ -996,6 +996,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_bank_isolation_test.cpp -o /tmp/cyber3ds-bank-isolation-test
           /tmp/cyber3ds-bank-isolation-test
 
+      - name: Test ARM exception planning matrix
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_exception_plan_matrix_test.cpp -o /tmp/cyber3ds-plan-matrix-test
+          /tmp/cyber3ds-plan-matrix-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
