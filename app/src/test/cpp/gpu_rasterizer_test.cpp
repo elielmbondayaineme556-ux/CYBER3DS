@@ -1,0 +1,28 @@
+#include "gpu_rasterizer.h"
+#include <cassert>
+#include <cstdint>
+#include <vector>
+
+int main() {
+    constexpr std::size_t width = 8U, height = 8U;
+    std::vector<std::uint8_t> pixels(width * height * 4U, 0U);
+    std::vector<float> depth(width * height, 1.0F);
+    cyber3ds::Framebuffer frame;
+    assert(frame.bind(pixels.data(), pixels.size(), width, height, width * 4U));
+    const cyber3ds::RasterVertex a{1.0F, 1.0F, 0.4F, 0xFF0000FFU};
+    const cyber3ds::RasterVertex b{7.0F, 1.0F, 0.4F, 0xFF0000FFU};
+    const cyber3ds::RasterVertex c{1.0F, 7.0F, 0.4F, 0xFF0000FFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), a, b, c));
+    std::uint32_t color = 0U;
+    assert(frame.getPixel(2U, 2U, color) && color == 0xFF0000FFU);
+    assert(frame.getPixel(7U, 7U, color) && color == 0U);
+    const cyber3ds::RasterVertex nearA{1.0F, 1.0F, 0.2F, 0x00FF00FFU};
+    const cyber3ds::RasterVertex nearB{7.0F, 1.0F, 0.2F, 0x00FF00FFU};
+    const cyber3ds::RasterVertex nearC{1.0F, 7.0F, 0.2F, 0x00FF00FFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), nearA, nearB, nearC));
+    assert(frame.getPixel(2U, 2U, color) && color == 0x00FF00FFU);
+    assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), 1U, a, b, c));
+    const cyber3ds::RasterVertex invalid{1.0F, 1.0F, 2.0F, 0xFFFFFFFFU};
+    assert(!cyber3ds::rasterizeTriangle(frame, width, height, depth.data(), depth.size(), invalid, b, c));
+    return 0;
+}
