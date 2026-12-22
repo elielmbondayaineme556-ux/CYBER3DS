@@ -451,7 +451,6 @@ int main() {
     assert(invalidSourceCpu.registers[15] == 0x1515U);
     assert(invalidSourceContext.userSystem.sp == 0U);
     assert(invalidSourceContext.userSystem.lr == 0U);
-}
 
     // Exception-mode banks must remain independent when several exception
     // classes are entered sequentially on the same CPU context.
@@ -538,3 +537,4 @@ int main() {
     assert(badVectorCpu.registers[15] == 0x1515U);
     assert(badVectorContext.userSystem.sp == 0U);
     assert(badVectorContext.userSystem.lr == 0U);
+}
