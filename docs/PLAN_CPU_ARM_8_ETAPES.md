@@ -15,8 +15,8 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 | 4 | Instructions A32 de traitement de données et barrel shifter | Sous-ensemble présent : opérations logiques et arithmétiques, immédiats, registres et décalages. Les instructions non prises en charge doivent rester explicitement rejetées. |
 | 5 | Bus mémoire, lectures/écritures et transferts multiples | Bus et sous-ensemble de transferts présents; les règles mémoire réelles de la 3DS, les permissions et l'intégration MMU restent à établir. |
 | 6 | Branchements, PC, appels et retours | Branchements A32 et plusieurs formes Thumb/interworking présents; pipeline et toutes les règles architecturales doivent encore être vérifiés. |
-| 7 | Thumb, interworking, exceptions et interruptions | Plusieurs briques et tests existent. Une boucle bornée échantillonne les lignes d'interruption et compte cycles, instructions et exceptions. Le test d'intégration IRQ dual-CPU (livraison ARM9 et exécution indépendante ARM11) a réussi en CI; le test FIQ et la couverture architecturale complète restent à consolider. |
-| 8 | Boucle d'exécution, ordonnanceur ARM9/ARM11 et intégration | Exécuteurs séquentiels et ordonnanceur à deux CPU présents sous forme expérimentale. L'adaptateur dual-CPU est relié aux modules ARM9/ARM11; l'alternance, les états séparés et la livraison IRQ isolée ont passé les tests CI. La validation FIQ est encore en cours. La synchronisation matérielle, les périphériques et la validation de bout en bout restent à démontrer. |
+| 7 | Thumb, interworking, exceptions et interruptions | Plusieurs briques et tests existent. Une boucle bornée échantillonne les lignes d'interruption et compte cycles, instructions et exceptions. Le test d'intégration IRQ dual-CPU (livraison ARM9 et exécution indépendante ARM11) a réussi en CI; le test d'une FIQ masquée a réussi en CI; le test de priorité simultanée FIQ/IRQ est en cours. La couverture architecturale complète reste à consolider. |
+| 8 | Boucle d'exécution, ordonnanceur ARM9/ARM11 et intégration | Exécuteurs séquentiels et ordonnanceur à deux CPU présents sous forme expérimentale. L'adaptateur dual-CPU est relié aux modules ARM9/ARM11; l'alternance, les états séparés et la livraison IRQ isolée ont passé les tests CI. Le test FIQ masquée a réussi; le test de priorité simultanée FIQ/IRQ et le test de visibilité d'une RAM partagée entre deux vues de bus sont en cours. La synchronisation matérielle, les périphériques et la validation de bout en bout restent à démontrer. |
 
 ## Règles de validation
 
@@ -28,7 +28,7 @@ Cette feuille de route découpe le travail CPU en huit chantiers vérifiables po
 
 ## Prochaine priorité
 
-Terminer la validation FIQ et renforcer les tests d'interruptions par processeur, puis vérifier la synchronisation avec mémoire et périphériques. Ne pas présenter cette étape comme achevée avant les tests de bout en bout.
+Terminer les tests de priorité FIQ/IRQ et de RAM partagée, puis concevoir une synchronisation explicite avec mémoire et périphériques. La visibilité d'une zone RAM partagée ne démontre ni arbitrage de bus ni timing matériel. Ne pas présenter cette étape comme achevée avant les tests de bout en bout.
 
 ## Limites matérielles
 
