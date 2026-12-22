@@ -2,6 +2,13 @@
 #include <cassert>
 int main() {
     using namespace cyber3ds;
+    std::uint32_t returnAddress = 0U;
+    assert(checkedArmExceptionReturnAddress(0xFFFFFFF7U, 8U, returnAddress));
+    assert(returnAddress == 0xFFFFFFFFU);
+    assert(!checkedArmExceptionReturnAddress(0xFFFFFFF8U, 8U, returnAddress));
+    assert(checkedArmExceptionReturnAddress(0xFFFFFFFBU, 4U, returnAddress));
+    assert(returnAddress == 0xFFFFFFFFU);
+    assert(!checkedArmExceptionReturnAddress(0xFFFFFFFCU, 4U, returnAddress));
     const auto p = planArmException(ArmExceptionKind::kSoftwareInterrupt, 0, 0xA0000030U, 0x102U);
     assert(p.vector == 8U && p.savedCpsr == 0xA0000030U && p.returnAddress == 0x102U);
     assert((p.newCpsr & 0xFFU) == 0x93U);
