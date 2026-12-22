@@ -13,7 +13,13 @@ inline bool enterArmException(ArmCpuState& cpu, ArmExceptionContext& context,
                               const ArmExceptionPlan& plan) noexcept {
     const auto oldMode = cpu.cpsr & 0x1FU;
     const auto newMode = plan.newCpsr & 0x1FU;
-    if (plan.savedCpsr != cpu.cpsr || !exceptionBank(context.banks, newMode))
+    // ARM exception vectors execute in ARM state with IRQ masked. FIQ
+    // entry additionally masks FIQ; reject malformed plans before any bank
+    // or CPU register is changed.
+    if (plan.savedCpsr != cpu.cpsr || !exceptionBank(context.banks, newMode) ||
+        (plan.vector & 0x3U) != 0U || (plan.newCpsr & 0x20U) != 0U ||
+        (plan.newCpsr & 0x80U) == 0U ||
+        (newMode == 0x11U && (plan.newCpsr & 0x40U) == 0U))
         return false;
     ArmExceptionBank* outgoing = exceptionBank(context.banks, oldMode);
     if (!outgoing) {
