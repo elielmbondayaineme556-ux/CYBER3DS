@@ -2,6 +2,7 @@
 #include <cassert>
 using namespace cyber3ds;
 int main() {
+    std::uint32_t value = 0U;
     std::uint8_t a[16]{}, b[16]{};
     ArmMemoryBus mem9(a, sizeof a), mem11(b, sizeof b);
     assert(mem9.write32(0U, 0xE3A00001U)); // MOV r0,#1
@@ -533,6 +534,45 @@ int main() {
     assert(returnFromArmException(armReturnCpu, armReturnContext, 0x3457U));
     assert(armReturnCpu.cpsr == 0x1FU);
     assert(armReturnCpu.registers[15] == 0x3454U);
+
+    // Exception return restores the complete saved status word, including
+    // the condition flags and Q flag, not only the processor mode and T bit.
+    ArmCpuState flagReturnCpu{};
+    ArmExceptionContext flagReturnContext{};
+    flagReturnCpu.cpsr = 0x12U;
+    auto* flagIrqBank = exceptionBank(flagReturnContext.banks, 0x12U);
+    assert(flagIrqBank != nullptr);
+    constexpr std::uint32_t kSavedStatusWithFlags = 0xF800001FU;
+    flagIrqBank->spsr = kSavedStatusWithFlags;
+    assert(returnFromArmException(flagReturnCpu, flagReturnContext, 0x4567U));
+    assert(flagReturnCpu.cpsr == kSavedStatusWithFlags);
+    assert(flagReturnCpu.registers[15] == 0x4564U);
+
+    // An unsupported saved mode must be rejected without changing CPU state
+    // or the outgoing exception bank.
+    ArmCpuState invalidSavedModeCpu{};
+    ArmExceptionContext invalidSavedModeContext{};
+    invalidSavedModeCpu.cpsr = 0x12U;
+    invalidSavedModeCpu.registers[8] = 0x8888U;
+    invalidSavedModeCpu.registers[13] = 0x1313U;
+    invalidSavedModeCpu.registers[14] = 0x1414U;
+    invalidSavedModeCpu.registers[15] = 0x1515U;
+    auto* invalidSavedModeBank =
+            exceptionBank(invalidSavedModeContext.banks, 0x12U);
+    assert(invalidSavedModeBank != nullptr);
+    invalidSavedModeBank->sp = 0x1212U;
+    invalidSavedModeBank->lr = 0x1222U;
+    invalidSavedModeBank->spsr = 0x16U;
+    assert(!returnFromArmException(invalidSavedModeCpu,
+            invalidSavedModeContext, 0x3030U));
+    assert(invalidSavedModeCpu.cpsr == 0x12U);
+    assert(invalidSavedModeCpu.registers[8] == 0x8888U);
+    assert(invalidSavedModeCpu.registers[13] == 0x1313U);
+    assert(invalidSavedModeCpu.registers[14] == 0x1414U);
+    assert(invalidSavedModeCpu.registers[15] == 0x1515U);
+    assert(invalidSavedModeBank->sp == 0x1212U);
+    assert(invalidSavedModeBank->lr == 0x1222U);
+    assert(invalidSavedModeBank->spsr == 0x16U);
 
     // A misaligned vector base must not mutate CPU state or exception banks.
     ArmCpuState badVectorCpu{};
