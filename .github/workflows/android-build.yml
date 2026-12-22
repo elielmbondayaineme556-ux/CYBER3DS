@@ -1569,10 +1569,28 @@ jobs:
             -o /tmp/cyber3ds-3dsx-load-pipeline-test
           /tmp/cyber3ds-3dsx-load-pipeline-test
 
-      - name: Test native 3DSX to ARM memory bridge
+      - name: Test native 3DSX to ARM memory bridge and A32 fetch
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
             -Iapp/src/main/cpp \
+            app/src/main/cpp/cpu_module.cpp \
+            app/src/main/cpp/arm_decoder.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_alu.cpp \
+            app/src/main/cpp/arm_data_processing.cpp \
+            app/src/main/cpp/arm_instruction_step.cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/main/cpp/arm_branch.cpp \
+            app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_instruction_fetch.cpp \
+            app/src/main/cpp/arm_program_step.cpp \
             app/src/test/cpp/three_dsx_arm_memory_test.cpp \
             -o /tmp/cyber3ds-3dsx-arm-memory-test
           /tmp/cyber3ds-3dsx-arm-memory-test
