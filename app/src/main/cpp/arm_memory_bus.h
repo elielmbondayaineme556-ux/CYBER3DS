@@ -7,7 +7,7 @@ namespace cyber3ds {
 // CYBER3DS and is not a Nintendo 3DS hardware address map.
 class ArmMemoryBus final {
 public:
-    ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes, const InputPort* inputPort = nullptr, std::uint32_t inputPortBase = 0U) noexcept;
+    ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes, const InputPort* inputPort = nullptr, std::uint32_t inputPortBase = 0U, std::uint32_t ramBase = 0U) noexcept;
     bool read8(std::uint32_t address, std::uint8_t& value) const noexcept;
     bool read16(std::uint32_t address, std::uint16_t& value) const noexcept;
     bool read32(std::uint32_t address, std::uint32_t& value) const noexcept;
@@ -21,5 +21,6 @@ private:
     bool isInputPortWindow(std::uint32_t address, std::size_t width) const noexcept;
     std::uint8_t* data_; std::size_t sizeBytes_;
     const InputPort* inputPort_; std::uint32_t inputPortBase_;
+    std::uint32_t ramBase_;
 };
 }
