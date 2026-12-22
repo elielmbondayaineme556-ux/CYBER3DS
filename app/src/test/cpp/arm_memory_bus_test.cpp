@@ -98,6 +98,16 @@ int main() {
     assert(topDevice.write32(0U, 0x11223344U));
     assert(topDevice.read32(0U, v32) && v32 == 0x11223344U);
 
+    // Read-only banks permit reads but reject all write widths atomically.
+    ArmMemoryBus readOnly(bank.data(), bank.size(), nullptr, 0U, guestBase, false);
+    const auto beforeReadOnly = bank;
+    assert(readOnly.read32(guestBase, v32) && v32 == 0xAABBCCDDU);
+    assert(!readOnly.write8(guestBase, 0U));
+    assert(!readOnly.write16(guestBase, 0U));
+    assert(!readOnly.write32(guestBase, 0U));
+    assert(!readOnly.canWrite32(guestBase));
+    assert(bank == beforeReadOnly);
+
     ArmMemoryBus nullBus(nullptr, 8U);
     assert(nullBus.sizeBytes() == 0U);
     assert(!nullBus.read8(0U, v8));
