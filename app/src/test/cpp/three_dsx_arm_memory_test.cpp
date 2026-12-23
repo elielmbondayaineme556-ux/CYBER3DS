@@ -277,6 +277,31 @@ int main() {
     assert(!loadedView.bus().read32(bases.data + 6U, word));
     assert(word == 0xDEADBEEFU);
 
+    // A failed EQ condition must skip an otherwise invalid memory access.
+    // STR EQ r0, [r1] with Z clear must not cause a data abort.
+    loadedCode = {{0x00U, 0x00U, 0x81U, 0x05U, 0x00U, 0x20U, 0x91U, 0x05U}};
+    ArmCpuState conditionalCpu{};
+    conditionalCpu.registers[kArmProgramCounter] = bases.code;
+    conditionalCpu.registers[0] = 0xCAFEBABEU;
+    conditionalCpu.registers[1] = 0x00300000U;
+    const auto conditionalBefore = conditionalCpu.registers;
+    const auto conditionalData = loadedData;
+    const auto skipped = executeArmA32ProgramStep(CpuTarget::kArm9, conditionalCpu, loadedView.bus());
+    assert(skipped.status == ArmProgramStepStatus::kConditionFailed);
+    auto expected = conditionalBefore;
+    expected[kArmProgramCounter] += 4U;
+    assert(conditionalCpu.registers == expected);
+    assert(conditionalCpu.cpsr == 0U && loadedData == conditionalData);
+    // The same unmapped address must abort when the condition passes.
+    conditionalCpu.registers[kArmProgramCounter] = bases.code;
+    writeArmStatusFlag(conditionalCpu, ArmStatusFlag::Zero, true);
+    const auto beforeAbort = conditionalCpu.registers;
+    const auto flagsBeforeAbort = conditionalCpu.cpsr;
+    const auto conditionalAbort = executeArmA32ProgramStep(CpuTarget::kArm9, conditionalCpu, loadedView.bus());
+    assert(conditionalAbort.status == ArmProgramStepStatus::kDataAbort);
+    assert(conditionalCpu.registers == beforeAbort);
+    assert(conditionalCpu.cpsr == flagsBeforeAbort && loadedData == conditionalData);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
