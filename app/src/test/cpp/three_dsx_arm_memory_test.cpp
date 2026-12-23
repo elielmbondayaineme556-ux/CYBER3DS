@@ -132,6 +132,19 @@ int main() {
     assert(loadedCpu.registers[1] == 43U);
     assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
 
+    // The next fetch is outside the loaded code bank: stop without advancing PC.
+    const auto fault = runArmA32Program(CpuTarget::kArm9, loadedCpu, loadedView.bus(), 1U);
+    assert(fault.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(fault.completedSteps == 0U && fault.hasLastStep);
+    assert(fault.lastStep.status == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
+
+    // Invalid limits must not execute or mutate the CPU.
+    const auto invalid = runArmA32Program(CpuTarget::kArm9, loadedCpu, loadedView.bus(), 0U);
+    assert(invalid.status == ArmProgramRunStatus::kInvalidStepLimit);
+    assert(invalid.completedSteps == 0U && !invalid.hasLastStep);
+    assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
