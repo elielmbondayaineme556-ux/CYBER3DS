@@ -169,6 +169,21 @@ int main() {
     assert(excessive.completedSteps == 0U && !excessive.hasLastStep);
     assert(loadedCpu.registers == savedRegisters);
 
+    // Run STR r0, [r1] then LDR r2, [r1] through the fetched program.
+    // Code is initialized by the host before execution; guest writes remain denied.
+    loadedCode = {{0x00U, 0x00U, 0x81U, 0xE5U, 0x00U, 0x20U, 0x91U, 0xE5U}};
+    ArmCpuState transferCpu{};
+    transferCpu.registers[kArmProgramCounter] = bases.code;
+    transferCpu.registers[0] = 0x12345678U;
+    transferCpu.registers[1] = bases.data;
+    const auto transferRun = runArmA32Program(
+            CpuTarget::kArm9, transferCpu, loadedView.bus(), 2U);
+    assert(transferRun.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(transferRun.completedSteps == 2U);
+    assert(transferCpu.registers[2] == 0x12345678U);
+    assert(transferCpu.registers[kArmProgramCounter] == bases.code + 8U);
+    assert(loadedView.bus().read32(bases.data, word) && word == 0x12345678U);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
