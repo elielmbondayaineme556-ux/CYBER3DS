@@ -132,6 +132,14 @@ int main() {
     assert(loadedCpu.registers[1] == 43U);
     assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
 
+    // A longer run must count only the two successful instructions before a fault.
+    loadedCpu.registers[kArmProgramCounter] = bases.code;
+    const auto overrun = runArmA32Program(CpuTarget::kArm9, loadedCpu, loadedView.bus(), 3U);
+    assert(overrun.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(overrun.completedSteps == 2U && overrun.hasLastStep);
+    assert(overrun.lastStep.status == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
+
     // The next fetch is outside the loaded code bank: stop without advancing PC.
     const auto fault = runArmA32Program(CpuTarget::kArm9, loadedCpu, loadedView.bus(), 1U);
     assert(fault.status == ArmProgramRunStatus::kStoppedOnError);
