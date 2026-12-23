@@ -302,6 +302,23 @@ int main() {
     assert(conditionalCpu.registers == beforeAbort);
     assert(conditionalCpu.cpsr == flagsBeforeAbort && loadedData == conditionalData);
 
+    // A fault after a successful instruction preserves the committed result.
+    // MOV r0, #42; LDR r2, [r1] with r1 unmapped.
+    loadedCode = {{0x2AU, 0x00U, 0xA0U, 0xE3U, 0x00U, 0x20U, 0x91U, 0xE5U}};
+    ArmCpuState sequenceCpu{};
+    sequenceCpu.registers[kArmProgramCounter] = bases.code;
+    sequenceCpu.registers[1] = 0x00300000U;
+    sequenceCpu.registers[2] = 0x11223344U;
+    const auto sequenceData = loadedData;
+    const auto sequence = runArmA32Program(CpuTarget::kArm9, sequenceCpu, loadedView.bus(), 2U);
+    assert(sequence.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(sequence.completedSteps == 1U && sequence.hasLastStep);
+    assert(sequence.lastStep.status == ArmProgramStepStatus::kDataAbort);
+    assert(sequenceCpu.registers[0] == 42U);
+    assert(sequenceCpu.registers[2] == 0x11223344U);
+    assert(sequenceCpu.registers[kArmProgramCounter] == bases.code + 4U);
+    assert(loadedData == sequenceData);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
