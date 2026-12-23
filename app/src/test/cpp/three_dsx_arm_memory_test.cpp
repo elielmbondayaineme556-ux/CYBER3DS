@@ -149,6 +149,25 @@ int main() {
     assert(loadedCpu.registers[1] == 43U);
     assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
 
+    // The same loaded image must produce identical state across bounded slices.
+    ArmCpuState slicedCpu{};
+    slicedCpu.registers[kArmProgramCounter] = bases.code;
+    const auto firstSlice = runArmA32Program(CpuTarget::kArm9, slicedCpu, loadedView.bus(), 1U);
+    assert(firstSlice.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(firstSlice.completedSteps == 1U && firstSlice.hasLastStep);
+    assert(slicedCpu.registers[0] == 42U);
+    assert(slicedCpu.registers[kArmProgramCounter] == bases.code + 4U);
+    const auto secondSlice = runArmA32Program(CpuTarget::kArm9, slicedCpu, loadedView.bus(), 1U);
+    assert(secondSlice.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(secondSlice.completedSteps == 1U && secondSlice.hasLastStep);
+    assert(slicedCpu.registers == loadedCpu.registers);
+    assert(slicedCpu.cpsr == loadedCpu.cpsr);
+    const auto slicedFault = runArmA32Program(CpuTarget::kArm9, slicedCpu, loadedView.bus(), 1U);
+    assert(slicedFault.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(slicedFault.completedSteps == 0U && slicedFault.hasLastStep);
+    assert(slicedFault.lastStep.status == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(slicedCpu.registers == loadedCpu.registers);
+
     // A longer run must count only the two successful instructions before a fault.
     loadedCpu.registers[kArmProgramCounter] = bases.code;
     const auto overrun = runArmA32Program(CpuTarget::kArm9, loadedCpu, loadedView.bus(), 3U);
