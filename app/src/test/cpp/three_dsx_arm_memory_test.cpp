@@ -212,6 +212,31 @@ int main() {
     assert(protectedCpu.registers == roRegisters);
     assert(protectedCpu.registers[kArmProgramCounter] == bases.code);
 
+    // Unmapped data addresses must abort both STR and LDR without CPU changes.
+    ArmCpuState unmappedCpu{};
+    unmappedCpu.registers[kArmProgramCounter] = bases.code;
+    unmappedCpu.registers[0] = 0x87654321U;
+    unmappedCpu.registers[1] = 0x00300000U;
+    const auto unmappedRegisters = unmappedCpu.registers;
+    const auto dataBeforeUnmapped = loadedData;
+    const auto unmappedStore = runArmA32Program(
+            CpuTarget::kArm9, unmappedCpu, loadedView.bus(), 1U);
+    assert(unmappedStore.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(unmappedStore.completedSteps == 0U && unmappedStore.hasLastStep);
+    assert(unmappedStore.lastStep.status == ArmProgramStepStatus::kDataAbort);
+    assert(unmappedCpu.registers == unmappedRegisters);
+    unmappedCpu.registers[kArmProgramCounter] = bases.code + 4U;
+    const auto unmappedLoadRegisters = unmappedCpu.registers;
+    const auto unmappedLoad = runArmA32Program(
+            CpuTarget::kArm9, unmappedCpu, loadedView.bus(), 1U);
+    assert(unmappedLoad.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(unmappedLoad.completedSteps == 0U && unmappedLoad.hasLastStep);
+    assert(unmappedLoad.lastStep.status == ArmProgramStepStatus::kDataAbort);
+    assert(unmappedCpu.registers == unmappedLoadRegisters);
+    assert(loadedData == dataBeforeUnmapped);
+    assert(loadedCode == codeBefore);
+    assert(loadedReadOnly == roBefore);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
