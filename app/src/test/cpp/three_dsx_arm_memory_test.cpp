@@ -237,6 +237,17 @@ int main() {
     assert(loadedCode == codeBefore);
     assert(loadedReadOnly == roBefore);
 
+    // The final aligned word belongs to each mapped segment; the next does not.
+    assert(loadedView.bus().read32(bases.code + 4U, word));
+    assert(!loadedView.bus().read32(bases.code + 8U, word));
+    assert(loadedView.bus().read32(bases.readOnly, word));
+    assert(!loadedView.bus().read32(bases.readOnly + 4U, word));
+    assert(loadedView.bus().read32(bases.data + 4U, word));
+    assert(!loadedView.bus().read32(bases.data + 8U, word));
+    const auto boundaryData = loadedData;
+    assert(!loadedView.bus().write32(bases.data + 8U, 0x11223344U));
+    assert(loadedData == boundaryData);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
