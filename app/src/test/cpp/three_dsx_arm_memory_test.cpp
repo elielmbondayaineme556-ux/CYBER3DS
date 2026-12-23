@@ -161,6 +161,14 @@ int main() {
     assert(unaligned.lastStep.status == ArmProgramStepStatus::kFetchUnaligned);
     assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 1U);
 
+    // Reject limits above the cap before fetching or changing registers.
+    const auto savedRegisters = loadedCpu.registers;
+    const auto excessive = runArmA32Program(
+            CpuTarget::kArm9, loadedCpu, loadedView.bus(), kArmMaximumProgramSteps + 1U);
+    assert(excessive.status == ArmProgramRunStatus::kInvalidStepLimit);
+    assert(excessive.completedSteps == 0U && !excessive.hasLastStep);
+    assert(loadedCpu.registers == savedRegisters);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
