@@ -201,6 +201,7 @@ int main() {
 
     // The same instruction must also reject writes to read-only data.
     protectedCpu.registers[1] = bases.readOnly;
+    const auto roRegisters = protectedCpu.registers;
     const auto roBefore = loadedReadOnly;
     const auto deniedRo = runArmA32Program(
             CpuTarget::kArm9, protectedCpu, loadedView.bus(), 1U);
@@ -208,6 +209,7 @@ int main() {
     assert(deniedRo.completedSteps == 0U && deniedRo.hasLastStep);
     assert(deniedRo.lastStep.status == ArmProgramStepStatus::kDataAbort);
     assert(loadedReadOnly == roBefore);
+    assert(protectedCpu.registers == roRegisters);
     assert(protectedCpu.registers[kArmProgramCounter] == bases.code);
 
     std::cout << "3DSX ARM memory bridge tests passed\n";
