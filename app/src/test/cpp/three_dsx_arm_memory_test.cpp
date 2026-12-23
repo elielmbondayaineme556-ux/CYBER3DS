@@ -153,6 +153,14 @@ int main() {
     assert(invalid.completedSteps == 0U && !invalid.hasLastStep);
     assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 8U);
 
+    // A32 fetch must reject an unaligned PC without changing it.
+    loadedCpu.registers[kArmProgramCounter] = bases.code + 1U;
+    const auto unaligned = runArmA32Program(CpuTarget::kArm9, loadedCpu, loadedView.bus(), 1U);
+    assert(unaligned.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(unaligned.completedSteps == 0U && unaligned.hasLastStep);
+    assert(unaligned.lastStep.status == ArmProgramStepStatus::kFetchUnaligned);
+    assert(loadedCpu.registers[kArmProgramCounter] == bases.code + 1U);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
