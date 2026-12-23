@@ -265,6 +265,18 @@ int main() {
     assert(!loadedView.bus().write32(bases.data + 8U, 0x11223344U));
     assert(loadedData == boundaryData);
 
+    // A multi-byte access crossing a bank boundary must be atomic.
+    const auto beforeCrossing = loadedData;
+    assert(!loadedView.bus().write16(bases.data + 7U, 0xABCDU));
+    assert(!loadedView.bus().write32(bases.data + 6U, 0x12345678U));
+    assert(loadedData == beforeCrossing);
+    std::uint16_t half = 0xCAFEU;
+    assert(!loadedView.bus().read16(bases.data + 7U, half));
+    assert(half == 0xCAFEU);
+    word = 0xDEADBEEFU;
+    assert(!loadedView.bus().read32(bases.data + 6U, word));
+    assert(word == 0xDEADBEEFU);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
