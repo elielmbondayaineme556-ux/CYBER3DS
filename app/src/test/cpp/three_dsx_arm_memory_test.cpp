@@ -371,6 +371,21 @@ int main() {
         assert(loopCpu.cpsr == 0U);
     }
 
+    // A branch to itself must stop at the requested budget, on both targets.
+    // A32 B . (PC + 8 - 8), followed by an unused word.
+    loadedCode = {{0xFEU, 0xFFU, 0xFFU, 0xEAU, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState loopCpu{};
+        loopCpu.registers[kArmProgramCounter] = bases.code;
+        loopCpu.registers[0] = 0x12345678U;
+        const auto before = loopCpu.registers;
+        const auto loop = runArmA32Program(target, loopCpu, loadedView.bus(), 32U);
+        assert(loop.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(loop.completedSteps == 32U && loop.hasLastStep);
+        assert(loop.lastStep.status == ArmProgramStepStatus::kExecuted);
+        assert(loopCpu.registers == before);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
