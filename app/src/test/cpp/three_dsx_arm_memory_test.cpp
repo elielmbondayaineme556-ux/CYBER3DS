@@ -355,6 +355,22 @@ int main() {
     assert(skipSequence.registers[kArmProgramCounter] == bases.code + 8U);
     assert(loadedData == skipData);
 
+    // A self-branch must remain bounded on both CPU targets.
+    // B . (EAFFFFFE) targets the current instruction, not PC + 4.
+    loadedCode = {{0xFEU, 0xFFU, 0xFFU, 0xEAU, 0x00U, 0x00U, 0xA0U, 0xE3U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState loopCpu{};
+        loopCpu.registers[kArmProgramCounter] = bases.code;
+        loopCpu.registers[0] = 0x12345678U;
+        const auto before = loopCpu.registers;
+        const auto loop = runArmA32Program(target, loopCpu, loadedView.bus(), kArmMaximumProgramSteps);
+        assert(loop.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(loop.completedSteps == kArmMaximumProgramSteps && loop.hasLastStep);
+        assert(loop.lastStep.status == ArmProgramStepStatus::kExecuted);
+        assert(loopCpu.registers == before);
+        assert(loopCpu.cpsr == 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
