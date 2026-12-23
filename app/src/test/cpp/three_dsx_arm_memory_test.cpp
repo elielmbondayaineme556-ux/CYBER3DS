@@ -93,6 +93,23 @@ int main() {
     assert(optionalBank.valid());
     assert(optionalBank.bus().read32(bases.code, word));
 
+    // Reject unaligned bases and page-rounded overlap even if bytes do not overlap.
+    ThreeDsxSegmentBases unalignedBases = bases;
+    unalignedBases.data += 1U;
+    ThreeDsxArmMemoryView unalignedView(info, buffers, unalignedBases);
+    assert(!unalignedView.valid());
+    ThreeDsxSegmentBases samePage = bases;
+    samePage.readOnly = bases.code;
+    ThreeDsxArmMemoryView samePageView(info, buffers, samePage);
+    assert(!samePageView.valid());
+    // A segment may end exactly at the 32-bit address-space boundary.
+    ThreeDsxSegmentBases lastPage = bases;
+    lastPage.data = 0xFFFFF000U;
+    ThreeDsxArmMemoryView lastPageView(info, buffers, lastPage);
+    assert(lastPageView.valid());
+    assert(lastPageView.bus().read32(lastPage.data, word));
+    assert(!lastPageView.bus().read32(0U, word));
+
     // Complete synthetic path: inspect, load, relocate, map, fetch and execute.
     const std::vector<std::uint8_t> executableFile = makeExecutableImage();
     std::array<std::uint8_t, 8U> loadedCode{};
