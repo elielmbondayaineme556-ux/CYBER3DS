@@ -319,6 +319,23 @@ int main() {
     assert(sequenceCpu.registers[kArmProgramCounter] == bases.code + 4U);
     assert(loadedData == sequenceData);
 
+    // A skipped invalid access counts as a step and execution continues.
+    // STREQ r0, [r1]; MOV r2, #7.
+    loadedCode = {{0x00U, 0x00U, 0x81U, 0x05U, 0x07U, 0x20U, 0xA0U, 0xE3U}};
+    ArmCpuState skipSequence{};
+    skipSequence.registers[kArmProgramCounter] = bases.code;
+    skipSequence.registers[0] = 0xCAFEBABEU;
+    skipSequence.registers[1] = 0x00300000U;
+    const auto skipData = loadedData;
+    const auto skipResult = runArmA32Program(CpuTarget::kArm9, skipSequence, loadedView.bus(), 2U);
+    assert(skipResult.status == ArmProgramRunStatus::kStepLimitReached);
+    assert(skipResult.completedSteps == 2U && skipResult.hasLastStep);
+    assert(skipResult.lastStep.status == ArmProgramStepStatus::kExecuted);
+    assert(skipSequence.registers[0] == 0xCAFEBABEU);
+    assert(skipSequence.registers[2] == 7U);
+    assert(skipSequence.registers[kArmProgramCounter] == bases.code + 8U);
+    assert(loadedData == skipData);
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
