@@ -642,5 +642,20 @@ int main() {
         assert(depth[0] == 0.5F);
         gpu.reset();
     }
+    // Invalid triangle depth must not partially clear either buffer.
+    {
+        gpu.reset();
+        assert(fb.setPixel(0,0,0xABCDEF12U));
+        std::fill(depth.begin(),depth.end(),0.5F);
+        auto bad = a;
+        bad.depth = std::numeric_limits<float>::quiet_NaN();
+        assert(gpu.enqueueClear(0U));
+        assert(gpu.enqueueTriangle(bad,b,c));
+        assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(gpu.pending() == 2U);
+        assert(fb.getPixel(0,0,color) && color == 0xABCDEF12U);
+        assert(depth[0] == 0.5F);
+        gpu.reset();
+    }
     return 0;
 }
