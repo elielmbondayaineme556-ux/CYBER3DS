@@ -1,0 +1,11 @@
+name: 3DSX relocation regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run relocation regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_unknown_relocation_test.cpp -o /tmp/relocation_test
+          /tmp/relocation_test
