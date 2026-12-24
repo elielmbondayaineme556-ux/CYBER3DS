@@ -23,7 +23,7 @@ std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
-        const RasterVertex& c, DepthCompare compare, bool writeDepth) noexcept {
+        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
@@ -81,7 +81,14 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
                 rgba = (rgba << 8U) | static_cast<std::uint8_t>(
                         std::max(0.0F, std::min(255.0F, std::round(value))));
             }
-            if (!target.setPixel(x, y, rgba)) return false;
+            if (colorMask != 0U) {
+                if (colorMask != 0xFFFFFFFFU) {
+                    std::uint32_t previous = 0U;
+                    if (!target.getPixel(x, y, previous)) return false;
+                    rgba = (rgba & colorMask) | (previous & ~colorMask);
+                }
+                if (!target.setPixel(x, y, rgba)) return false;
+            }
             if (writeDepth) depthBuffer[index] = z;
         }
     }
