@@ -627,5 +627,20 @@ int main() {
         for (std::size_t i = 0; i < w*h; ++i) assert(depth[i] == 1.0F);
         gpu.reset();
     }
+    // Non-finite triangle coordinates must reject the whole batch.
+    {
+        gpu.reset();
+        assert(fb.setPixel(0,0,0x12345678U));
+        std::fill(depth.begin(),depth.end(),0.5F);
+        auto bad = a;
+        bad.x = std::numeric_limits<float>::infinity();
+        assert(gpu.enqueueClear(0U));
+        assert(gpu.enqueueTriangle(bad,b,c));
+        assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(gpu.pending() == 2U);
+        assert(fb.getPixel(0,0,color) && color == 0x12345678U);
+        assert(depth[0] == 0.5F);
+        gpu.reset();
+    }
     return 0;
 }
