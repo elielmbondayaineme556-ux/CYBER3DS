@@ -365,7 +365,7 @@ int main() {
     assert(gpu.enqueueTexture(view565));
     assert(gpu.enqueueTriangle(ta,tb,tc));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
-    assert(fb.getPixel(1,1,color) && color == 0x000000FFU);
+    assert(fb.getPixel(1,1,color) && color == 0x00FF00FFU);
     gpu.reset();
     return 0;
 }
