@@ -333,5 +333,22 @@ int main() {
     assert(!cyber3ds::decodeTiledRgba4444(src4444.data(),src4444.size(),16,8,dst4444.data(),511,64));
     assert(!cyber3ds::decodeTiledRgba4444(src4444.data(),src4444.size(),16,8,dst4444.data(),dst4444.size(),63));
     assert(!cyber3ds::decodeTiledRgba4444(nullptr,0,16,8,dst4444.data(),dst4444.size(),64));
+    // Decode RGBA4444 and bind the resulting view to the renderer.
+    cyber3ds::TextureView view4444{};
+    assert(cyber3ds::decodeTiledRgba4444View(src4444.data(),src4444.size(),16,8,
+        dst4444.data(),dst4444.size(),64,view4444));
+    assert(view4444.data == dst4444.data() && view4444.width == 16);
+    assert(cyber3ds::sampleNearest(view4444,0.0,0.0,cyber3ds::TextureWrap::Clamp,sampled));
+    assert(sampled == 0x112244FFU);
+    assert(!cyber3ds::decodeTiledRgba4444View(src4444.data(),1,16,8,
+        dst4444.data(),dst4444.size(),64,view4444));
+    assert(view4444.data == dst4444.data() && view4444.width == 16);
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTexture(view4444));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color == 0xFF000000U);
+    gpu.reset();
     return 0;
 }
