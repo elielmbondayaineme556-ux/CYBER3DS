@@ -367,5 +367,21 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(1,1,color) && color == 0x00FF00FFU);
     gpu.reset();
+    // RGBA5551 view preserves alpha and can be bound to the renderer.
+    cyber3ds::TextureView view5551{};
+    assert(cyber3ds::decodeTiledRgba5551View(src5551.data(),src5551.size(),16,8,
+        dst5551.data(),dst5551.size(),64,view5551));
+    assert(cyber3ds::sampleNearest(view5551,0.0,0.0,cyber3ds::TextureWrap::Clamp,sampled));
+    assert(sampled == 0xFF0000FFU);
+    assert(!cyber3ds::decodeTiledRgba5551View(src5551.data(),1,16,8,
+        dst5551.data(),dst5551.size(),64,view5551));
+    assert(view5551.data == dst5551.data());
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTexture(view5551));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color == 0x00FF0000U);
+    gpu.reset();
     return 0;
 }
