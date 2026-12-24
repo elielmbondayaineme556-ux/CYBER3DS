@@ -235,5 +235,24 @@ int main() {
     assert(fb.getPixel(1,1,color) && color == 0xFF0000FFU);
     assert(fb.getPixel(4,1,color) && color == 0x00FF00FFU);
     assert(fb.getPixel(1,4,color) && color == 0x0000FFFFU);
+    // Texture binding persists across batches and can be disabled or reset.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTexture(texture, cyber3ds::TextureWrap::Repeat));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(4,1,color) && color == 0x00FF00FFU);
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,4,color) && color == 0x0000FFFFU);
+    assert(gpu.enqueueNoTexture());
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,4,color) && color == 0xFFFFFFFFU);
+    assert(!gpu.enqueueTexture({nullptr,0,0,0,0}));
+    assert(!gpu.enqueueTexture(texture,static_cast<cyber3ds::TextureWrap>(255)));
+    assert(gpu.pending() == 0U);
     return 0;
 }
