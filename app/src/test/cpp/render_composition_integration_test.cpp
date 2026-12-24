@@ -1,0 +1,34 @@
+#include "gpu_command_processor.h"
+#include "dual_screen_display.h"
+#include <cassert>
+#include <vector>
+#include <cstdint>
+
+int main() {
+    using namespace cyber3ds;
+    constexpr std::size_t ts = 400U * 4U, bs = 320U * 4U, os = 400U * 4U;
+    std::vector<std::uint8_t> top(ts * 240U), bottom(bs * 240U), out(os * 480U);
+    std::vector<float> depth(400U * 240U);
+    Framebuffer t, b;
+    assert(t.bind(top.data(), top.size(), 400U, 240U, ts));
+    assert(b.bind(bottom.data(), bottom.size(), 320U, 240U, bs));
+    GpuCommandProcessor gpu;
+    assert(gpu.enqueueClear(0x123456FFU));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(gpu.pending() == 0U);
+    assert(gpu.enqueueClear(0xABCDEFffU));
+    assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
+    assert(composeDualScreens(top.data(), top.size(), ts, bottom.data(),
+                              bottom.size(), bs, out.data(), out.size(), os));
+    auto pixel = [&](std::size_t x, std::size_t y) {
+        const auto i = y * os + x * 4U;
+        return (std::uint32_t(out[i]) << 24U) |
+               (std::uint32_t(out[i+1U]) << 16U) |
+               (std::uint32_t(out[i+2U]) << 8U) | out[i+3U];
+    };
+    assert(pixel(0U, 0U) == 0x123456FFU);
+    assert(pixel(399U, 239U) == 0x123456FFU);
+    assert(pixel(40U, 240U) == 0xABCDEFFFU);
+    assert(pixel(359U, 479U) == 0xABCDEFFFU);
+    assert(pixel(0U, 240U) == 0x101820FFU);
+}
