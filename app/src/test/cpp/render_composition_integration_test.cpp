@@ -149,4 +149,12 @@ int main() {
     assert(t.getPixel(6U, 0U, right));
     assert((left >> 24U) > (right >> 24U));
     assert(((left >> 16U) & 255U) < ((right >> 16U) & 255U));
+    // A constant color must survive interpolation without channel darkening.
+    const RasterVertex solidA{0.0F, 0.0F, 0.4F, 0x7F80C8FFU};
+    const RasterVertex solidB{11.0F, 0.0F, 0.4F, 0x7F80C8FFU};
+    const RasterVertex solidC{0.0F, 11.0F, 0.4F, 0x7F80C8FFU};
+    assert(gpu.enqueueClear(0U));
+    assert(gpu.enqueueTriangle(solidA, solidB, solidC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 3U, nearPixel) && nearPixel == 0x7F80C8FFU);
 }
