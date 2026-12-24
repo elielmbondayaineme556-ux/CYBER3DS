@@ -25,3 +25,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_relative_memory_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/relative_memory_test
           /tmp/relative_memory_test
+      - name: Verify segment permissions and boundaries
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_permissions_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/permissions_test
+          /tmp/permissions_test
