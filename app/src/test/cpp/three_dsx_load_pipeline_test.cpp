@@ -87,6 +87,25 @@ int main() {
     assert(memory.bus().write32(dataAddress, 0x12345678U));
     assert(memory.bus().read32(dataAddress, targetWord) && targetWord == 0x12345678U);
 
+    // The bridge must reject invalid mappings independently of relocation.
+    const auto savedCode = code;
+    const auto savedReadOnly = readOnly;
+    const auto savedData = data;
+    const ThreeDsxSegmentBases overlappingView{bases.code, bases.code, bases.data};
+    const ThreeDsxSegmentBases unalignedView{bases.code, bases.readOnly + 1U, bases.data};
+    ThreeDsxArmMemoryView overlapMemory(info, buffers, overlappingView);
+    ThreeDsxArmMemoryView unalignedMemory(info, buffers, unalignedView);
+    assert(!overlapMemory.valid() && !unalignedMemory.valid());
+    auto aliasedViewBuffers = buffers;
+    aliasedViewBuffers.readOnly = code.data() + 4U;
+    ThreeDsxArmMemoryView aliasedMemory(info, aliasedViewBuffers, bases);
+    assert(!aliasedMemory.valid());
+    auto shortViewBuffers = buffers;
+    shortViewBuffers.dataCapacity = 3U;
+    ThreeDsxArmMemoryView shortMemory(info, shortViewBuffers, bases);
+    assert(!shortMemory.valid());
+    assert(code == savedCode && readOnly == savedReadOnly && data == savedData);
+
     // A malformed relocation table must be rejected without partially
     // patching the destination code segment.
     auto malformed = file;
