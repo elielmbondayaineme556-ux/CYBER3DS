@@ -1,0 +1,21 @@
+name: GPU command processor regression
+on:
+  push:
+    paths:
+      - 'app/src/main/cpp/**'
+      - 'app/src/test/cpp/gpu_command_processor_test.cpp'
+      - '.github/workflows/gpu-command-regression.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run GPU command tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/main/cpp/framebuffer.cpp \
+            app/src/main/cpp/gpu_rasterizer.cpp \
+            app/src/main/cpp/gpu_command_processor.cpp \
+            app/src/test/cpp/gpu_command_processor_test.cpp -o /tmp/gpu-command-test
+          /tmp/gpu-command-test
