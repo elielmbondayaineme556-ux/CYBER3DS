@@ -12,6 +12,7 @@ bool validVertex(const RasterVertex& v) noexcept {
 bool validCommand(const GpuCommand& command) noexcept {
     switch (command.type) {
         case GpuCommandType::Clear:
+        case GpuCommandType::ClearColor:
             return true;
         case GpuCommandType::ClearDepth:
             return std::isfinite(command.depth) && command.depth >= 0.0F && command.depth <= 1.0F;
@@ -26,6 +27,14 @@ bool GpuCommandProcessor::enqueueClear(std::uint32_t rgba) noexcept {
     if (commandCount_ >= kMaxCommands) return false;
     GpuCommand command;
     command.type = GpuCommandType::Clear;
+    command.color = rgba;
+    commands_[commandCount_++] = command;
+    return true;
+}
+bool GpuCommandProcessor::enqueueClearColor(std::uint32_t rgba) noexcept {
+    if (commandCount_ >= kMaxCommands) return false;
+    GpuCommand command;
+    command.type = GpuCommandType::ClearColor;
     command.color = rgba;
     commands_[commandCount_++] = command;
     return true;
@@ -64,6 +73,8 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         if (command.type == GpuCommandType::Clear) {
             target.fillRect(0U, 0U, width, height, command.color);
             std::fill(depthBuffer, depthBuffer + width * height, 1.0F);
+        } else if (command.type == GpuCommandType::ClearColor) {
+            target.fillRect(0U, 0U, width, height, command.color);
         } else if (command.type == GpuCommandType::ClearDepth) {
             std::fill(depthBuffer, depthBuffer + width * height, command.depth);
         } else if (!rasterizeTriangle(target, width, height, depthBuffer, depthCount,
