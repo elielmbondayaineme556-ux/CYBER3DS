@@ -5,12 +5,13 @@
 #include <cstdint>
 
 namespace cyber3ds {
-enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor, SetDepthCompare, SetDepthWrite };
+enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor, SetDepthCompare, SetDepthWrite, SetColorMask };
 struct GpuCommand final {
     GpuCommandType type = GpuCommandType::Clear;
     std::uint32_t color = 0U;
     float depth = 1.0F;
     bool writeDepth = true;
+    std::uint32_t colorMask = 0xFFFFFFFFU;
     DepthCompare compare = DepthCompare::Less;
     RasterVertex a{}, b{}, c{};
 };
@@ -22,6 +23,7 @@ public:
     static constexpr std::size_t kMaxCommands = 256U;
     bool enqueueClear(std::uint32_t rgba) noexcept;
     bool enqueueDepthWrite(bool enabled) noexcept;
+    bool enqueueColorMask(std::uint32_t mask) noexcept;
     bool enqueueDepthCompare(DepthCompare compare) noexcept;
     bool enqueueClearColor(std::uint32_t rgba) noexcept;
     bool enqueueClearDepth(float depth) noexcept;
@@ -35,6 +37,7 @@ private:
     std::array<GpuCommand, kMaxCommands> commands_{};
     std::size_t commandCount_ = 0U;
     bool writeDepth_ = true;
+    std::uint32_t colorMask_ = 0xFFFFFFFFU;
     DepthCompare compare_ = DepthCompare::Less;
 };
 } // namespace cyber3ds
