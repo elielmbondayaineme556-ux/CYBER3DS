@@ -65,6 +65,20 @@ int main() {
             depth.size(), red, green, blue));
     assert(frame.getPixel(2U, 2U, color) && color == 0x804040FFU);
 
+    // Channel masks preserve disabled channels, independently of depth writes.
+    std::fill(pixels.begin(), pixels.end(), 0U);
+    std::fill(depth.begin(), depth.end(), 1.0F);
+    assert(frame.setPixel(2U, 2U, 0x12345678U));
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), a, b, c, cyber3ds::DepthCompare::Always, false,
+            0xFF00FF00U));
+    assert(frame.getPixel(2U, 2U, color) && color == 0xFF340078U);
+    assert(depth[2U * width + 2U] == 1.0F);
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), a, b, c, cyber3ds::DepthCompare::Always, true, 0U));
+    assert(frame.getPixel(2U, 2U, color) && color == 0xFF340078U);
+    assert(depth[2U * width + 2U] == 0.4F);
+
     // Degenerate and fully off-screen triangles must be harmless no-ops.
     std::fill(pixels.begin(), pixels.end(), 0U);
     std::fill(depth.begin(), depth.end(), 1.0F);
