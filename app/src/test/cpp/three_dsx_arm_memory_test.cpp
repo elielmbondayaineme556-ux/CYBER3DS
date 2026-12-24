@@ -77,8 +77,8 @@ int main() {
     assert(word == 0xDEADBEEFU);
     assert(!view.bus().write32(bases.data + 5U, 0x11223344U));
     assert(data == dataBeforeBoundary);
-    std::uint16_t half = 0U;
-    assert(view.bus().read16(bases.data + 6U, half) && half == 0U);
+    std::uint16_t boundaryHalf = 0U;
+    assert(view.bus().read16(bases.data + 6U, boundaryHalf) && boundaryHalf == 0U);
     assert(!view.bus().write16(bases.data + 7U, 0xFFFFU));
     assert(data == dataBeforeBoundary);
 
