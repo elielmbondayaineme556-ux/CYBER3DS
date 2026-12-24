@@ -10,7 +10,9 @@ bool validVertex(const RasterVertex& v) noexcept {
            std::isfinite(v.depth) && v.depth >= 0.0F && v.depth <= 1.0F;
 }
 bool validCompare(DepthCompare c) noexcept {
-    return c == DepthCompare::Less || c == DepthCompare::LessEqual || c == DepthCompare::Always;
+    return c == DepthCompare::Less || c == DepthCompare::LessEqual || c == DepthCompare::Always ||
+           c == DepthCompare::Never || c == DepthCompare::Equal || c == DepthCompare::NotEqual ||
+           c == DepthCompare::Greater || c == DepthCompare::GreaterEqual;
 }
 bool validCommand(const GpuCommand& command) noexcept {
     switch (command.type) {
