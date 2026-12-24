@@ -425,10 +425,12 @@ int main() {
         transferCpu.registers[kArmProgramCounter] = bases.code;
         transferCpu.registers[1] = bases.readOnly;
         const auto before = transferCpu.registers;
+        std::uint32_t readOnlyBefore = 0U;
+        assert(loadedView.bus().read32(bases.readOnly, readOnlyBefore));
         const auto readOnlyFault = executeArmA32ProgramStep(target, transferCpu, loadedView.bus());
         assert(readOnlyFault.status == ArmProgramStepStatus::kDataAbort);
         assert(transferCpu.registers == before);
-        assert(loadedView.bus().read32(bases.readOnly, word) && word == 0x14131211U);
+        assert(loadedView.bus().read32(bases.readOnly, word) && word == readOnlyBefore);
     }
 
     std::cout << "3DSX ARM memory bridge tests passed\n";
