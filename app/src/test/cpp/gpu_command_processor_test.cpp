@@ -612,5 +612,20 @@ int main() {
     assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(1,1,color) && color == beforeInvalid);
     gpu.reset();
+    // Depth clear endpoints are valid; rejected values must not change the queue.
+    {
+        gpu.reset();
+        assert(gpu.enqueueClearDepth(0.0F));
+        assert(!gpu.enqueueClearDepth(-0.01F));
+        assert(gpu.pending() == 1U);
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        for (std::size_t i = 0; i < w*h; ++i) assert(depth[i] == 0.0F);
+        assert(gpu.enqueueClearDepth(1.0F));
+        assert(!gpu.enqueueClearDepth(1.01F));
+        assert(gpu.pending() == 1U);
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        for (std::size_t i = 0; i < w*h; ++i) assert(depth[i] == 1.0F);
+        gpu.reset();
+    }
     return 0;
 }
