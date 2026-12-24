@@ -23,7 +23,7 @@ std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
-        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor, RasterAlphaTest alphaTest, RasterBlend blend, CullMode cull) noexcept {
+        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor, RasterAlphaTest alphaTest, RasterBlend blend, CullMode cull, const TextureView* texture, TextureWrap wrap) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
@@ -38,8 +38,11 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         alphaTest.compare != DepthCompare::GreaterEqual) return false;
     if (blend.enabled && blend.mode != BlendMode::SourceOver && blend.mode != BlendMode::Additive) return false;
     if (cull != CullMode::None && cull != CullMode::Positive && cull != CullMode::Negative) return false;
+    std::uint32_t sample = 0U;
+    if (texture && !sampleNearest(*texture, 0.0, 0.0, wrap, sample)) return false;
     const RasterVertex vertices[] = {a, b, c};
     for (const auto& v : vertices) {
+        if (texture && (!std::isfinite(v.u) || !std::isfinite(v.v))) return false;
         if (!std::isfinite(v.x) || !std::isfinite(v.y) ||
             !std::isfinite(v.depth) || v.depth < 0.0F || v.depth > 1.0F)
             return false;
@@ -99,6 +102,17 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
                         wc * (channel(c.rgba, shift) - ca);
                 rgba = (rgba << 8U) | static_cast<std::uint8_t>(
                         std::max(0.0F, std::min(255.0F, std::round(value))));
+            }
+            if (texture) {
+                const double u = (1.0 - wb - wc) * a.u + wb * b.u + wc * c.u;
+                const double v = (1.0 - wb - wc) * a.v + wb * b.v + wc * c.v;
+                if (!sampleNearest(*texture, u, v, wrap, sample)) return false;
+                std::uint32_t modulated = 0U;
+                for (const unsigned shift : {24U, 16U, 8U, 0U}) {
+                    const unsigned value = (unsigned(channel(rgba, shift)) * channel(sample, shift) + 127U) / 255U;
+                    modulated = (modulated << 8U) | value;
+                }
+                rgba = modulated;
             }
             if (alphaTest.enabled) {
                 const auto alpha = channel(rgba, 0U);
