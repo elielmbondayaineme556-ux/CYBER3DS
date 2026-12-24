@@ -105,5 +105,19 @@ int main() {
     assert(loadThreeDsxSegments(aliasedFile.data(), aliasedFile.size(), sourceAlias) ==
            ThreeDsxLoadStatus::kInvalidOutputBuffer);
     assert(aliasedFile == fileBefore && rodata == roBefore && data == dataBefore);
+
+    // Adjacent, non-overlapping destinations are valid.
+    std::array<std::uint8_t, 12> adjacent{};
+    adjacent.fill(0xA5U);
+    ThreeDsxSegmentBuffers adjacentBuffers{
+        adjacent.data(), 4U, adjacent.data() + 4U, 3U,
+        adjacent.data() + 7U, 5U
+    };
+    assert(loadThreeDsxSegments(file.data(), file.size(), adjacentBuffers) ==
+           ThreeDsxLoadStatus::kLoaded);
+    assert(adjacent[0] == 0x11U && adjacent[3] == 0x14U);
+    assert(adjacent[4] == 0x21U && adjacent[6] == 0x23U);
+    assert(adjacent[7] == 0x31U && adjacent[9] == 0x33U);
+    assert(adjacent[10] == 0U && adjacent[11] == 0U);
     return 0;
 }
