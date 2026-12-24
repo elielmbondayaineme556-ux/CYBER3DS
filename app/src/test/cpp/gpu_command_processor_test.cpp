@@ -501,13 +501,13 @@ int main() {
     assert(gpu.enqueueClear(0x12345678U));
     std::vector<std::uint8_t> white(256U,255U);
     cyber3ds::TextureView whiteView{};
-    std::vector<std::uint8_t> decoded(256U,0U);
+    std::vector<std::uint8_t> invalidTexturePixels(256U,0U);
     assert(cyber3ds::decodeTiledTextureView(cyber3ds::TiledFormat::Rgba8,
-        white.data(),white.size(),8,8,decoded.data(),decoded.size(),32,whiteView));
+        white.data(),white.size(),8,8,invalidTexturePixels.data(),invalidTexturePixels.size(),32,whiteView));
     assert(gpu.enqueueTexture(whiteView));
-    auto invalid = ta;
-    invalid.u = std::numeric_limits<float>::quiet_NaN();
-    assert(gpu.enqueueTriangle(invalid,tb,tc));
+    auto invalidTexturedVertex = ta;
+    invalidTexturedVertex.u = std::numeric_limits<float>::quiet_NaN();
+    assert(gpu.enqueueTriangle(invalidTexturedVertex,tb,tc));
     assert(fb.getPixel(1,1,color));
     const auto beforeInvalid = color;
     assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
