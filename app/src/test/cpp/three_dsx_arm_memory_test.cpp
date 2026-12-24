@@ -830,6 +830,36 @@ int main() {
         assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
     }
 
+    // Load a synthetic 3DSX program from file, then observe its guest RAM output.
+    // This is not a GPU or display test.
+    auto outputFile = makeExecutableImage();
+    put32(outputFile, 60U, 0xE5810000U); // STR r0, [r1]
+    std::array<std::uint8_t, 8U> outputCode{};
+    std::array<std::uint8_t, 4U> outputRo{};
+    std::array<std::uint8_t, 8U> outputData{};
+    const ThreeDsxSegmentBuffers outputBuffers{
+        outputCode.data(), outputCode.size(), outputRo.data(), outputRo.size(),
+        outputData.data(), outputData.size()
+    };
+    ThreeDsxInfo outputInfo{};
+    assert(loadThreeDsxSegments(outputFile.data(), outputFile.size(), outputBuffers,
+                               &outputInfo) == ThreeDsxLoadStatus::kLoaded);
+    assert(applyThreeDsxRelocations(outputFile.data(), outputFile.size(), outputBuffers,
+                                    bases) == ThreeDsxRelocationStatus::kApplied);
+    ThreeDsxArmMemoryView outputView(outputInfo, outputBuffers, bases);
+    assert(outputView.valid());
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        assert(outputView.bus().write32(bases.data, 0U));
+        ArmCpuState cpu{};
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[1] = bases.data;
+        const auto run = runArmInterworkingProgram(target, cpu, outputView.bus(), 2U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 2U);
+        assert(outputView.bus().read32(bases.data, word) && word == 42U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
