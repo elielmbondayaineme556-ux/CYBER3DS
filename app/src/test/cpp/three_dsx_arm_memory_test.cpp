@@ -120,6 +120,20 @@ int main() {
         loadedReadOnly.data(), loadedReadOnly.size(),
         loadedData.data(), loadedData.size()
     };
+    // Reject overlapping output segments and source before any write.
+    ThreeDsxSegmentBuffers overlapping = loadedBuffers;
+    overlapping.readOnly = loadedCode.data() + 2U;
+    const auto originalCode = loadedCode;
+    assert(loadThreeDsxSegments(executableFile.data(), executableFile.size(),
+                               overlapping) == ThreeDsxLoadStatus::kInvalidOutputBuffer);
+    assert(loadedCode == originalCode);
+    auto aliasedFile = executableFile;
+    ThreeDsxSegmentBuffers sourceAlias = loadedBuffers;
+    sourceAlias.code = aliasedFile.data() + 56U;
+    assert(loadThreeDsxSegments(aliasedFile.data(), aliasedFile.size(),
+                               sourceAlias) == ThreeDsxLoadStatus::kInvalidOutputBuffer);
+    assert(aliasedFile == executableFile);
+    assert(loadedCode == originalCode);
     ThreeDsxInfo loadedInfo{};
     assert(inspectThreeDsx(executableFile.data(), executableFile.size(), loadedInfo) ==
            ThreeDsxStatus::kValid);
