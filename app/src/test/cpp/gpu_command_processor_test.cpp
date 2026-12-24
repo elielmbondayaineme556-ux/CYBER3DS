@@ -432,5 +432,13 @@ int main() {
     assert(!cyber3ds::decodeTiledRgb8View(rgb8.data(),rgb8.size(),16,8,
         out8.data(),out8.size(),63,view8));
     assert(view8.data==out8.data() && view8.stride==72 && out8==saved8);
+    // RGB8 decoded view can be consumed by the software renderer.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTexture(view8));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color==0x010203FFU);
+    gpu.reset();
     return 0;
 }
