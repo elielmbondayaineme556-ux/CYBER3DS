@@ -1,0 +1,17 @@
+name: Texture sampler regression
+on:
+  push:
+    paths:
+      - 'app/src/main/cpp/texture_sampler.h'
+      - 'app/src/test/cpp/texture_sampler_test.cpp'
+      - '.github/workflows/texture-sampler-regression.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run texture sampler tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/texture_sampler_test.cpp -o /tmp/texture-test
+          /tmp/texture-test
