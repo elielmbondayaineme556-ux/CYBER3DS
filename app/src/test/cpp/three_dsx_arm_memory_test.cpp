@@ -558,6 +558,20 @@ int main() {
         assert(cpu.registers == before && cpu.cpsr == 0x20U);
     }
 
+    // Thumb countdown: MOVS r0,#3; SUBS r0,#1; BNE back to SUBS.
+    loadedCode = {{0x03U, 0x20U, 0x01U, 0x38U, 0xFDU, 0xD1U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        const auto run = runArmThumbProgram(target, cpu, loadedView.bus(), 7U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 7U && run.hasLastStep);
+        assert(cpu.registers[0] == 0U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 6U);
+        assert((cpu.cpsr & 0x40000000U) != 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
