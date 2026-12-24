@@ -56,6 +56,14 @@ int main() {
     assert(gpu.pending() == 0U);
     assert(gpu.enqueueClear(0xABCDEFffU));
     assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
+    // Clearing resets depth, so a previously occluded triangle can draw.
+    assert(depth[15U * 320U + 15U] == 1.0F);
+    assert(gpu.enqueueTriangle(farA, farB, farC));
+    assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
+    std::uint32_t bottomPixel = 0U;
+    assert(b.getPixel(15U, 15U, bottomPixel));
+    assert((bottomPixel & 0x00FF0000U) > 0x00FA0000U);
+    assert(depth[15U * 320U + 15U] < 0.9F);
     assert(composeDualScreens(top.data(), top.size(), ts, bottom.data(),
                               bottom.size(), bs, out.data(), out.size(), os));
     auto pixel = [&](std::size_t x, std::size_t y) {
@@ -68,6 +76,7 @@ int main() {
     assert((pixel(15U, 15U) & 0x0000FF00U) > 0x0000FA00U);
     assert(pixel(399U, 239U) == 0x123456FFU);
     assert(pixel(40U, 240U) == 0xABCDEFFFU);
+    assert((pixel(55U, 255U) & 0x00FF0000U) > 0x00FA0000U);
     assert(pixel(359U, 479U) == 0xABCDEFFFU);
     assert(pixel(0U, 240U) == 0x101820FFU);
 }
