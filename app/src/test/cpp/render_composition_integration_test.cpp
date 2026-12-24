@@ -137,4 +137,16 @@ int main() {
         assert(t.getPixel(i, i, nearPixel));
         assert((nearPixel & 0xFF000000U) > 0xFA000000U);
     }
+    // Interpolated vertex colors should vary across a triangle.
+    const RasterVertex red{0.0F, 0.0F, 0.5F, 0xFF0000FFU};
+    const RasterVertex green{8.0F, 0.0F, 0.5F, 0x00FF00FFU};
+    const RasterVertex blue{0.0F, 8.0F, 0.5F, 0x0000FFFFU};
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTriangle(red, green, blue));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    std::uint32_t left = 0U, right = 0U;
+    assert(t.getPixel(0U, 0U, left));
+    assert(t.getPixel(6U, 0U, right));
+    assert((left >> 24U) > (right >> 24U));
+    assert(((left >> 16U) & 255U) < ((right >> 16U) & 255U));
 }
