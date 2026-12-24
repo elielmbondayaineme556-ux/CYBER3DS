@@ -1,3 +1,4 @@
+#include "tiled_texture.h"
 #include "gpu_command_processor.h"
 #include <cassert>
 #include <cstdint>
@@ -254,5 +255,21 @@ int main() {
     assert(!gpu.enqueueTexture({nullptr,0,0,0,0}));
     assert(!gpu.enqueueTexture(texture,static_cast<cyber3ds::TextureWrap>(255)));
     assert(gpu.pending() == 0U);
+    // Two adjacent 8x8 tiles, with distinct Morton positions and ABGR bytes.
+    std::vector<std::uint8_t> tiled(512U, 0U), linear(16U * 8U * 4U, 0U);
+    tiled[0]=255; tiled[3]=11; // (0,0)
+    tiled[4]=255; tiled[7]=22; // (1,0)
+    tiled[8]=255; tiled[11]=33; // (0,1)
+    tiled[256]=255; tiled[259]=44; // (8,0)
+    assert(cyber3ds::decodeTiledRgba8(tiled.data(),tiled.size(),16,8,
+        linear.data(),linear.size(),64));
+    assert(linear[0]==11 && linear[3]==255);
+    assert(linear[4]==22 && linear[7]==255);
+    assert(linear[64]==33 && linear[67]==255);
+    assert(linear[32]==44 && linear[35]==255);
+    assert(!cyber3ds::decodeTiledRgba8(tiled.data(),511,16,8,
+        linear.data(),linear.size(),64));
+    assert(!cyber3ds::decodeTiledRgba8(tiled.data(),tiled.size(),16,8,
+        linear.data(),linear.size()-1,64));
     return 0;
 }
