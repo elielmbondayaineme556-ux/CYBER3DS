@@ -247,6 +247,10 @@ inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
                 segment * static_cast<std::size_t>(info.relocationHeaderSize);
         for (std::size_t field = 0U; field < countFields; ++field) {
             const std::uint32_t count = readLe32(bytes + headerOffset + field * 4U);
+            // Unknown relocation kinds cannot safely be ignored: reject before
+            // any segment is modified, even if the container is well formed.
+            if (field >= 2U && count != 0U)
+                return ThreeDsxRelocationStatus::kUnsupportedRelocationHeader;
             if (field < 2U) {
                 const ThreeDsxRelocationStatus status =
                         threeDsxWalkRelocationTable(c, segment, tableOffset, count, field, false);
