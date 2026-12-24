@@ -34,4 +34,13 @@ inline bool decodeTiledRgba5551(const std::uint8_t* src, std::size_t srcBytes,
     }
     return true;
 }
+// The caller owns the decoded storage; keep it alive while the view is bound.
+inline bool decodeTiledRgba5551View(const std::uint8_t* src, std::size_t srcBytes,
+        std::size_t width, std::size_t height, std::uint8_t* dst,
+        std::size_t dstBytes, std::size_t stride, TextureView& view) noexcept {
+    if (!decodeTiledRgba5551(src, srcBytes, width, height, dst, dstBytes, stride))
+        return false;
+    view = TextureView{dst, dstBytes, width, height, stride};
+    return true;
+}
 } // namespace cyber3ds
