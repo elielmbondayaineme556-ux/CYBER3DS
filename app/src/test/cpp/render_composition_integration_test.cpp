@@ -266,4 +266,24 @@ int main() {
             assert(depth[2U * 400U + 2U] == (expected[m][j] ? samples[j] : 0.4F));
         }
     }
+
+    // Channel masks preserve disabled channels independently of depth writes.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x12345678U));
+    assert(gpu.enqueueColorMask(0xFF000000U));
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF345678U);
+    assert(depth[2U * 400U + 2U] == 0.4F);
+    assert(gpu.enqueueColorMask(0U));
+    assert(gpu.enqueueDepthCompare(DepthCompare::Always));
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF345678U);
+    gpu.reset();
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.enqueueDepthCompare(DepthCompare::Always));
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x00FF00FFU);
 }
