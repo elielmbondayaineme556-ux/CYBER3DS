@@ -699,6 +699,23 @@ int main() {
         assert(cpu.registers == before && cpu.cpsr == 0x20U);
     }
 
+    // A failed Thumb PUSH must not update SP or any CPU register.
+    loadedCode = {{0x03U, 0xB4U, 0U, 0U, 0U, 0U, 0U, 0U}}; // PUSH {r0,r1}
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[13] = 4U;
+        cpu.registers[0] = 11U;
+        cpu.registers[1] = 22U;
+        const auto before = cpu.registers;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 1U);
+        assert(run.status == ArmProgramRunStatus::kStoppedOnError);
+        assert(run.completedSteps == 0U && run.hasLastStep);
+        assert(run.lastStep == ArmProgramStepStatus::kDataAbort);
+        assert(cpu.registers == before && cpu.cpsr == 0x20U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
