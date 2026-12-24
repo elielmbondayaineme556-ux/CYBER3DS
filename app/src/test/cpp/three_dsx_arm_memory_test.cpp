@@ -734,6 +734,22 @@ int main() {
         assert((cpu.cpsr & 0x20U) != 0U);
     }
 
+    // POP {pc} can return from Thumb to A32 using a word on the stack.
+    loadedCode = {{0x00U, 0xBDU, 0U, 0U, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        assert(loadedView.bus().write32(bases.data, bases.code + 4U));
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[13] = bases.data;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 1U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 1U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+        assert(cpu.registers[13] == bases.data + 4U);
+        assert((cpu.cpsr & 0x20U) == 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
