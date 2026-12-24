@@ -62,5 +62,17 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
     assert(depth[2U*w+2U] == 0.25F);
+    // Independent color and depth clears must preserve the other buffer.
+    assert(gpu.enqueueClearColor(0x12345678U));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x12345678U);
+    assert(depth[2U*w+2U] == 0.25F);
+    assert(gpu.enqueueClearDepth(0.75F));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x12345678U);
+    assert(depth[2U*w+2U] == 0.75F);
+    assert(!gpu.enqueueClearDepth(-0.1F));
+    assert(!gpu.enqueueClearDepth(1.1F));
+    assert(gpu.pending() == 0U);
     return 0;
 }
