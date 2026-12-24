@@ -372,7 +372,7 @@ int main() {
     assert(cyber3ds::decodeTiledRgba5551(src5551.data(),src5551.size(),16,8,
         padded5551.data(),padded5551.size(),72));
     assert(padded5551[64] == 0xA5U && padded5551[71] == 0xA5U);
-    assert(padded5551[72] == 0U && padded5551[75] == 0U);
+    assert(padded5551[72] == 0U && padded5551[74] == 255U && padded5551[75] == 255U);
     assert(!cyber3ds::decodeTiledRgba5551(src5551.data(),src5551.size(),16,8,
         padded5551.data(),7U * 72U + 63U,72));
     // RGBA5551 view preserves alpha and can be bound to the renderer.
