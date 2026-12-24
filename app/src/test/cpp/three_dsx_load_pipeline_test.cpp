@@ -150,5 +150,15 @@ int main() {
     assert(applyThreeDsxRelocations(file.data(), file.size(), rejectedBuffers, finalPage) ==
            ThreeDsxRelocationStatus::kApplied);
 
+    // The last guest page is usable, but accesses crossing the address-space
+    // boundary must fail without changing the mapped bytes.
+    ThreeDsxArmMemoryView finalMemory(info, rejectedBuffers, finalPage);
+    assert(finalMemory.valid());
+    assert(finalMemory.bus().write32(finalPage.data, 0x11223344U));
+    std::uint32_t lastWord = 0U;
+    assert(finalMemory.bus().read32(finalPage.data, lastWord) && lastWord == 0x11223344U);
+    assert(!finalMemory.bus().write32(0xFFFFFFFEU, 0xAABBCCDDU));
+    assert(finalMemory.bus().read32(finalPage.data, lastWord) && lastWord == 0x11223344U);
+
     return 0;
 }
