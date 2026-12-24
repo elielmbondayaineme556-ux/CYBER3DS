@@ -80,5 +80,30 @@ int main() {
            ThreeDsxLoadStatus::kInvalidFile);
     assert(loadThreeDsxSegments(nullptr, 0U, buffers) ==
            ThreeDsxLoadStatus::kInvalidFile);
+
+    // Reject aliased outputs before modifying any destination.
+    std::array<std::uint8_t, 12> shared{};
+    shared.fill(0xA5U);
+    const auto sharedBefore = shared;
+    ThreeDsxSegmentBuffers overlapping{
+        shared.data(), 4U, shared.data() + 3U, 3U,
+        shared.data() + 6U, 5U
+    };
+    assert(loadThreeDsxSegments(file.data(), file.size(), overlapping) ==
+           ThreeDsxLoadStatus::kInvalidOutputBuffer);
+    assert(shared == sharedBefore);
+
+    // The input must not alias a destination either.
+    auto aliasedFile = makeFile();
+    const auto fileBefore = aliasedFile;
+    ThreeDsxSegmentBuffers sourceAlias{
+        aliasedFile.data() + 56U, 4U, rodata.data(), rodata.size(),
+        data.data(), data.size()
+    };
+    const auto roBefore = rodata;
+    const auto dataBefore = data;
+    assert(loadThreeDsxSegments(aliasedFile.data(), aliasedFile.size(), sourceAlias) ==
+           ThreeDsxLoadStatus::kInvalidOutputBuffer);
+    assert(aliasedFile == fileBefore && rodata == roBefore && data == dataBefore);
     return 0;
 }
