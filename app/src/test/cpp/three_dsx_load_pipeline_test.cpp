@@ -106,5 +106,26 @@ int main() {
                                     rejectedBuffers, bases) ==
            ThreeDsxRelocationStatus::kInvalidRelocationTable);
     assert(rejectedCode == originalCode);
+    // Invalid guest mappings must not partially relocate any segment.
+    const auto codeBefore = rejectedCode;
+    const auto roBefore = rejectedReadOnly;
+    const auto dataBefore = rejectedData;
+    const ThreeDsxSegmentBases overlappingBases{bases.code, bases.code, bases.data};
+    assert(applyThreeDsxRelocations(file.data(), file.size(), rejectedBuffers, overlappingBases) ==
+           ThreeDsxRelocationStatus::kInvalidSegmentBases);
+    assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
+
+    const ThreeDsxSegmentBases unalignedBases{bases.code, bases.readOnly + 1U, bases.data};
+    assert(applyThreeDsxRelocations(file.data(), file.size(), rejectedBuffers, unalignedBases) ==
+           ThreeDsxRelocationStatus::kInvalidSegmentBases);
+    assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
+
+    // Host buffers must also be distinct, even when guest bases are valid.
+    auto aliased = rejectedBuffers;
+    aliased.readOnly = rejectedCode.data();
+    assert(applyThreeDsxRelocations(file.data(), file.size(), aliased, bases) ==
+           ThreeDsxRelocationStatus::kInvalidBuffers);
+    assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
+
     return 0;
 }
