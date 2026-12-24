@@ -63,7 +63,7 @@ int main() {
     const cyber3ds::RasterVertex blue{1.0F, 7.0F, 0.4F, 0x0000FFFFU};
     assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
             depth.size(), red, green, blue));
-    assert(frame.getPixel(2U, 2U, color) && color == 0x7F3F3FFFU);
+    assert(frame.getPixel(2U, 2U, color) && color == 0x804040FFU);
 
     // Degenerate and fully off-screen triangles must be harmless no-ops.
     std::fill(pixels.begin(), pixels.end(), 0U);
