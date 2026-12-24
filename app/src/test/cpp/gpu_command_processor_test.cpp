@@ -1,6 +1,7 @@
 #include "tiled_texture.h"
 #include "tiled_rgb565.h"
 #include "tiled_rgba5551.h"
+#include "tiled_rgba4444.h"
 #include "gpu_command_processor.h"
 #include <cassert>
 #include <cstdint>
@@ -317,5 +318,20 @@ int main() {
     assert(dst5551[32]==255 && dst5551[33]==255 && dst5551[34]==255 && dst5551[35]==255);
     assert(!cyber3ds::decodeTiledRgba5551(src5551.data(),255,16,8,dst5551.data(),dst5551.size(),64));
     assert(!cyber3ds::decodeTiledRgba5551(src5551.data(),src5551.size(),16,8,dst5551.data(),511,64));
+    // RGBA4444: channel order, alpha, Morton layout and tile boundary.
+    std::vector<std::uint8_t> src4444(256U,0U), dst4444(512U,0U);
+    src4444[0]=0x4F; src4444[1]=0x12;
+    src4444[2]=0x00; src4444[3]=0xF0;
+    src4444[4]=0xF0; src4444[5]=0x00;
+    src4444[128]=0xFF; src4444[129]=0xFF;
+    assert(cyber3ds::decodeTiledRgba4444(src4444.data(),src4444.size(),16,8,dst4444.data(),dst4444.size(),64));
+    assert(dst4444[0]==17 && dst4444[1]==34 && dst4444[2]==68 && dst4444[3]==255);
+    assert(dst4444[4]==255 && dst4444[5]==0 && dst4444[7]==0);
+    assert(dst4444[64]==0 && dst4444[65]==0 && dst4444[66]==255 && dst4444[67]==0);
+    assert(dst4444[32]==255 && dst4444[33]==255 && dst4444[34]==255 && dst4444[35]==255);
+    assert(!cyber3ds::decodeTiledRgba4444(src4444.data(),255,16,8,dst4444.data(),dst4444.size(),64));
+    assert(!cyber3ds::decodeTiledRgba4444(src4444.data(),src4444.size(),16,8,dst4444.data(),511,64));
+    assert(!cyber3ds::decodeTiledRgba4444(src4444.data(),src4444.size(),16,8,dst4444.data(),dst4444.size(),63));
+    assert(!cyber3ds::decodeTiledRgba4444(nullptr,0,16,8,dst4444.data(),dst4444.size(),64));
     return 0;
 }
