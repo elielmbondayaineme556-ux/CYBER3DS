@@ -511,6 +511,23 @@ int main() {
             0.0,cyber3ds::TextureWrap::Clamp,sampleColor));
         assert(sampleColor == 0x0A0B0CFFU);
     }
+    // Invalid texture views must leave the sampled color unchanged.
+    {
+        const std::uint8_t pixel[] = {12,34,56,255};
+        const cyber3ds::TextureView good{pixel,sizeof(pixel),1,1,4};
+        std::uint32_t result = 0;
+        assert(cyber3ds::sampleNearest(good,0,0,cyber3ds::TextureWrap::Clamp,result));
+        assert(result == 0x0C2238FFU);
+        auto bad = good;
+        bad.bytes = 3;
+        assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
+        bad = good; bad.stride = 0;
+        assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
+        bad = good; bad.height = 2;
+        assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
+        assert(!cyber3ds::sampleNearest(good,0,0,static_cast<cyber3ds::TextureWrap>(255),result));
+        assert(result == 0x0C2238FFU);
+    }
     // A malformed textured triangle must not apply an earlier clear.
     gpu.reset();
     assert(gpu.enqueueClear(0x12345678U));
