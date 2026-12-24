@@ -12,6 +12,8 @@ public:
 
     bool tryReserve(std::size_t bytes) noexcept;
     void release(std::size_t bytes) noexcept;
+    // Reject an excessive release without changing the budget.
+    bool tryRelease(std::size_t bytes) noexcept;
 
     std::size_t limitBytes() const noexcept;
     std::size_t reservedBytes() const noexcept;
