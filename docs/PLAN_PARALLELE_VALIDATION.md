@@ -25,3 +25,12 @@ Ce document est un plan, pas une déclaration de compatibilité ou de réalisati
 - Ne pas distribuer de jeux commerciaux, clés ou micrologiciels protégés.
 - Le mini-jeu Android ne prouve pas l'émulation 3DS.
 - La compatibilité et les performances sur 2 Go de RAM restent à mesurer.
+
+## Validation CI — commit f3a7e6f4
+
+Les trois workflows associés à ce commit ont terminé avec succès :
+- 3DSX bounded ARM execution integration
+- 3DSX relocation regression
+- Android prototype build
+
+Ces résultats valident les tests automatisés et la compilation du prototype, pas le fonctionnement d'un jeu 3DS sur téléphone. Aucun jeu commercial ni homebrew complet n'est confirmé par ces seuls résultats. Prochaine priorité : une sortie observable d'un programme homebrew légal, puis l'intégration des services et de l'affichage.
