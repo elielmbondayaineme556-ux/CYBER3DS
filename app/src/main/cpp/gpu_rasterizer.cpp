@@ -23,7 +23,7 @@ std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
-        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor) noexcept {
+        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor, RasterAlphaTest alphaTest) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
@@ -31,6 +31,11 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         compare != DepthCompare::Always && compare != DepthCompare::Never &&
         compare != DepthCompare::Equal && compare != DepthCompare::NotEqual &&
         compare != DepthCompare::Greater && compare != DepthCompare::GreaterEqual) return false;
+    if (alphaTest.enabled && alphaTest.compare != DepthCompare::Less &&
+        alphaTest.compare != DepthCompare::LessEqual && alphaTest.compare != DepthCompare::Always &&
+        alphaTest.compare != DepthCompare::Never && alphaTest.compare != DepthCompare::Equal &&
+        alphaTest.compare != DepthCompare::NotEqual && alphaTest.compare != DepthCompare::Greater &&
+        alphaTest.compare != DepthCompare::GreaterEqual) return false;
     const RasterVertex vertices[] = {a, b, c};
     for (const auto& v : vertices) {
         if (!std::isfinite(v.x) || !std::isfinite(v.y) ||
@@ -89,6 +94,18 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
                         wc * (channel(c.rgba, shift) - ca);
                 rgba = (rgba << 8U) | static_cast<std::uint8_t>(
                         std::max(0.0F, std::min(255.0F, std::round(value))));
+            }
+            if (alphaTest.enabled) {
+                const auto alpha = channel(rgba, 0U);
+                const auto ref = alphaTest.reference;
+                const auto op = alphaTest.compare;
+                if (op == DepthCompare::Never ||
+                    (op == DepthCompare::Less && alpha >= ref) ||
+                    (op == DepthCompare::LessEqual && alpha > ref) ||
+                    (op == DepthCompare::Equal && alpha != ref) ||
+                    (op == DepthCompare::NotEqual && alpha == ref) ||
+                    (op == DepthCompare::Greater && alpha <= ref) ||
+                    (op == DepthCompare::GreaterEqual && alpha < ref)) continue;
             }
             if (colorMask != 0U) {
                 if (colorMask != 0xFFFFFFFFU) {
