@@ -24,5 +24,13 @@ int main() {
     assert(bus.read32(0xFFFFFFF8U, word) && word == 0U);
     assert(!bus.write32(0xFFFFFFF8U, 1U));
     assert(!bus.read32(0xFFFFFFFAU, word));
+    // Adjacent mappings must not allow a multi-byte access across banks.
+    std::array<std::uint8_t, 4> adjacent{{5, 6, 7, 8}};
+    assert(bus.mapBank(adjacent.data(), adjacent.size(), 0xFFFFFFF4U, true));
+    assert(bus.read32(0xFFFFFFF4U, word) && word == 0x08070605U);
+    assert(!bus.read32(0xFFFFFFF6U, word) && word == 0x08070605U);
+    assert(!bus.write32(0xFFFFFFF6U, 0U));
+    assert((adjacent == std::array<std::uint8_t, 4>{{5, 6, 7, 8}}));
+    assert(!bus.mapBank(adjacent.data() + 1, 2U, 0xFFFFFFE0U, true));
     return 0;
 }
