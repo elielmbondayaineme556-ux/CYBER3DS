@@ -34,7 +34,9 @@ bool validCommand(const GpuCommand& command) noexcept {
             return std::isfinite(command.depth) && command.depth >= 0.0F && command.depth <= 1.0F;
         case GpuCommandType::Triangle:
             return validVertex(command.a) && validVertex(command.b) &&
-                   validVertex(command.c);
+                   validVertex(command.c) && std::isfinite(
+                       (command.c.x - command.a.x) * (command.b.y - command.a.y) -
+                       (command.c.y - command.a.y) * (command.b.x - command.a.x));
     }
     return false;
 }
