@@ -227,6 +227,21 @@ int main() {
     assert(readArmRegister(registerOffsetState, kArmProgramCounter, value) &&
            value == 16U);
 
+    // A later fetch failure preserves completed steps and the failing PC.
+    std::array<std::uint8_t, 16U> boundaryBytes{};
+    ArmMemoryBus boundaryMemory(boundaryBytes.data(), boundaryBytes.size());
+    ArmCpuState boundaryState{};
+    assert(boundaryMemory.write32(12U, 0xE0810002U)); // ADD R0, R1, R2
+    assert(writeArmRegister(boundaryState, kArmProgramCounter, 12U));
+    assert(writeArmRegister(boundaryState, 1U, 4U));
+    assert(writeArmRegister(boundaryState, 2U, 5U));
+    const auto boundaryRun = runArmA32Program(
+            CpuTarget::kArm11, boundaryState, boundaryMemory, 2U);
+    assert(boundaryRun.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(boundaryRun.completedSteps == 1U && boundaryRun.hasLastStep);
+    assert(readArmRegister(boundaryState, 0U, value) && value == 9U);
+    assert(readArmRegister(boundaryState, kArmProgramCounter, value) && value == 16U);
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
