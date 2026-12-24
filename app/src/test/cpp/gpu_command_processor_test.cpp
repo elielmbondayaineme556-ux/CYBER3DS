@@ -271,5 +271,20 @@ int main() {
         linear.data(),linear.size(),64));
     assert(!cyber3ds::decodeTiledRgba8(tiled.data(),tiled.size(),16,8,
         linear.data(),linear.size()-1,64));
+    // Decode directly into a view, then render through the command processor.
+    cyber3ds::TextureView decoded{};
+    assert(cyber3ds::decodeTiledRgba8View(tiled.data(),tiled.size(),16,8,
+        linear.data(),linear.size(),64,decoded));
+    assert(decoded.data == linear.data() && decoded.width == 16 && decoded.stride == 64);
+    std::uint32_t sampled = 0;
+    assert(cyber3ds::sampleNearest(decoded,0.0,0.0,cyber3ds::TextureWrap::Clamp,sampled));
+    assert(sampled == 0x0B0000FFU);
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTexture(decoded));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color == 0x0B0000FFU);
+    gpu.reset(); // release borrowed view before linear storage is destroyed
     return 0;
 }
