@@ -716,6 +716,24 @@ int main() {
         assert(cpu.registers == before && cpu.cpsr == 0x20U);
     }
 
+    // Thumb PUSH/POP round trip through the mapped data region.
+    loadedCode = {{0x03U, 0xB4U, 0x0CU, 0xBCU, 0U, 0U, 0U, 0U}}; // PUSH {r0,r1}; POP {r2,r3}
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[13] = bases.data + 8U;
+        cpu.registers[0] = 0x12345678U;
+        cpu.registers[1] = 0xABCDEF01U;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 2U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 2U);
+        assert(cpu.registers[2] == 0x12345678U && cpu.registers[3] == 0xABCDEF01U);
+        assert(cpu.registers[13] == bases.data + 8U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+        assert((cpu.cpsr & 0x20U) != 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
