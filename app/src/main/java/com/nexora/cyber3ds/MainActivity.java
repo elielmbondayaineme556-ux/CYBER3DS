@@ -160,6 +160,10 @@ public class MainActivity extends Activity {
                 statusInfo.setText("Fonction d’aperçu indisponible.");
             }
         });
+        Button demoButton = new Button(this);
+        demoButton.setText("Jouer au mini-jeu tactile Android");
+        demoButton.setOnClickListener(view -> TouchDemo.show(this));
+        content.addView(demoButton);
         content.addView(previewButton);
         content.addView(preview);
         content.addView(lower);
