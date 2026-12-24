@@ -750,6 +750,22 @@ int main() {
         assert((cpu.cpsr & 0x20U) == 0U);
     }
 
+    // Thumb PUSH {lr}; POP {pc} preserves Thumb state for an odd return address.
+    loadedCode = {{0x00U, 0xB5U, 0x00U, 0xBDU, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[13] = bases.data + 4U;
+        cpu.registers[14] = (bases.code + 6U) | 1U;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 2U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 2U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 6U);
+        assert(cpu.registers[13] == bases.data + 4U);
+        assert((cpu.cpsr & 0x20U) != 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
