@@ -19,6 +19,8 @@ bool validCommand(const GpuCommand& command) noexcept {
         case GpuCommandType::Clear:
         case GpuCommandType::ClearColor:
             return true;
+        case GpuCommandType::SetCull:
+            return command.cull == CullMode::None || command.cull == CullMode::Positive || command.cull == CullMode::Negative;
         case GpuCommandType::SetBlend:
             return !command.blend.enabled || command.blend.mode == BlendMode::SourceOver ||
                    command.blend.mode == BlendMode::Additive;
@@ -54,6 +56,14 @@ bool GpuCommandProcessor::enqueueColorMask(std::uint32_t mask) noexcept {
     GpuCommand command;
     command.type = GpuCommandType::SetColorMask;
     command.colorMask = mask;
+    commands_[commandCount_++] = command;
+    return true;
+}
+bool GpuCommandProcessor::enqueueCull(CullMode cull) noexcept {
+    if (commandCount_ >= kMaxCommands || (cull != CullMode::None && cull != CullMode::Positive && cull != CullMode::Negative)) return false;
+    GpuCommand command;
+    command.type = GpuCommandType::SetCull;
+    command.cull = cull;
     commands_[commandCount_++] = command;
     return true;
 }
@@ -122,7 +132,7 @@ bool GpuCommandProcessor::enqueueTriangle(const RasterVertex& a,
     commands_[commandCount_++] = command;
     return true;
 }
-void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; scissor_ = {}; alphaTest_ = {}; blend_ = {}; compare_ = DepthCompare::Less; writeDepth_ = true; colorMask_ = 0xFFFFFFFFU; }
+void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; scissor_ = {}; alphaTest_ = {}; blend_ = {}; cull_ = CullMode::None; compare_ = DepthCompare::Less; writeDepth_ = true; colorMask_ = 0xFFFFFFFFU; }
 bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount) noexcept {
     if (!width || !height || width > target.width() || height > target.height() ||
@@ -134,6 +144,7 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
     for (std::size_t i = 0U; i < commandCount_; ++i) {
         if (!validCommand(commands_[i])) return false;
     }
+    CullMode cull = cull_;
     RasterBlend blend = blend_;
     RasterAlphaTest alphaTest = alphaTest_;
     RasterScissor scissor = scissor_;
@@ -145,6 +156,8 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         if (command.type == GpuCommandType::Clear) {
             target.fillRect(0U, 0U, width, height, command.color);
             std::fill(depthBuffer, depthBuffer + width * height, 1.0F);
+        } else if (command.type == GpuCommandType::SetCull) {
+            cull = command.cull;
         } else if (command.type == GpuCommandType::SetBlend) {
             blend = command.blend;
         } else if (command.type == GpuCommandType::SetAlphaTest) {
@@ -162,12 +175,13 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         } else if (command.type == GpuCommandType::ClearDepth) {
             std::fill(depthBuffer, depthBuffer + width * height, command.depth);
         } else if (!rasterizeTriangle(target, width, height, depthBuffer, depthCount,
-                                      command.a, command.b, command.c, compare, writeDepth, colorMask, scissor, alphaTest, blend)) {
+                                      command.a, command.b, command.c, compare, writeDepth, colorMask, scissor, alphaTest, blend, cull)) {
             return false;
         }
     }
     commandCount_ = 0U;
     blend_ = blend;
+    cull_ = cull;
     alphaTest_ = alphaTest;
     scissor_ = scissor;
     compare_ = compare;
