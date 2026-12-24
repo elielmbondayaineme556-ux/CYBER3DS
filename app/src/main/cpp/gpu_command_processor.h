@@ -5,7 +5,7 @@
 #include <cstdint>
 
 namespace cyber3ds {
-enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor, SetDepthCompare, SetDepthWrite, SetColorMask, SetScissor, SetAlphaTest, SetBlend, SetCull };
+enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor, SetDepthCompare, SetDepthWrite, SetColorMask, SetScissor, SetAlphaTest, SetBlend, SetCull, SetTexture };
 struct GpuCommand final {
     GpuCommandType type = GpuCommandType::Clear;
     std::uint32_t color = 0U;
@@ -18,6 +18,9 @@ struct GpuCommand final {
     RasterBlend blend{};
     CullMode cull = CullMode::None;
     RasterVertex a{}, b{}, c{};
+    TextureView texture{};
+    TextureWrap wrap = TextureWrap::Clamp;
+    bool textured = false;
 };
 
 // Fixed-capacity software command stream for renderer bring-up.
@@ -26,6 +29,10 @@ class GpuCommandProcessor final {
 public:
     static constexpr std::size_t kMaxCommands = 256U;
     bool enqueueClear(std::uint32_t rgba) noexcept;
+    // Borrowed texel storage must remain valid and unchanged through execution
+    // and until the binding is replaced, disabled, or reset.
+    bool enqueueTexture(TextureView texture, TextureWrap wrap = TextureWrap::Clamp) noexcept;
+    bool enqueueNoTexture() noexcept;
     bool enqueueCull(CullMode cull) noexcept;
     bool enqueueBlend(RasterBlend blend) noexcept;
     bool enqueueAlphaTest(RasterAlphaTest alphaTest) noexcept;
@@ -44,6 +51,9 @@ public:
 private:
     std::array<GpuCommand, kMaxCommands> commands_{};
     std::size_t commandCount_ = 0U;
+    TextureView texture_{};
+    TextureWrap wrap_ = TextureWrap::Clamp;
+    bool textured_ = false;
     RasterScissor scissor_{};
     RasterAlphaTest alphaTest_{};
     RasterBlend blend_{};
