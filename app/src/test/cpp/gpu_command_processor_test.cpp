@@ -1,4 +1,5 @@
 #include "tiled_texture.h"
+#include "tiled_rgb565.h"
 #include "gpu_command_processor.h"
 #include <cassert>
 #include <cstdint>
@@ -287,5 +288,20 @@ int main() {
     // Pixel center (1.5,1.5) maps to texel (1,0) in the 16x8 texture.
     assert(fb.getPixel(1,1,color) && color == 0x160000FFU);
     gpu.reset(); // release borrowed view before linear storage is destroyed
+    // RGB565: red, green, blue and white across tile boundaries.
+    std::vector<std::uint8_t> rgb565(256U, 0U), rgba565(16U * 8U * 4U, 0U);
+    rgb565[0]=0x00; rgb565[1]=0xF8;
+    rgb565[2]=0xE0; rgb565[3]=0x07;
+    rgb565[4]=0x1F; rgb565[5]=0x00;
+    rgb565[128]=0xFF; rgb565[129]=0xFF;
+    assert(cyber3ds::decodeTiledRgb565(rgb565.data(),rgb565.size(),16,8,
+        rgba565.data(),rgba565.size(),64));
+    assert(rgba565[0]==255 && rgba565[1]==0 && rgba565[2]==0 && rgba565[3]==255);
+    assert(rgba565[4]==0 && rgba565[5]==255 && rgba565[6]==0 && rgba565[7]==255);
+    assert(rgba565[64]==0 && rgba565[65]==0 && rgba565[66]==255 && rgba565[67]==255);
+    assert(rgba565[32]==255 && rgba565[33]==255 && rgba565[34]==255 && rgba565[35]==255);
+    assert(!cyber3ds::decodeTiledRgb565(rgb565.data(),255,16,8,rgba565.data(),rgba565.size(),64));
+    assert(!cyber3ds::decodeTiledRgb565(rgb565.data(),rgb565.size(),16,8,rgba565.data(),511,64));
+    assert(!cyber3ds::decodeTiledRgb565(rgb565.data(),rgb565.size(),16,8,rgba565.data(),rgba565.size(),63));
     return 0;
 }
