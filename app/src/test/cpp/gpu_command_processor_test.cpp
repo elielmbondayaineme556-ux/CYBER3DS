@@ -473,6 +473,29 @@ int main() {
             source.data(),source.size(),8,8,output.data(),output.size(),32,uploaded));
         assert(uploaded.data == saved.data && output == savedOutput);
     }
+    // Partial edge tiles require complete source tiles, but write only visible pixels.
+    for (const auto format : formats) {
+        const std::size_t bytesPerPixel = format == cyber3ds::TiledFormat::Rgba8 ? 4U :
+            (format == cyber3ds::TiledFormat::Rgb8 ? 3U : 2U);
+        std::vector<std::uint8_t> source(4U * 64U * bytesPerPixel, 255U);
+        std::vector<std::uint8_t> output(9U * 40U, 0xA5U);
+        cyber3ds::TextureView edge{};
+        assert(cyber3ds::decodeTiledTextureView(format, source.data(), source.size(),
+            9, 9, output.data(), output.size(), 40, edge));
+        assert(edge.width == 9U && edge.height == 9U && edge.stride == 40U);
+        for (std::size_t y = 0; y < 9U; ++y) {
+            for (std::size_t x = 0; x < 36U; ++x) assert(output[y * 40U + x] == 255U);
+            for (std::size_t x = 36U; x < 40U; ++x) assert(output[y * 40U + x] == 0xA5U);
+        }
+        const auto saved = output;
+        const auto savedEdge = edge;
+        assert(!cyber3ds::decodeTiledTextureView(format, source.data(), source.size()-1U,
+            9, 9, output.data(), output.size(), 40, edge));
+        assert(!cyber3ds::decodeTiledTextureView(format, source.data(), source.size(),
+            9, 9, output.data(), 355U, 40, edge));
+        assert(edge.data == savedEdge.data && edge.width == savedEdge.width &&
+            edge.height == savedEdge.height && edge.stride == savedEdge.stride && output == saved);
+    }
     // A malformed textured triangle must not apply an earlier clear.
     gpu.reset();
     assert(gpu.enqueueClear(0x12345678U));
