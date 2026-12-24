@@ -8,6 +8,11 @@ namespace cyber3ds {
 // not a PICA200 command processor or a complete 3DS GPU implementation.
 enum class DepthCompare : std::uint8_t { Less, LessEqual, Always, Never, Equal, NotEqual, Greater, GreaterEqual };
 
+// Straight-alpha source-over blending; disabled by default.
+struct RasterBlend final {
+    bool enabled = false;
+};
+
 struct RasterAlphaTest final {
     bool enabled = false;
     DepthCompare compare = DepthCompare::Always;
@@ -31,5 +36,5 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         const RasterVertex& a, const RasterVertex& b,
         const RasterVertex& c, DepthCompare compare = DepthCompare::Less,
         bool writeDepth = true, std::uint32_t colorMask = 0xFFFFFFFFU,
-        RasterScissor scissor = {}, RasterAlphaTest alphaTest = {}) noexcept;
+        RasterScissor scissor = {}, RasterAlphaTest alphaTest = {}, RasterBlend blend = {}) noexcept;
 } // namespace cyber3ds
