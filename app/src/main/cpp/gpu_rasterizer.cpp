@@ -23,7 +23,7 @@ std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
-        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor, RasterAlphaTest alphaTest, RasterBlend blend) noexcept {
+        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor, RasterAlphaTest alphaTest, RasterBlend blend, CullMode cull) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
@@ -37,6 +37,7 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         alphaTest.compare != DepthCompare::NotEqual && alphaTest.compare != DepthCompare::Greater &&
         alphaTest.compare != DepthCompare::GreaterEqual) return false;
     if (blend.enabled && blend.mode != BlendMode::SourceOver && blend.mode != BlendMode::Additive) return false;
+    if (cull != CullMode::None && cull != CullMode::Positive && cull != CullMode::Negative) return false;
     const RasterVertex vertices[] = {a, b, c};
     for (const auto& v : vertices) {
         if (!std::isfinite(v.x) || !std::isfinite(v.y) ||
@@ -46,6 +47,8 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
     const float area = edge(a, b, c.x, c.y);
     if (!std::isfinite(area)) return false;
     if (std::fabs(area) < 0.000001F) return true;
+    if ((cull == CullMode::Positive && area > 0.0F) ||
+        (cull == CullMode::Negative && area < 0.0F)) return true;
     const float minX = std::min({a.x, b.x, c.x});
     const float maxX = std::max({a.x, b.x, c.x});
     const float minY = std::min({a.y, b.y, c.y});
