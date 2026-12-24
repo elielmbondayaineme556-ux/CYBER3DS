@@ -1,0 +1,17 @@
+name: Memory budget check
+on:
+  push:
+    paths:
+      - 'app/src/main/cpp/memory_manager.*'
+      - 'tests/memory_budget_checked_test.cpp'
+      - '.github/workflows/memory-budget-check.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run memory budget test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/memory_budget_checked_test.cpp app/src/main/cpp/memory_manager.cpp -o /tmp/memory_budget_test
+          /tmp/memory_budget_test
