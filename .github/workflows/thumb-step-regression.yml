@@ -1,0 +1,26 @@
+name: Thumb step regression
+on:
+  push:
+    branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run Thumb step tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_thumb_step.cpp \
+            app/src/main/cpp/arm_thumb_fetch.cpp \
+            app/src/main/cpp/arm_thumb_decoder.cpp \
+            app/src/main/cpp/arm_thumb_executor.cpp \
+            app/src/main/cpp/arm_thumb_memory.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/test/cpp/arm_thumb_step_test.cpp \
+            -o /tmp/thumb_step_test
+          /tmp/thumb_step_test
