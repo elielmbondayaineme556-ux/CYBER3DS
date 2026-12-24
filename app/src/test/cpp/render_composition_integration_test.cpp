@@ -81,4 +81,21 @@ int main() {
     assert((pixel(55U, 255U) & 0x00FF0000U) > 0x00FA0000U);
     assert(pixel(359U, 479U) == 0xABCDEFFFU);
     assert(pixel(0U, 240U) == 0x101820FFU);
+    // A full command queue must reject additional commands without
+    // changing the queued batch; reset must make it reusable.
+    for (std::size_t i = 0U; i < GpuCommandProcessor::kMaxCommands; ++i)
+        assert(gpu.enqueueClear(0x112233FFU));
+    assert(!gpu.enqueueClear(0xFFFFFFFFU));
+    assert(!gpu.enqueueTriangle(a, d, c));
+    assert(gpu.pending() == GpuCommandProcessor::kMaxCommands);
+    gpu.reset();
+    assert(gpu.pending() == 0U);
+    assert(gpu.enqueueClear(0x556677FFU));
+    // An undersized depth buffer must leave both the frame and queue intact.
+    assert(!gpu.execute(t, 400U, 240U, depth.data(), depth.size() - 1U));
+    assert(gpu.pending() == 1U);
+    assert(t.getPixel(0U, 0U, nearPixel) && nearPixel == 0x123456FFU);
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(gpu.pending() == 0U);
+    assert(t.getPixel(0U, 0U, nearPixel) && nearPixel == 0x556677FFU);
 }
