@@ -705,7 +705,7 @@ int main() {
         ArmCpuState cpu{};
         cpu.cpsr = 0x20U;
         cpu.registers[kArmProgramCounter] = bases.code;
-        cpu.registers[13] = 4U;
+        cpu.registers[13] = 8U;
         cpu.registers[0] = 11U;
         cpu.registers[1] = 22U;
         const auto before = cpu.registers;
