@@ -220,5 +220,20 @@ int main() {
     assert(gpu.enqueueTriangle(a,c,b));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    // Textured triangles use affine UVs and modulate vertex color.
+    const std::uint8_t texels[] = {255,0,0,255, 0,255,0,255,
+                                   0,0,255,255, 255,255,255,255};
+    const cyber3ds::TextureView texture{texels,sizeof(texels),2,2,8};
+    cyber3ds::RasterVertex ta{1,1,0.25F,0xFFFFFFFFU,0,0};
+    cyber3ds::RasterVertex tb{7,1,0.25F,0xFFFFFFFFU,1,0};
+    cyber3ds::RasterVertex tc{1,7,0.25F,0xFFFFFFFFU,0,1};
+    fb.fillRect(0,0,w,h,0x000000FFU);
+    std::fill(depth.begin(),depth.end(),1.0F);
+    assert(cyber3ds::rasterizeTriangle(fb,w,h,depth.data(),depth.size(),
+        ta,tb,tc,cyber3ds::DepthCompare::Less,true,0xFFFFFFFFU,{},{},{},
+        cyber3ds::CullMode::None,&texture));
+    assert(fb.getPixel(1,1,color) && color == 0xFF0000FFU);
+    assert(fb.getPixel(4,1,color) && color == 0x00FF00FFU);
+    assert(fb.getPixel(1,4,color) && color == 0x0000FFFFU);
     return 0;
 }
