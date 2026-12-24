@@ -456,6 +456,28 @@ int main() {
         assert(retryCpu.registers[kArmProgramCounter] == bases.code + 8U);
     }
 
+    // Retry a Thumb load after a data abort, preserving the instruction address.
+    loadedCode = {{0x08U, 0x68U, 0U, 0U, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[0] = 0x12345678U;
+        cpu.registers[1] = 0x00300000U;
+        const auto before = cpu.registers;
+        assert(executeArmThumbProgramStep(target, cpu, loadedView.bus()) ==
+               ArmProgramStepStatus::kDataAbort);
+        assert(cpu.registers == before && cpu.cpsr == 0x20U);
+        cpu.registers[1] = bases.data;
+        std::uint32_t expected = 0U;
+        assert(loadedView.bus().read32(bases.data, expected));
+        assert(executeArmThumbProgramStep(target, cpu, loadedView.bus()) ==
+               ArmProgramStepStatus::kExecuted);
+        assert(cpu.registers[0] == expected);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 2U);
+        assert(cpu.cpsr == 0x20U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
