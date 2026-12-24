@@ -1,4 +1,5 @@
 #include "tiled_texture.h"
+#include "tiled_texture_upload.h"
 #include "tiled_rgb565.h"
 #include "tiled_rgba5551.h"
 #include "tiled_rgb8.h"
@@ -442,5 +443,35 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(1,1,color) && color==0x010203FFU);
     gpu.reset();
+    // Unified upload adapter: all supported formats produce a renderable view.
+    const cyber3ds::TiledFormat formats[] = {
+        cyber3ds::TiledFormat::Rgba8, cyber3ds::TiledFormat::Rgb8,
+        cyber3ds::TiledFormat::Rgb565, cyber3ds::TiledFormat::Rgba5551,
+        cyber3ds::TiledFormat::Rgba4444
+    };
+    for (const auto format : formats) {
+        std::vector<std::uint8_t> source(256U, 255U), output(256U, 0U);
+        cyber3ds::TextureView uploaded{};
+        assert(cyber3ds::decodeTiledTextureView(format,source.data(),source.size(),
+            8,8,output.data(),output.size(),32,uploaded));
+        assert(uploaded.data == output.data() && uploaded.width == 8U);
+        assert(cyber3ds::sampleNearest(uploaded,0.0,0.0,cyber3ds::TextureWrap::Clamp,sampled));
+        assert(sampled == 0xFFFFFFFFU);
+        gpu.reset();
+        assert(gpu.enqueueClear(0U));
+        assert(gpu.enqueueTexture(uploaded));
+        assert(gpu.enqueueTriangle(ta,tb,tc));
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(fb.getPixel(1,1,color) && color == 0xFFFFFFFFU);
+        gpu.reset();
+        const auto saved = uploaded;
+        const auto savedOutput = output;
+        assert(!cyber3ds::decodeTiledTextureView(format,source.data(),1,
+            8,8,output.data(),output.size(),32,uploaded));
+        assert(uploaded.data == saved.data && output == savedOutput);
+        assert(!cyber3ds::decodeTiledTextureView(static_cast<cyber3ds::TiledFormat>(255),
+            source.data(),source.size(),8,8,output.data(),output.size(),32,uploaded));
+        assert(uploaded.data == saved.data && output == savedOutput);
+    }
     return 0;
 }
