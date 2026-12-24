@@ -9,7 +9,7 @@ int main() {
     using namespace cyber3ds;
     constexpr std::size_t ts = 400U * 4U, bs = 320U * 4U, os = 400U * 4U;
     std::vector<std::uint8_t> top(ts * 240U), bottom(bs * 240U), out(os * 480U);
-    std::vector<float> depth(400U * 240U);
+    std::vector<float> depth(400U * 240U), bottomDepth(320U * 240U);
     Framebuffer t, b;
     assert(t.bind(top.data(), top.size(), 400U, 240U, ts));
     assert(b.bind(bottom.data(), bottom.size(), 320U, 240U, bs));
@@ -55,15 +55,17 @@ int main() {
     gpu.reset();
     assert(gpu.pending() == 0U);
     assert(gpu.enqueueClear(0xABCDEFffU));
-    assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
+    assert(gpu.execute(b, 320U, 240U, bottomDepth.data(), bottomDepth.size()));
     // Clearing resets depth, so a previously occluded triangle can draw.
-    assert(depth[15U * 320U + 15U] == 1.0F);
+    assert(bottomDepth[15U * 320U + 15U] == 1.0F);
     assert(gpu.enqueueTriangle(farA, farB, farC));
-    assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
+    assert(gpu.execute(b, 320U, 240U, bottomDepth.data(), bottomDepth.size()));
     std::uint32_t bottomPixel = 0U;
     assert(b.getPixel(15U, 15U, bottomPixel));
     assert((bottomPixel & 0x00FF0000U) > 0x00FA0000U);
-    assert(depth[15U * 320U + 15U] < 0.9F);
+    assert(bottomDepth[15U * 320U + 15U] < 0.9F);
+    // Rendering the bottom screen must not alter the top screen depth.
+    assert(depth[15U * 400U + 15U] < 0.3F);
     assert(composeDualScreens(top.data(), top.size(), ts, bottom.data(),
                               bottom.size(), bs, out.data(), out.size(), os));
     auto pixel = [&](std::size_t x, std::size_t y) {
