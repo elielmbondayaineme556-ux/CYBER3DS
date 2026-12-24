@@ -36,6 +36,7 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         alphaTest.compare != DepthCompare::Never && alphaTest.compare != DepthCompare::Equal &&
         alphaTest.compare != DepthCompare::NotEqual && alphaTest.compare != DepthCompare::Greater &&
         alphaTest.compare != DepthCompare::GreaterEqual) return false;
+    if (blend.enabled && blend.mode != BlendMode::SourceOver && blend.mode != BlendMode::Additive) return false;
     const RasterVertex vertices[] = {a, b, c};
     for (const auto& v : vertices) {
         if (!std::isfinite(v.x) || !std::isfinite(v.y) ||
@@ -115,12 +116,16 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
                         const unsigned alpha = channel(rgba, 0U);
                         std::uint32_t blended = 0U;
                         for (const unsigned shift : {24U, 16U, 8U}) {
-                            const unsigned value = (channel(rgba, shift) * alpha +
-                                channel(previous, shift) * (255U - alpha) + 127U) / 255U;
+                            const unsigned value = blend.mode == BlendMode::Additive
+                                ? std::min(255U, static_cast<unsigned>(channel(previous, shift)) +
+                                    (channel(rgba, shift) * alpha + 127U) / 255U)
+                                : (channel(rgba, shift) * alpha +
+                                    channel(previous, shift) * (255U - alpha) + 127U) / 255U;
                             blended = (blended << 8U) | value;
                         }
-                        const unsigned outAlpha = alpha +
-                            (channel(previous, 0U) * (255U - alpha) + 127U) / 255U;
+                        const unsigned outAlpha = blend.mode == BlendMode::Additive
+                            ? std::min(255U, alpha + static_cast<unsigned>(channel(previous, 0U)))
+                            : alpha + (channel(previous, 0U) * (255U - alpha) + 127U) / 255U;
                         rgba = (blended << 8U) | outAlpha;
                     }
                     rgba = (rgba & colorMask) | (previous & ~colorMask);
