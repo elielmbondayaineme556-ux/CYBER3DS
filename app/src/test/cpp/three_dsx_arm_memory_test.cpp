@@ -433,6 +433,29 @@ int main() {
         assert(loadedView.bus().read32(bases.readOnly, word) && word == readOnlyBefore);
     }
 
+    // Retry a faulting load after repairing its address, without replaying MOV.
+    loadedCode = {{0x2AU, 0x00U, 0xA0U, 0xE3U, 0x00U, 0x20U, 0x91U, 0xE5U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState retryCpu{};
+        retryCpu.registers[kArmProgramCounter] = bases.code;
+        retryCpu.registers[1] = 0x00300000U;
+        retryCpu.registers[2] = 0x11223344U;
+        const auto stopped = runArmA32Program(target, retryCpu, loadedView.bus(), 2U);
+        assert(stopped.status == ArmProgramRunStatus::kStoppedOnError);
+        assert(stopped.completedSteps == 1U);
+        assert(stopped.lastStep.status == ArmProgramStepStatus::kDataAbort);
+        assert(retryCpu.registers[kArmProgramCounter] == bases.code + 4U);
+        assert(retryCpu.registers[0] == 42U && retryCpu.registers[2] == 0x11223344U);
+        retryCpu.registers[1] = bases.data;
+        std::uint32_t expectedData = 0U;
+        assert(loadedView.bus().read32(bases.data, expectedData));
+        const auto resumed = runArmA32Program(target, retryCpu, loadedView.bus(), 1U);
+        assert(resumed.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(resumed.completedSteps == 1U);
+        assert(retryCpu.registers[0] == 42U && retryCpu.registers[2] == expectedData);
+        assert(retryCpu.registers[kArmProgramCounter] == bases.code + 8U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
