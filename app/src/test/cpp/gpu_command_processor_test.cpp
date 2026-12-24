@@ -496,6 +496,21 @@ int main() {
         assert(edge.data == savedEdge.data && edge.width == savedEdge.width &&
             edge.height == savedEdge.height && edge.stride == savedEdge.stride && output == saved);
     }
+    // Nearest sampling: wrap negative coordinates and clamp endpoints.
+    {
+        const std::uint8_t texels[] = {1,2,3,255, 4,5,6,255, 7,8,9,255, 10,11,12,255};
+        const cyber3ds::TextureView sampleView{texels,sizeof(texels),2,2,8};
+        std::uint32_t sampleColor = 0;
+        assert(cyber3ds::sampleNearest(sampleView,-0.25,-0.25,cyber3ds::TextureWrap::Repeat,sampleColor));
+        assert(sampleColor == 0x0A0B0CFFU);
+        assert(cyber3ds::sampleNearest(sampleView,1.0,1.0,cyber3ds::TextureWrap::Repeat,sampleColor));
+        assert(sampleColor == 0x010203FFU);
+        assert(cyber3ds::sampleNearest(sampleView,1.0,1.0,cyber3ds::TextureWrap::Clamp,sampleColor));
+        assert(sampleColor == 0x0A0B0CFFU);
+        assert(!cyber3ds::sampleNearest(sampleView,std::numeric_limits<double>::quiet_NaN(),
+            0.0,cyber3ds::TextureWrap::Clamp,sampleColor));
+        assert(sampleColor == 0x0A0B0CFFU);
+    }
     // A malformed textured triangle must not apply an earlier clear.
     gpu.reset();
     assert(gpu.enqueueClear(0x12345678U));
