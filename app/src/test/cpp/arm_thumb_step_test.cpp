@@ -247,5 +247,14 @@ int main() {
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[3] == 0x10DU && state.registers[13] == 0x101U);
     assert(state.registers[15] == 4U);
+    // SVC is not implemented by this bounded executor; preserve CPU state.
+    const auto beforeSvc = state;
+    assert(memory.write16(0U, 0xDF42U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+    assert(state.cpsr == beforeSvc.cpsr);
+    for (unsigned i = 0; i < 16U; ++i) {
+        assert(state.registers[i] == beforeSvc.registers[i]);
+    }
     return 0;
 }
