@@ -312,7 +312,7 @@ int main() {
     assert(state.registers[kArmProgramCounter] == 16U);
     state.registers[1] = 64U;
     assert(memory.write16(16U, 0x680AU));
-    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kDataAbort);
     assert(state.registers[kArmProgramCounter] == 16U);
 
     // Thumb register-offset transfers and sign extension.
