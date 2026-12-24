@@ -550,6 +550,17 @@ int main() {
         assert(fb.getPixel(0,0,color) && color == 0x11223344U);
         gpu.reset();
     }
+    // Invalid state enums must not enter or alter the pending queue.
+    {
+        gpu.reset();
+        assert(gpu.enqueueClear(0x12345678U));
+        assert(!gpu.enqueueCull(static_cast<cyber3ds::CullMode>(255)));
+        assert(!gpu.enqueueDepthCompare(static_cast<cyber3ds::DepthCompare>(255)));
+        assert(gpu.pending() == 1U);
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(fb.getPixel(0,0,color) && color == 0x12345678U);
+        gpu.reset();
+    }
     // A malformed textured triangle must not apply an earlier clear.
     gpu.reset();
     assert(gpu.enqueueClear(0x12345678U));
