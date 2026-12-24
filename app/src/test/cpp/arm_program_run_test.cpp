@@ -30,6 +30,21 @@ int main() {
     assert(invalidLarge.status == ArmProgramRunStatus::kInvalidStepLimit);
     assert(readArmRegister(state, kArmProgramCounter, value) && value == 8U);
 
+    // Interworking rejects invalid budgets before touching CPU or memory.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        for (const std::uint32_t limit : {0U, kArmMaximumProgramSteps + 1U}) {
+            const auto registersBefore = state.registers;
+            const auto cpsrBefore = state.cpsr;
+            const auto bytesBefore = bytes;
+            const auto rejected = runArmInterworkingProgram(target, state, memory, limit);
+            assert(rejected.status == ArmProgramRunStatus::kInvalidStepLimit);
+            assert(rejected.requestedSteps == limit && rejected.completedSteps == 0U);
+            assert(!rejected.hasLastStep);
+            assert(state.registers == registersBefore && state.cpsr == cpsrBefore);
+            assert(bytes == bytesBefore);
+        }
+    }
+
     const auto completed = runArmA32Program(
             CpuTarget::kArm11, state, memory, 2U);
     assert(completed.status == ArmProgramRunStatus::kStepLimitReached);
