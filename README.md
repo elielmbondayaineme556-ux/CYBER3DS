@@ -16,6 +16,10 @@ Prochaine priorité : relier progressivement les composants du moteur à une mac
 
 La version 0.97.0-dev ajoute un exécuteur borné capable d'enchaîner des instructions A32 et Thumb et de suivre les changements d'état effectués par BX. La CI inclut un test natif dédié à cette séquence mixte, à valider avant diffusion de l'APK. Cette étape reste un prototype CPU partiel ; elle ne fournit ni compatibilité complète ARM11, ni GPU PICA200, ni chargement de jeux 3DS. La version 0.96.0-dev a été installée et déclarée fonctionnelle par l'utilisateur ; la 0.97.0-dev doit encore passer les tests CI et un essai sur appareil.
 
+## Validation de l’adaptateur de textures
+
+Le commit 37bc8e12975551c9136bf8e510f27635e8996028 a passé les six workflows de compilation et de régression, dont le build Android de prototype. L’adaptateur accepte cinq formats de textures tuilées et les transmet au rendu logiciel. Cela ne valide ni une émulation PICA200 complète ni l’exécution d’un jeu 3DS. L’APK de prototype ne doit pas être confondue avec une version jouable.
+
 ## Objectif
 
 Construire progressivement :
