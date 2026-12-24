@@ -23,7 +23,7 @@ std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
-        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor, RasterAlphaTest alphaTest) noexcept {
+        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor, RasterAlphaTest alphaTest, RasterBlend blend) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
@@ -108,9 +108,21 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
                     (op == DepthCompare::GreaterEqual && alpha < ref)) continue;
             }
             if (colorMask != 0U) {
-                if (colorMask != 0xFFFFFFFFU) {
+                if (blend.enabled || colorMask != 0xFFFFFFFFU) {
                     std::uint32_t previous = 0U;
                     if (!target.getPixel(x, y, previous)) return false;
+                    if (blend.enabled) {
+                        const unsigned alpha = channel(rgba, 0U);
+                        std::uint32_t blended = 0U;
+                        for (const unsigned shift : {24U, 16U, 8U}) {
+                            const unsigned value = (channel(rgba, shift) * alpha +
+                                channel(previous, shift) * (255U - alpha) + 127U) / 255U;
+                            blended = (blended << 8U) | value;
+                        }
+                        const unsigned outAlpha = alpha +
+                            (channel(previous, 0U) * (255U - alpha) + 127U) / 255U;
+                        rgba = (blended << 8U) | outAlpha;
+                    }
                     rgba = (rgba & colorMask) | (previous & ~colorMask);
                 }
                 if (!target.setPixel(x, y, rgba)) return false;
