@@ -19,7 +19,8 @@ enum class ThreeDsxRelocationStatus : std::uint8_t {
     kInvalidRelocationTable,
     kInvalidRelocationType,
     kTargetOutsideSegments,
-    kRelativeOffsetOutOfRange
+    kRelativeOffsetOutOfRange,
+    kOverlappingRelocations
 };
 
 struct ThreeDsxSegmentBases {
@@ -148,6 +149,35 @@ inline ThreeDsxRelocationStatus threeDsxWalkRelocationTable(
     return ThreeDsxRelocationStatus::kApplied;
 }
 
+// Both tables visit words in increasing order. Merge their patch ranges
+// without allocating memory; call only after both tables have been validated.
+inline bool threeDsxRelocationsOverlap(const std::uint8_t* bytes,
+        std::uint64_t first, std::uint32_t firstCount,
+        std::uint64_t second, std::uint32_t secondCount) noexcept {
+    std::uint64_t firstWord = 0U, secondWord = 0U;
+    std::uint32_t i = 0U, j = 0U;
+    while (i < firstCount && j < secondCount) {
+        const std::uint16_t firstSkip = readLe16(bytes + first);
+        const std::uint16_t firstPatch = readLe16(bytes + first + 2U);
+        const std::uint16_t secondSkip = readLe16(bytes + second);
+        const std::uint16_t secondPatch = readLe16(bytes + second + 2U);
+        const std::uint64_t a = firstWord + firstSkip;
+        const std::uint64_t b = secondWord + secondSkip;
+        if (firstPatch == 0U) {
+            firstWord = a; first += 4U; ++i;
+        } else if (secondPatch == 0U) {
+            secondWord = b; second += 4U; ++j;
+        } else if (a + firstPatch <= b) {
+            firstWord = a + firstPatch; first += 4U; ++i;
+        } else if (b + secondPatch <= a) {
+            secondWord = b + secondPatch; second += 4U; ++j;
+        } else {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Applies the first two standard 3DSX relocation tables (absolute, relative)
 // in two passes: validate every patch first, then modify memory. The caller
 // supplies page-aligned virtual bases and distinct writable segment buffers.
@@ -212,6 +242,7 @@ inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
     std::uint64_t tableOffset = info.relocationTablesOffset;
     const std::size_t countFields = info.relocationHeaderSize / 4U;
     for (std::size_t segment = 0U; segment < 3U; ++segment) {
+        const std::uint64_t segmentTableStart = tableOffset;
         const std::size_t headerOffset = info.headerSize +
                 segment * static_cast<std::size_t>(info.relocationHeaderSize);
         for (std::size_t field = 0U; field < countFields; ++field) {
@@ -223,6 +254,13 @@ inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
             }
             tableOffset += static_cast<std::uint64_t>(count) * 4U;
         }
+        const std::uint32_t absoluteCount = readLe32(bytes + headerOffset);
+        const std::uint32_t relativeCount = readLe32(bytes + headerOffset + 4U);
+        const std::uint64_t relativeStart = segmentTableStart +
+                static_cast<std::uint64_t>(absoluteCount) * 4U;
+        if (threeDsxRelocationsOverlap(bytes, segmentTableStart, absoluteCount,
+                                       relativeStart, relativeCount))
+            return ThreeDsxRelocationStatus::kOverlappingRelocations;
     }
 
     tableOffset = info.relocationTablesOffset;
