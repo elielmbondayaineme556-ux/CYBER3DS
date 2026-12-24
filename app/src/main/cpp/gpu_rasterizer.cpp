@@ -23,7 +23,7 @@ std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
-        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask) noexcept {
+        const RasterVertex& c, DepthCompare compare, bool writeDepth, std::uint32_t colorMask, RasterScissor scissor) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
@@ -50,8 +50,17 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
     const auto y0 = static_cast<std::size_t>(std::max(0.0F, std::floor(minY)));
     const auto x1 = static_cast<std::size_t>(std::min(static_cast<float>(width - 1U), std::ceil(maxX)));
     const auto y1 = static_cast<std::size_t>(std::min(static_cast<float>(height - 1U), std::ceil(maxY)));
-    for (std::size_t y = y0; y <= y1; ++y) {
-        for (std::size_t x = x0; x <= x1; ++x) {
+    std::size_t firstX = x0, firstY = y0, lastX = x1, lastY = y1;
+    if (scissor.enabled) {
+        if (!scissor.width || !scissor.height || scissor.x >= width || scissor.y >= height) return true;
+        firstX = std::max(firstX, scissor.x);
+        firstY = std::max(firstY, scissor.y);
+        lastX = std::min(lastX, scissor.x + std::min(scissor.width, width - scissor.x) - 1U);
+        lastY = std::min(lastY, scissor.y + std::min(scissor.height, height - scissor.y) - 1U);
+        if (firstX > lastX || firstY > lastY) return true;
+    }
+    for (std::size_t y = firstY; y <= lastY; ++y) {
+        for (std::size_t x = firstX; x <= lastX; ++x) {
             const float px = static_cast<float>(x) + 0.5F;
             const float py = static_cast<float>(y) + 0.5F;
             const float wa = edge(b, c, px, py) / area;
