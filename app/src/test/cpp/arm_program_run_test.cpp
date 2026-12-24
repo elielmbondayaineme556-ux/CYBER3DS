@@ -257,6 +257,26 @@ int main() {
     assert(readArmRegister(thumbBoundaryState, 0U, value) && value == 7U);
     assert(readArmRegister(thumbBoundaryState, kArmProgramCounter, value) && value == 16U);
 
+    // BX switches from Thumb to A32; the next step must use A32 decoding.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        std::array<std::uint8_t, 64U> bxBytes{};
+        ArmMemoryBus bxMemory(bxBytes.data(), bxBytes.size());
+        ArmCpuState bxState{};
+        assert(bxMemory.write16(8U, 0x4700U)); // BX R0
+        assert(bxMemory.write32(16U, 0xE0812003U)); // ADD R2, R1, R3
+        assert(writeArmRegister(bxState, kArmProgramCounter, 8U));
+        assert(writeArmRegister(bxState, 0U, 16U));
+        assert(writeArmRegister(bxState, 1U, 7U));
+        assert(writeArmRegister(bxState, 3U, 6U));
+        bxState.cpsr |= 0x20U;
+        const auto bxRun = runArmInterworkingProgram(target, bxState, bxMemory, 2U);
+        assert(bxRun.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(bxRun.completedSteps == 2U && bxRun.hasLastStep);
+        assert((bxState.cpsr & 0x20U) == 0U);
+        assert(readArmRegister(bxState, 2U, value) && value == 13U);
+        assert(readArmRegister(bxState, kArmProgramCounter, value) && value == 20U);
+    }
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
