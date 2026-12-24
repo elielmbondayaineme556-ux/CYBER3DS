@@ -314,6 +314,10 @@ int main() {
     assert(memory.write16(16U, 0x680AU));
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kDataAbort);
     assert(state.registers[kArmProgramCounter] == 16U);
+    // An unmapped instruction fetch is distinct from the data abort above.
+    assert(writeArmRegister(state, kArmProgramCounter, 64U));
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(state.registers[kArmProgramCounter] == 64U);
 
     // Thumb register-offset transfers and sign extension.
     assert(writeArmRegister(state, kArmProgramCounter, 0U));
