@@ -147,7 +147,11 @@ int main() {
     // Reject a page-rounded mapping that exceeds the 32-bit address space.
     // Use a valid small segment at the final page as a boundary control.
     const ThreeDsxSegmentBases finalPage{bases.code, bases.readOnly, 0xFFFFF000U};
-    assert(applyThreeDsxRelocations(file.data(), file.size(), rejectedBuffers, finalPage) ==
+    // A relative 31-bit relocation from code to the final page is out of range.
+    // Isolate the page-boundary test from that independent relocation limit.
+    auto boundaryFile = file;
+    put32(boundaryFile, 36U, 0U);
+    assert(applyThreeDsxRelocations(boundaryFile.data(), boundaryFile.size(), rejectedBuffers, finalPage) ==
            ThreeDsxRelocationStatus::kApplied);
 
     // The last guest page is usable, but accesses crossing the address-space
