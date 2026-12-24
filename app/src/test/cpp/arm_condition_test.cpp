@@ -84,7 +84,7 @@ int main() {
                 (bits & 2U) != 0U, (bits & 1U) != 0U
             };
             if (evaluateArmCondition(static_cast<std::uint8_t>(condition), f)) {
-                std::cerr << "Condition hors plage acceptee : " << condition << '\\n';
+                std::cerr << "Condition hors plage acceptee : " << condition << '\n';
                 ok = false;
             }
         }
