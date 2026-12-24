@@ -145,5 +145,21 @@ int main() {
     assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
     assert(depth[2U*w+2U] == 0.25F);
     assert(!gpu.enqueueAlphaTest({true, static_cast<cyber3ds::DepthCompare>(255), 0U}));
+    // Source-over blends translucent fragments with the existing framebuffer.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x0000FFFFU));
+    assert(gpu.enqueueBlend({true}));
+    const cyber3ds::RasterVertex translucentA{1,1,0.25F,0xFF000080U};
+    const cyber3ds::RasterVertex translucentB{7,1,0.25F,0xFF000080U};
+    const cyber3ds::RasterVertex translucentC{1,7,0.25F,0xFF000080U};
+    assert(gpu.enqueueTriangle(translucentA,translucentB,translucentC));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x80007FFFU);
+    assert(depth[2U*w+2U] == 0.25F);
+    assert(gpu.enqueueClear(0x0000FFFFU));
+    assert(gpu.enqueueBlend({false}));
+    assert(gpu.enqueueTriangle(translucentA,translucentB,translucentC));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF000080U);
     return 0;
 }
