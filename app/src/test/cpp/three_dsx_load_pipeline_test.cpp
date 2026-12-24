@@ -72,6 +72,21 @@ int main() {
     assert(memory.bus().read32(bases.code, word) && word == 0x00101000U);
     assert(memory.bus().read32(bases.code + 4U, word) && word == 0x00001FFCU);
 
+    // Follow the relocated absolute pointer into the read-only bank.
+    assert(memory.bus().read32(bases.code, word));
+    assert(word == bases.readOnly);
+    std::uint32_t targetWord = 0xFFFFFFFFU;
+    assert(memory.bus().read32(word, targetWord) && targetWord == 0U);
+    assert(!memory.bus().write32(word, 0x12345678U));
+    assert(memory.bus().read32(word, targetWord) && targetWord == 0U);
+
+    // The relative relocation resolves from its own word to the data bank.
+    assert(memory.bus().read32(bases.code + 4U, word));
+    const std::uint32_t dataAddress = bases.code + 4U + word;
+    assert(dataAddress == bases.data);
+    assert(memory.bus().write32(dataAddress, 0x12345678U));
+    assert(memory.bus().read32(dataAddress, targetWord) && targetWord == 0x12345678U);
+
     // A malformed relocation table must be rejected without partially
     // patching the destination code segment.
     auto malformed = file;
