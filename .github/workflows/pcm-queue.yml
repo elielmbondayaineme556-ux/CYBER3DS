@@ -1,0 +1,11 @@
+name: PCM queue regression
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  pcm-queue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run PCM queue test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_queue_test.cpp -o /tmp/pcm_queue_test
+          /tmp/pcm_queue_test
