@@ -87,5 +87,21 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
     assert(depth[2U*w+2U] == 0.25F);
+    // Depth comparisons must remain effective across command batches.
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueDepthCompare(cyber3ds::DepthCompare::Never));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x000000FFU);
+    assert(depth[2U*w+2U] == 1.0F);
+    assert(gpu.enqueueDepthCompare(cyber3ds::DepthCompare::Less));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(depth[2U*w+2U] == 0.25F);
+    assert(gpu.enqueueDepthCompare(cyber3ds::DepthCompare::Never));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(depth[2U*w+2U] == 0.25F);
     return 0;
 }
