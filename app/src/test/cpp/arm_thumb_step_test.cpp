@@ -269,7 +269,6 @@ int main() {
     }
     // A faulting SP-relative store must not modify the CPU or backing bytes.
     const auto beforeStore = state;
-    const auto bytesBeforeStore = bytes;
     assert(memory.write16(0U, 0x9000U)); // STR r0, [sp, #0]
     const auto bytesAfterOpcode = bytes;
     result = executeArmThumbFetchedStep(0U, state, memory);
