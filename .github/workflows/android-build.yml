@@ -1565,6 +1565,11 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
             -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
             app/src/test/cpp/three_dsx_load_pipeline_test.cpp \
             -o /tmp/cyber3ds-3dsx-load-pipeline-test
           /tmp/cyber3ds-3dsx-load-pipeline-test
