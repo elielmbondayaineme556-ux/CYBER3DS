@@ -33,7 +33,7 @@ final class TouchDemo {
                 Button cell = new Button(activity);
                 cell.setText("");
                 cell.setContentDescription("Case " + (r * 3 + c + 1));
-                rows[r].addView(cell, new LinearLayout.LayoutParams(0, 120, 1));
+                rows[r].addView(cell, new LinearLayout.LayoutParams(0, Math.round(64 * activity.getResources().getDisplayMetrics().density), 1));
                 cells[r * 3 + c] = cell;
             }
         }
@@ -50,6 +50,7 @@ final class TouchDemo {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Mini-jeu tactile — Android")
                 .setView(layout)
+                .setPositiveButton("Rejouer", null)
                 .setNegativeButton("Fermer", null)
                 .create();
         for (int i = 0; i < cells.length; i++) {
@@ -68,6 +69,14 @@ final class TouchDemo {
             });
         }
         paint.run();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            points[0] = 0;
+            target[0] = random.nextInt(9);
+            score.setText("Score : 0 / 10");
+            instructions.setText("Touche la case colorée. Atteins 10 points !");
+            for (Button cell : cells) cell.setEnabled(true);
+            paint.run();
+        }));
         dialog.show();
     }
     private TouchDemo() {}
