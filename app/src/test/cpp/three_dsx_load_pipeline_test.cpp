@@ -179,5 +179,30 @@ int main() {
     assert(!finalMemory.bus().write32(0xFFFFFFFEU, 0xAABBCCDDU));
     assert(finalMemory.bus().read32(finalPage.data, lastWord) && lastWord == 0x11223344U);
 
+    // Compare the linear overlap detector with a small word-by-word oracle.
+    // Each table contains three (skip, patch) entries, including empty patches.
+    for (unsigned seed = 0U; seed < 256U; ++seed) {
+        std::vector<std::uint8_t> tables(24U, 0U);
+        bool occupied[2][24]{};
+        for (unsigned t = 0U; t < 2U; ++t) {
+            unsigned cursor = 0U;
+            for (unsigned n = 0U; n < 3U; ++n) {
+                const unsigned skip = (seed >> ((n + t * 2U) % 8U)) & 1U;
+                const unsigned count = (seed >> ((n * 2U + t + 1U) % 8U)) & 3U;
+                const std::size_t offset = t * 12U + n * 4U;
+                put16(tables, offset, static_cast<std::uint16_t>(skip));
+                put16(tables, offset + 2U, static_cast<std::uint16_t>(count));
+                cursor += skip;
+                for (unsigned k = 0U; k < count; ++k) occupied[t][cursor + k] = true;
+                cursor += count;
+            }
+        }
+        bool expected = false;
+        for (unsigned word = 0U; word < 24U; ++word)
+            expected = expected || (occupied[0][word] && occupied[1][word]);
+        assert(threeDsxRelocationsOverlap(tables.data(), 0U, 3U, 12U, 3U) == expected);
+        assert(threeDsxRelocationsOverlap(tables.data(), 12U, 3U, 0U, 3U) == expected);
+    }
+
     return 0;
 }
