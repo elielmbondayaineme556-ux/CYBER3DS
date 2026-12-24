@@ -192,4 +192,13 @@ int main() {
     assert(!gpu.enqueueClearDepth(1.1F));
     assert(!gpu.enqueueClearDepth(std::numeric_limits<float>::quiet_NaN()));
     assert(gpu.pending() == 0U);
+    // Color-only clear must preserve depth and subsequent occlusion.
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.enqueueClearColor(0x123456FFU));
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x123456FFU);
+    assert(depth[2U * 400U + 2U] == 0.4F);
+    assert(gpu.pending() == 0U);
 }
