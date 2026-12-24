@@ -242,6 +242,21 @@ int main() {
     assert(readArmRegister(boundaryState, 0U, value) && value == 9U);
     assert(readArmRegister(boundaryState, kArmProgramCounter, value) && value == 16U);
 
+    // Thumb execution also stops at the end of the mapped memory.
+    std::array<std::uint8_t, 16U> thumbBoundaryBytes{};
+    ArmMemoryBus thumbBoundaryMemory(thumbBoundaryBytes.data(), thumbBoundaryBytes.size());
+    ArmCpuState thumbBoundaryState{};
+    assert(thumbBoundaryMemory.write16(14U, 0x2007U)); // MOVS R0, #7
+    assert(writeArmRegister(thumbBoundaryState, kArmProgramCounter, 14U));
+    thumbBoundaryState.cpsr |= 0x20U;
+    const auto thumbBoundaryRun = runArmThumbProgram(
+            CpuTarget::kArm11, thumbBoundaryState, thumbBoundaryMemory, 2U);
+    assert(thumbBoundaryRun.status == ArmProgramRunStatus::kStoppedOnError);
+    assert(thumbBoundaryRun.completedSteps == 1U && thumbBoundaryRun.hasLastStep);
+    assert(thumbBoundaryRun.lastStep == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(readArmRegister(thumbBoundaryState, 0U, value) && value == 7U);
+    assert(readArmRegister(thumbBoundaryState, kArmProgramCounter, value) && value == 16U);
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
