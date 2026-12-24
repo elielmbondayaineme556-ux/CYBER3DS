@@ -350,5 +350,22 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(1,1,color) && color == 0xFF000000U);
     gpu.reset();
+    // RGB565 decoded view: sample and render without copying the view.
+    cyber3ds::TextureView view565{};
+    assert(cyber3ds::decodeTiledRgb565View(rgb565.data(),rgb565.size(),16,8,
+        rgba565.data(),rgba565.size(),64,view565));
+    assert(view565.data == rgba565.data() && view565.width == 16);
+    assert(cyber3ds::sampleNearest(view565,0.0,0.0,cyber3ds::TextureWrap::Clamp,sampled));
+    assert(sampled == 0xFF0000FFU);
+    assert(!cyber3ds::decodeTiledRgb565View(rgb565.data(),1,16,8,
+        rgba565.data(),rgba565.size(),64,view565));
+    assert(view565.data == rgba565.data() && view565.width == 16);
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTexture(view565));
+    assert(gpu.enqueueTriangle(ta,tb,tc));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color == 0x00FF00FFU);
+    gpu.reset();
     return 0;
 }
