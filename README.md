@@ -6,6 +6,8 @@
 
 ## Validation de la version 1.01.0-dev
 
+Au commit `846911af97a34872fbb0e42315148c60fcb9fa5a`, les cinq workflows (composition des écrans, relocalisation 3DSX, exécution ARM bornée, composition du rendu et compilation Android) ont réussi. Cette validation CI ne prouve pas la compatibilité des jeux ni le fonctionnement sur appareil. Les huit étapes ARM ne sont pas toutes validées.
+
 Le build de la branche `cyber3ds-1.01.0-arm-arithmetic-ops` au commit `97d599d` a réussi dans GitHub Actions. Les tests natifs et la compilation de l'APK de débogage ont réussi. L'utilisateur a confirmé que l'application fonctionne correctement sur son téléphone ; cela ne constitue pas une validation de l'exécution de jeux 3DS.
 
 Prochaine priorité : relier progressivement les composants du moteur à une machine 3DS testable, puis valider les fonctions sur l'appareil. L'émulation complète et la compatibilité des jeux restent à démontrer.
