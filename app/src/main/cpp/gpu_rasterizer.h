@@ -8,9 +8,11 @@ namespace cyber3ds {
 // not a PICA200 command processor or a complete 3DS GPU implementation.
 enum class DepthCompare : std::uint8_t { Less, LessEqual, Always, Never, Equal, NotEqual, Greater, GreaterEqual };
 
-// Straight-alpha source-over blending; disabled by default.
+// Basic software blend modes; not a complete PICA200 blend unit.
+enum class BlendMode : std::uint8_t { SourceOver, Additive };
 struct RasterBlend final {
     bool enabled = false;
+    BlendMode mode = BlendMode::SourceOver;
 };
 
 struct RasterAlphaTest final {
