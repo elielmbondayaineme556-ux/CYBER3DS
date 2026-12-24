@@ -154,7 +154,7 @@ int main() {
     writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
     assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
     assert(state.registers[kArmProgramCounter] == 22U);
-    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kExecuted);
+    assert(executeArmThumbProgramStep(CpuTarget::kArm11, state, memory) == ArmProgramStepStatus::kConditionFailed);
     assert(state.registers[kArmProgramCounter] == 24U);
     // Thumb format 2: register ADD and immediate SUB, including flags.
     assert(writeArmRegister(state, kArmProgramCounter, 26U));
