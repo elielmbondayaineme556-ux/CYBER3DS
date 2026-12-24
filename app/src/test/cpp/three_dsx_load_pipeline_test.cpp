@@ -236,5 +236,17 @@ int main() {
     assert(!threeDsxRelocationsOverlap(adjacent.data(), 0U, 1U, 4U, 1U));
     assert(!threeDsxRelocationsOverlap(adjacent.data(), 0U, 0U, 4U, 1U));
 
+    // A nonempty segment may end exactly at 2^32, but its rounded
+    // page range must never extend beyond that boundary.
+    const ThreeDsxSegmentBases highUnaligned{bases.code, bases.readOnly, 0xFFFFFFFCU};
+    ThreeDsxArmMemoryView highUnalignedMemory(info, rejectedBuffers, highUnaligned);
+    assert(!highUnalignedMemory.valid());
+
+    // Page-rounded guest ranges must not overlap even if their actual
+    // byte ranges would be disjoint.
+    const ThreeDsxSegmentBases samePage{bases.code, bases.code + 4U, bases.data};
+    ThreeDsxArmMemoryView samePageMemory(info, rejectedBuffers, samePage);
+    assert(!samePageMemory.valid());
+
     return 0;
 }
