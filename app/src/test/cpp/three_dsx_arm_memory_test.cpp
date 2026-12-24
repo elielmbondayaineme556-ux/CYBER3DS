@@ -531,11 +531,12 @@ int main() {
         assert(first.lastStep == ArmProgramStepStatus::kExecuted);
         assert(cpu.registers[0] == 43U);
         assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+        cpu.registers[kArmProgramCounter] = bases.code + 8U;
         const auto stopped = runArmThumbProgram(target, cpu, loadedView.bus(), 1U);
         assert(stopped.status == ArmProgramRunStatus::kStoppedOnError);
         assert(stopped.completedSteps == 0U && stopped.hasLastStep);
         assert(stopped.lastStep == ArmProgramStepStatus::kFetchOutOfRange);
-        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
     }
 
     std::cout << "3DSX ARM memory bridge tests passed\n";
