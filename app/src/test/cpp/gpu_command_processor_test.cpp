@@ -171,5 +171,17 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0xFF0080FFU);
     assert(depth[2U*w+2U] == 0.25F);
+    // Zero-alpha additive fragments leave the destination unchanged.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x12345678U));
+    assert(gpu.enqueueBlend({true, cyber3ds::BlendMode::Additive}));
+    const cyber3ds::RasterVertex transparentA{1,1,0.25F,0xFF000000U};
+    const cyber3ds::RasterVertex transparentB{7,1,0.25F,0xFF000000U};
+    const cyber3ds::RasterVertex transparentC{1,7,0.25F,0xFF000000U};
+    assert(gpu.enqueueDepthWrite(false));
+    assert(gpu.enqueueTriangle(transparentA,transparentB,transparentC));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x12345678U);
+    assert(depth[2U*w+2U] == 1.0F);
     return 0;
 }
