@@ -672,5 +672,18 @@ int main() {
         }
         gpu.reset();
     }
+    // Scissor extents larger than the framebuffer must be clipped safely.
+    {
+        gpu.reset();
+        assert(gpu.enqueueClear(0x000000FFU));
+        assert(gpu.enqueueScissor({2U, 2U, std::numeric_limits<std::size_t>::max(),
+                                   std::numeric_limits<std::size_t>::max(), true}));
+        assert(gpu.enqueueTriangle(a,b,c));
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+        assert(fb.getPixel(1,1,color) && color == 0x000000FFU);
+        assert(depth[1U*w+1U] == 1.0F);
+        gpu.reset();
+    }
     return 0;
 }
