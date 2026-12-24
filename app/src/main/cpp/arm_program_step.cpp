@@ -94,6 +94,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
     std::uint16_t op = 0U;
     if (!memory.read16(pc, op)) return ArmProgramStepStatus::kFetchOutOfRange;
     std::uint32_t next = pc + 2U;
+    bool conditionFailed = false;
     if ((op & 0xF800U) == 0xF000U) {
         // Thumb-1 BL prefix: sign-extended high displacement in LR.
         const std::uint32_t imm = op & 0x07FFU;
@@ -113,7 +114,8 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         next = static_cast<std::uint32_t>(dest);
     } else if ((op & 0xF000U) == 0xD000U && ((op >> 8U) & 15U) < 14U) {
         const auto cond = static_cast<std::uint8_t>((op >> 8U) & 15U);
-        if (evaluateArmConditionForState(cond, state)) {
+        conditionFailed = !evaluateArmConditionForState(cond, state);
+        if (!conditionFailed) {
             const std::int32_t imm = (op & 0x80U) ?
                     static_cast<std::int32_t>(op & 255U) - 256 :
                     static_cast<std::int32_t>(op & 255U);
@@ -404,7 +406,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         }
     } else return ArmProgramStepStatus::kUnsupportedInstruction;
     state.registers[kArmProgramCounter] = next;
-    return ArmProgramStepStatus::kExecuted;
+    return conditionFailed ? ArmProgramStepStatus::kConditionFailed : ArmProgramStepStatus::kExecuted;
 }
 
 }  // namespace cyber3ds
