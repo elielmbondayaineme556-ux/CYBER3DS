@@ -284,7 +284,8 @@ int main() {
     assert(gpu.enqueueTexture(decoded));
     assert(gpu.enqueueTriangle(ta,tb,tc));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
-    assert(fb.getPixel(1,1,color) && color == 0x0B0000FFU);
+    // Pixel center (1.5,1.5) maps to texel (1,0) in the 16x8 texture.
+    assert(fb.getPixel(1,1,color) && color == 0x160000FFU);
     gpu.reset(); // release borrowed view before linear storage is destroyed
     return 0;
 }
