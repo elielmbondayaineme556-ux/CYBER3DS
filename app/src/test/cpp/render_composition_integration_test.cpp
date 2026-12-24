@@ -242,4 +242,28 @@ int main() {
     assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
     assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF0000FFU);
 
+
+    // Exercise every depth comparison at less, equal and greater values.
+    const DepthCompare modes[] = {DepthCompare::Never, DepthCompare::Less,
+        DepthCompare::LessEqual, DepthCompare::Equal, DepthCompare::NotEqual,
+        DepthCompare::Greater, DepthCompare::GreaterEqual, DepthCompare::Always};
+    const bool expected[][3] = {{false,false,false}, {true,false,false},
+        {true,true,false}, {false,true,false}, {true,false,true},
+        {false,false,true}, {false,true,true}, {true,true,true}};
+    const float samples[] = {0.2F, 0.4F, 0.8F};
+    for (std::size_t m = 0; m < 8; ++m) {
+        for (std::size_t j = 0; j < 3; ++j) {
+            gpu.reset();
+            RasterVertex va = flatA, vb = flatB, vc = flatC;
+            va.depth = vb.depth = vc.depth = samples[j];
+            assert(gpu.enqueueClear(0x123456FFU));
+            assert(gpu.enqueueClearDepth(0.4F));
+            assert(gpu.enqueueDepthCompare(modes[m]));
+            assert(gpu.enqueueTriangle(va, vb, vc));
+            assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+            assert(t.getPixel(2U, 2U, nearPixel));
+            assert(nearPixel == (expected[m][j] ? 0xFF0000FFU : 0x123456FFU));
+            assert(depth[2U * 400U + 2U] == (expected[m][j] ? samples[j] : 0.4F));
+        }
+    }
 }
