@@ -561,6 +561,19 @@ int main() {
         assert(fb.getPixel(0,0,color) && color == 0x12345678U);
         gpu.reset();
     }
+    // Missing depth storage must not consume queued commands or alter color.
+    {
+        gpu.reset();
+        assert(fb.setPixel(0,0,0xAABBCCDDU));
+        assert(gpu.enqueueClear(0x102030FFU));
+        assert(!gpu.execute(fb,w,h,nullptr,depth.size()));
+        assert(gpu.pending() == 1U);
+        assert(fb.getPixel(0,0,color) && color == 0xAABBCCDDU);
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(gpu.pending() == 0U);
+        assert(fb.getPixel(0,0,color) && color == 0x102030FFU);
+        gpu.reset();
+    }
     // A malformed textured triangle must not apply an earlier clear.
     gpu.reset();
     assert(gpu.enqueueClear(0x12345678U));
