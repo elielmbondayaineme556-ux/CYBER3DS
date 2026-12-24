@@ -637,6 +637,21 @@ int main() {
         assert(cpu.registers[kArmProgramCounter] == bases.code + 2U);
     }
 
+    // A mixed run must report an A32 fetch failure after a successful Thumb BX.
+    loadedCode = {{0x00U, 0x47U, 0U, 0U, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[0] = bases.code + 8U;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 3U);
+        assert(run.status == ArmProgramRunStatus::kStoppedOnError);
+        assert(run.completedSteps == 1U && run.hasLastStep);
+        assert(run.lastStep == ArmProgramStepStatus::kFetchOutOfRange);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
+        assert((cpu.cpsr & 0x20U) == 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
