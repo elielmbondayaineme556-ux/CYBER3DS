@@ -204,5 +204,18 @@ int main() {
         assert(threeDsxRelocationsOverlap(tables.data(), 12U, 3U, 0U, 3U) == expected);
     }
 
+    // Adjacent ranges must not overlap; a one-word intersection must overlap.
+    std::vector<std::uint8_t> adjacent(8U, 0U);
+    put16(adjacent, 2U, 2U);
+    put16(adjacent, 4U, 2U);
+    put16(adjacent, 6U, 2U);
+    assert(!threeDsxRelocationsOverlap(adjacent.data(), 0U, 1U, 4U, 1U));
+    put16(adjacent, 4U, 1U);
+    assert(threeDsxRelocationsOverlap(adjacent.data(), 0U, 1U, 4U, 1U));
+    put16(adjacent, 4U, 0U);
+    put16(adjacent, 6U, 0U);
+    assert(!threeDsxRelocationsOverlap(adjacent.data(), 0U, 1U, 4U, 1U));
+    assert(!threeDsxRelocationsOverlap(adjacent.data(), 0U, 0U, 4U, 1U));
+
     return 0;
 }
