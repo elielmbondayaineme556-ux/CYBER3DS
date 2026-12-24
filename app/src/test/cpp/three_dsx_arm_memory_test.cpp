@@ -539,6 +539,25 @@ int main() {
         assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
     }
 
+    // A self-branch must stop at the requested budget, not hang.
+    loadedCode = {{0xFEU, 0xE7U, 0U, 0U, 0U, 0U, 0U, 0U}}; // B .
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        const auto before = cpu.registers;
+        const auto run = runArmThumbProgram(target, cpu, loadedView.bus(), 64U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 64U && run.hasLastStep);
+        assert(run.lastStep == ArmProgramStepStatus::kExecuted);
+        assert(cpu.registers == before && cpu.cpsr == 0x20U);
+        const auto invalid = runArmThumbProgram(
+                target, cpu, loadedView.bus(), kArmMaximumProgramSteps + 1U);
+        assert(invalid.status == ArmProgramRunStatus::kInvalidStepLimit);
+        assert(!invalid.hasLastStep && invalid.completedSteps == 0U);
+        assert(cpu.registers == before && cpu.cpsr == 0x20U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
