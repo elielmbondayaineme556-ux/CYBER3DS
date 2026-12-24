@@ -6,7 +6,7 @@
 namespace cyber3ds {
 // Minimal screen-space triangle rasterizer; this is a renderer foundation,
 // not a PICA200 command processor or a complete 3DS GPU implementation.
-enum class DepthCompare : std::uint8_t { Less, LessEqual, Always };
+enum class DepthCompare : std::uint8_t { Less, LessEqual, Always, Never, Equal, NotEqual, Greater, GreaterEqual };
 
 struct RasterVertex final {
     float x;
