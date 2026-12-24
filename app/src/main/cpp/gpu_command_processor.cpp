@@ -9,11 +9,16 @@ bool validVertex(const RasterVertex& v) noexcept {
     return std::isfinite(v.x) && std::isfinite(v.y) &&
            std::isfinite(v.depth) && v.depth >= 0.0F && v.depth <= 1.0F;
 }
+bool validCompare(DepthCompare c) noexcept {
+    return c == DepthCompare::Less || c == DepthCompare::LessEqual || c == DepthCompare::Always;
+}
 bool validCommand(const GpuCommand& command) noexcept {
     switch (command.type) {
         case GpuCommandType::Clear:
         case GpuCommandType::ClearColor:
             return true;
+        case GpuCommandType::SetDepthCompare:
+            return validCompare(command.compare);
         case GpuCommandType::ClearDepth:
             return std::isfinite(command.depth) && command.depth >= 0.0F && command.depth <= 1.0F;
         case GpuCommandType::Triangle:
@@ -28,6 +33,14 @@ bool GpuCommandProcessor::enqueueClear(std::uint32_t rgba) noexcept {
     GpuCommand command;
     command.type = GpuCommandType::Clear;
     command.color = rgba;
+    commands_[commandCount_++] = command;
+    return true;
+}
+bool GpuCommandProcessor::enqueueDepthCompare(DepthCompare compare) noexcept {
+    if (commandCount_ >= kMaxCommands || !validCompare(compare)) return false;
+    GpuCommand command;
+    command.type = GpuCommandType::SetDepthCompare;
+    command.compare = compare;
     commands_[commandCount_++] = command;
     return true;
 }
@@ -56,7 +69,7 @@ bool GpuCommandProcessor::enqueueTriangle(const RasterVertex& a,
     commands_[commandCount_++] = command;
     return true;
 }
-void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; }
+void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; compare_ = DepthCompare::Less; }
 bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount) noexcept {
     if (!width || !height || width > target.width() || height > target.height() ||
@@ -68,21 +81,25 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
     for (std::size_t i = 0U; i < commandCount_; ++i) {
         if (!validCommand(commands_[i])) return false;
     }
+    DepthCompare compare = compare_;
     for (std::size_t i = 0U; i < commandCount_; ++i) {
         const auto& command = commands_[i];
         if (command.type == GpuCommandType::Clear) {
             target.fillRect(0U, 0U, width, height, command.color);
             std::fill(depthBuffer, depthBuffer + width * height, 1.0F);
+        } else if (command.type == GpuCommandType::SetDepthCompare) {
+            compare = command.compare;
         } else if (command.type == GpuCommandType::ClearColor) {
             target.fillRect(0U, 0U, width, height, command.color);
         } else if (command.type == GpuCommandType::ClearDepth) {
             std::fill(depthBuffer, depthBuffer + width * height, command.depth);
         } else if (!rasterizeTriangle(target, width, height, depthBuffer, depthCount,
-                                      command.a, command.b, command.c)) {
+                                      command.a, command.b, command.c, compare)) {
             return false;
         }
     }
-    reset();
+    commandCount_ = 0U;
+    compare_ = compare;
     return true;
 }
 } // namespace cyber3ds
