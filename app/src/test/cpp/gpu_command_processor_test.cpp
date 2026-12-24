@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <algorithm>
 #include <vector>
+#include <limits>
 
 int main() {
     constexpr std::size_t w = 8U, h = 8U;
@@ -104,8 +105,8 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(depth[2U*w+2U] == 0.25F);
     // Invalid depth values must never enter the command queue.
-    assert(!gpu.enqueueClearDepth(__builtin_nanf("")));
-    assert(!gpu.enqueueClearDepth(__builtin_inff()));
+    assert(!gpu.enqueueClearDepth(std::numeric_limits<float>::quiet_NaN()));
+    assert(!gpu.enqueueClearDepth(std::numeric_limits<float>::infinity()));
     assert(gpu.pending() == 0U);
     assert(gpu.enqueueDepthCompare(cyber3ds::DepthCompare::Always));
     assert(gpu.enqueueTriangle(a,b,c));
