@@ -74,5 +74,18 @@ int main() {
     assert(!gpu.enqueueClearDepth(-0.1F));
     assert(!gpu.enqueueClearDepth(1.1F));
     assert(gpu.pending() == 0U);
+    // A rejected batch must not commit state changes or touch either buffer.
+    assert(gpu.enqueueColorMask(0x00000000U));
+    assert(gpu.enqueueDepthWrite(false));
+    assert(gpu.enqueueTriangle(invalid,b,c));
+    assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(gpu.pending() == 3U);
+    assert(fb.getPixel(2,2,color) && color == 0x12345678U);
+    assert(depth[2U*w+2U] == 0.75F);
+    gpu.reset();
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(depth[2U*w+2U] == 0.25F);
     return 0;
 }
