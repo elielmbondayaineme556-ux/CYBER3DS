@@ -386,6 +386,26 @@ int main() {
         assert(loopCpu.registers == before);
     }
 
+    // Thumb data faults must be distinguished from instruction fetch faults.
+    // LDR r0, [r1, #0], with an unmapped data address.
+    loadedCode = {{0x08U, 0x68U, 0U, 0U, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState thumbCpu{};
+        thumbCpu.cpsr = 0x20U;
+        thumbCpu.registers[kArmProgramCounter] = bases.code;
+        thumbCpu.registers[0] = 0x12345678U;
+        thumbCpu.registers[1] = 0x00300000U;
+        const auto before = thumbCpu.registers;
+        assert(executeArmThumbProgramStep(target, thumbCpu, loadedView.bus()) ==
+               ArmProgramStepStatus::kDataAbort);
+        assert(thumbCpu.registers == before && thumbCpu.cpsr == 0x20U);
+        thumbCpu.registers[kArmProgramCounter] = bases.code + 8U;
+        const auto fetchBefore = thumbCpu.registers;
+        assert(executeArmThumbProgramStep(target, thumbCpu, loadedView.bus()) ==
+               ArmProgramStepStatus::kFetchOutOfRange);
+        assert(thumbCpu.registers == fetchBefore);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
