@@ -1,6 +1,7 @@
 #include "tiled_texture.h"
 #include "tiled_rgb565.h"
 #include "tiled_rgba5551.h"
+#include "tiled_rgb8.h"
 #include "tiled_rgba4444.h"
 #include "gpu_command_processor.h"
 #include <cassert>
@@ -411,5 +412,25 @@ int main() {
         view5551.width == saved5551.width && view5551.height == saved5551.height &&
         view5551.stride == saved5551.stride);
     assert(dst5551 == savedPixels5551);
+    // RGB8: BGR byte order, opaque alpha, Morton row and tile boundary.
+    std::vector<std::uint8_t> rgb8(384U,0U), out8(8U*72U,0xA5U);
+    rgb8[0]=3; rgb8[1]=2; rgb8[2]=1;
+    rgb8[6]=9; rgb8[7]=8; rgb8[8]=7;
+    rgb8[192]=30; rgb8[193]=20; rgb8[194]=10;
+    cyber3ds::TextureView view8{};
+    assert(cyber3ds::decodeTiledRgb8View(rgb8.data(),rgb8.size(),16,8,
+        out8.data(),out8.size(),72,view8));
+    assert(out8[0]==1 && out8[1]==2 && out8[2]==3 && out8[3]==255);
+    assert(out8[72]==7 && out8[73]==8 && out8[74]==9 && out8[75]==255);
+    assert(out8[32]==10 && out8[33]==20 && out8[34]==30 && out8[35]==255);
+    assert(out8[64]==0xA5 && out8[71]==0xA5);
+    assert(cyber3ds::sampleNearest(view8,0.0,0.0,cyber3ds::TextureWrap::Clamp,sampled));
+    assert(sampled==0x010203FFU);
+    const auto saved8=out8;
+    assert(!cyber3ds::decodeTiledRgb8View(rgb8.data(),383,16,8,
+        out8.data(),out8.size(),72,view8));
+    assert(!cyber3ds::decodeTiledRgb8View(rgb8.data(),rgb8.size(),16,8,
+        out8.data(),out8.size(),63,view8));
+    assert(view8.data==out8.data() && view8.stride==72 && out8==saved8);
     return 0;
 }
