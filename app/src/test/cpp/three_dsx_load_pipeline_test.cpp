@@ -127,5 +127,12 @@ int main() {
            ThreeDsxRelocationStatus::kInvalidBuffers);
     assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
 
+    // Partial host overlap is also invalid, even with distinct pointers.
+    auto partial = rejectedBuffers;
+    partial.readOnly = rejectedCode.data() + 4U;
+    assert(applyThreeDsxRelocations(file.data(), file.size(), partial, bases) ==
+           ThreeDsxRelocationStatus::kInvalidBuffers);
+    assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
+
     return 0;
 }
