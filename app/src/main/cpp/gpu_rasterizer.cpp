@@ -23,10 +23,12 @@ std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
-        const RasterVertex& c) noexcept {
+        const RasterVertex& c, DepthCompare compare) noexcept {
     if (!width || !height || width > std::numeric_limits<std::size_t>::max() / height ||
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
+    if (compare != DepthCompare::Less && compare != DepthCompare::LessEqual &&
+        compare != DepthCompare::Always) return false;
     const RasterVertex vertices[] = {a, b, c};
     for (const auto& v : vertices) {
         if (!std::isfinite(v.x) || !std::isfinite(v.y) ||
@@ -61,7 +63,8 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
             const float z = a.depth + wb * (b.depth - a.depth) + wc * (c.depth - a.depth);
             const std::size_t index = y * width + x;
             if (!std::isfinite(z) || !std::isfinite(depthBuffer[index]) ||
-                z >= depthBuffer[index]) continue;
+                (compare == DepthCompare::Less && z >= depthBuffer[index]) ||
+                (compare == DepthCompare::LessEqual && z > depthBuffer[index])) continue;
             const unsigned shifts[] = {24U, 16U, 8U, 0U};
             std::uint32_t rgba = 0U;
             for (const unsigned shift : shifts) {
