@@ -523,6 +523,12 @@ int main() {
         assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
         bad = good; bad.stride = 0;
         assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
+        bad = good; bad.data = nullptr;
+        assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
+        bad = good; bad.width = 0;
+        assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
+        bad = good; bad.height = 0;
+        assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
         bad = good; bad.height = 2;
         assert(!cyber3ds::sampleNearest(bad,0,0,cyber3ds::TextureWrap::Clamp,result));
         assert(!cyber3ds::sampleNearest(good,0,0,static_cast<cyber3ds::TextureWrap>(255),result));
