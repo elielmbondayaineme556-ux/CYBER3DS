@@ -267,5 +267,17 @@ int main() {
     for (unsigned i = 0; i < 16U; ++i) {
         assert(state.registers[i] == beforeFault.registers[i]);
     }
+    // A faulting SP-relative store must not modify the CPU or backing bytes.
+    const auto beforeStore = state;
+    const auto bytesBeforeStore = bytes;
+    assert(memory.write16(0U, 0x9000U)); // STR r0, [sp, #0]
+    const auto bytesAfterOpcode = bytes;
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(bytes == bytesAfterOpcode);
+    assert(state.cpsr == beforeStore.cpsr);
+    for (unsigned i = 0; i < 16U; ++i) {
+        assert(state.registers[i] == beforeStore.registers[i]);
+    }
     return 0;
 }
