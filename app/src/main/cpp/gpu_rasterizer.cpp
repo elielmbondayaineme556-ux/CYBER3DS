@@ -9,6 +9,13 @@ float edge(const RasterVertex& a, const RasterVertex& b,
            float x, float y) noexcept {
     return (x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x);
 }
+// Screen coordinates grow downwards. Normalize the edge direction so
+// adjacent triangles own exactly one copy of their shared boundary.
+bool topLeft(const RasterVertex& a, const RasterVertex& b, float area) noexcept {
+    const float dx = area < 0.0F ? b.x - a.x : a.x - b.x;
+    const float dy = area < 0.0F ? b.y - a.y : a.y - b.y;
+    return dy < 0.0F || (dy == 0.0F && dx > 0.0F);
+}
 std::uint8_t channel(std::uint32_t color, unsigned shift) noexcept {
     return static_cast<std::uint8_t>(color >> shift);
 }
@@ -46,7 +53,10 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
             const float wa = edge(b, c, px, py) / area;
             const float wb = edge(c, a, px, py) / area;
             const float wc = edge(a, b, px, py) / area;
-            if (wa < 0.0F || wb < 0.0F || wc < 0.0F) continue;
+            if (wa < 0.0F || wb < 0.0F || wc < 0.0F ||
+                (wa == 0.0F && !topLeft(b, c, area)) ||
+                (wb == 0.0F && !topLeft(c, a, area)) ||
+                (wc == 0.0F && !topLeft(a, b, area))) continue;
             const float z = wa * a.depth + wb * b.depth + wc * c.depth;
             const std::size_t index = y * width + x;
             if (!std::isfinite(z) || !std::isfinite(depthBuffer[index]) ||
