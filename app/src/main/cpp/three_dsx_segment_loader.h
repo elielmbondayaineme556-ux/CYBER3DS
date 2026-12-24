@@ -52,6 +52,26 @@ inline ThreeDsxLoadStatus loadThreeDsxSegments(
         buffers.dataCapacity < dataSize)
         return ThreeDsxLoadStatus::kInsufficientCapacity;
 
+    // memcpy requires disjoint source and destination; reject aliasing before
+    // any writes, including overlapping destination segments.
+    const std::uint8_t* pointers[3] = {buffers.code, buffers.readOnly, buffers.data};
+    const std::size_t sizes[3] = {codeSize, readOnlySize, dataSize};
+    const auto overlaps = [](const std::uint8_t* a, std::size_t an,
+                             const std::uint8_t* b, std::size_t bn) noexcept {
+        if (an == 0U || bn == 0U) return false;
+        const auto x = reinterpret_cast<std::uintptr_t>(a);
+        const auto y = reinterpret_cast<std::uintptr_t>(b);
+        if (an > UINTPTR_MAX - x || bn > UINTPTR_MAX - y) return true;
+        return x < y + bn && y < x + an;
+    };
+    for (std::size_t i = 0U; i < 3U; ++i) {
+        if (overlaps(bytes, length, pointers[i], sizes[i]))
+            return ThreeDsxLoadStatus::kInvalidOutputBuffer;
+        for (std::size_t j = i + 1U; j < 3U; ++j)
+            if (overlaps(pointers[i], sizes[i], pointers[j], sizes[j]))
+                return ThreeDsxLoadStatus::kInvalidOutputBuffer;
+    }
+
     const std::size_t codeOffset =
             static_cast<std::size_t>(info.segmentPayloadOffset);
     const std::size_t readOnlyOffset = codeOffset + codeSize;
