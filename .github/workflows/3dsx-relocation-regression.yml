@@ -9,3 +9,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_unknown_relocation_test.cpp -o /tmp/relocation_test
           /tmp/relocation_test
+      - name: Compile and run segment loader regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_segment_loader_regression.cpp -o /tmp/loader_test
+          /tmp/loader_test
