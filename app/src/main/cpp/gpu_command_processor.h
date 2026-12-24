@@ -5,11 +5,12 @@
 #include <cstdint>
 
 namespace cyber3ds {
-enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor };
+enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor, SetDepthCompare };
 struct GpuCommand final {
     GpuCommandType type = GpuCommandType::Clear;
     std::uint32_t color = 0U;
     float depth = 1.0F;
+    DepthCompare compare = DepthCompare::Less;
     RasterVertex a{}, b{}, c{};
 };
 
@@ -19,6 +20,7 @@ class GpuCommandProcessor final {
 public:
     static constexpr std::size_t kMaxCommands = 256U;
     bool enqueueClear(std::uint32_t rgba) noexcept;
+    bool enqueueDepthCompare(DepthCompare compare) noexcept;
     bool enqueueClearColor(std::uint32_t rgba) noexcept;
     bool enqueueClearDepth(float depth) noexcept;
     bool enqueueTriangle(const RasterVertex& a, const RasterVertex& b,
@@ -30,5 +32,6 @@ public:
 private:
     std::array<GpuCommand, kMaxCommands> commands_{};
     std::size_t commandCount_ = 0U;
+    DepthCompare compare_ = DepthCompare::Less;
 };
 } // namespace cyber3ds
