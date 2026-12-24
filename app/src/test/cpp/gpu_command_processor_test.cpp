@@ -195,5 +195,30 @@ int main() {
     assert(gpu.pending() == 2U);
     assert(fb.getPixel(2,2,color) && color == 0x12345678U);
     assert(depth[2U*w+2U] == 1.0F);
+    // Opposite winding is culled independently; state persists across batches.
+    gpu.reset();
+    assert(!gpu.enqueueCull(static_cast<cyber3ds::CullMode>(255)));
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueCull(cyber3ds::CullMode::Positive));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x000000FFU);
+    assert(depth[2U*w+2U] == 1.0F);
+    assert(gpu.enqueueTriangle(a,c,b));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueCull(cyber3ds::CullMode::Negative));
+    assert(gpu.enqueueTriangle(a,c,b));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x000000FFU);
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTriangle(a,c,b));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
     return 0;
 }
