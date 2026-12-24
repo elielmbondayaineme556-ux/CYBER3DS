@@ -76,5 +76,19 @@ int main() {
         ok &= check(!evaluateArmCondition(0xFU, f), "NV remains rejected for all NZCV states");
     }
 
+    // All values outside the four-bit condition field must be rejected.
+    for (unsigned condition = 16U; condition < 256U; ++condition) {
+        for (unsigned bits = 0; bits < 16U; ++bits) {
+            const ArmConditionFlags f{
+                (bits & 8U) != 0U, (bits & 4U) != 0U,
+                (bits & 2U) != 0U, (bits & 1U) != 0U
+            };
+            if (evaluateArmCondition(static_cast<std::uint8_t>(condition), f)) {
+                std::cerr << "Condition hors plage acceptee : " << condition << '\\n';
+                ok = false;
+            }
+        }
+    }
+
     return ok ? 0 : 1;
 }
