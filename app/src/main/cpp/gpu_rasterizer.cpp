@@ -68,7 +68,7 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
                 const float value = wa * channel(a.rgba, shift) +
                         wb * channel(b.rgba, shift) + wc * channel(c.rgba, shift);
                 rgba = (rgba << 8U) | static_cast<std::uint8_t>(
-                        std::max(0.0F, std::min(255.0F, value)));
+                        std::max(0.0F, std::min(255.0F, std::round(value))));
             }
             if (!target.setPixel(x, y, rgba)) return false;
             depthBuffer[index] = z;
