@@ -50,6 +50,38 @@ int main() {
     result = armSubtractWithCarry(0U, 1U, true);
     assert(result.value == kMax && !result.carry && !result.overflow);
 
+    // Compare both operations against independent wide signed/unsigned arithmetic.
+    // Include deterministic pseudo-random inputs and both carry-in values.
+    std::uint32_t seed = 0x12345678U;
+    const auto next = [&seed]() {
+        seed = seed * 1664525U + 1013904223U;
+        return seed;
+    };
+    const auto signedValue = [](std::uint32_t x) -> std::int64_t {
+        return (x & 0x80000000U) != 0U
+                ? static_cast<std::int64_t>(x) - 0x100000000LL
+                : static_cast<std::int64_t>(x);
+    };
+    for (unsigned i = 0; i < 4096U; ++i) {
+        const auto left = next();
+        const auto right = next();
+        for (unsigned carry = 0; carry < 2U; ++carry) {
+            const auto sum = static_cast<std::uint64_t>(left) + right + carry;
+            const auto signedSum = signedValue(left) + signedValue(right) + carry;
+            const auto add = armAddWithCarry(left, right, carry != 0U);
+            assert(add.value == static_cast<std::uint32_t>(sum));
+            assert(add.carry == (sum > kMax));
+            assert(add.overflow == (signedSum < -2147483648LL || signedSum > 2147483647LL));
+            const auto difference = static_cast<std::int64_t>(left)
+                    - static_cast<std::int64_t>(right) - (1LL - carry);
+            const auto signedDifference = signedValue(left) - signedValue(right) - (1LL - carry);
+            const auto sub = armSubtractWithCarry(left, right, carry != 0U);
+            assert(sub.value == static_cast<std::uint32_t>(difference));
+            assert(sub.carry == (difference >= 0));
+            assert(sub.overflow == (signedDifference < -2147483648LL || signedDifference > 2147483647LL));
+        }
+    }
+
     std::cout << "ARM ALU arithmetic tests passed\\n";
     return 0;
 }
