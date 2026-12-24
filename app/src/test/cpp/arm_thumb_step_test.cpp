@@ -256,5 +256,16 @@ int main() {
     for (unsigned i = 0; i < 16U; ++i) {
         assert(state.registers[i] == beforeSvc.registers[i]);
     }
+    // A faulting SP-relative load must not advance PC or alter registers.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[13] = 16U;
+    const auto beforeFault = state;
+    assert(memory.write16(0U, 0x9800U)); // LDR r0, [sp, #0]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(state.cpsr == beforeFault.cpsr);
+    for (unsigned i = 0; i < 16U; ++i) {
+        assert(state.registers[i] == beforeFault.registers[i]);
+    }
     return 0;
 }
