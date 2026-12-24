@@ -415,6 +415,8 @@ int main() {
     // RGB8: BGR byte order, opaque alpha, Morton row and tile boundary.
     std::vector<std::uint8_t> rgb8(384U,0U), out8(8U*72U,0xA5U);
     rgb8[0]=3; rgb8[1]=2; rgb8[2]=1;
+    // Pixel center (1.5,1.5) samples texel (1,0), not (0,0).
+    rgb8[3]=3; rgb8[4]=2; rgb8[5]=1;
     rgb8[6]=9; rgb8[7]=8; rgb8[8]=7;
     rgb8[192]=30; rgb8[193]=20; rgb8[194]=10;
     cyber3ds::TextureView view8{};
