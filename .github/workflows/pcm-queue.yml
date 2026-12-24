@@ -21,3 +21,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_queue_mixer_test.cpp -o /tmp/pcm_queue_mixer_test
           /tmp/pcm_queue_mixer_test
+      - name: Compile and run volume test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_volume_test.cpp -o /tmp/pcm_volume_test
+          /tmp/pcm_volume_test
