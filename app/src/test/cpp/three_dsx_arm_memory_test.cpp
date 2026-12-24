@@ -406,6 +406,31 @@ int main() {
         assert(thumbCpu.registers == fetchBefore);
     }
 
+    // Exercise a loaded image's writable data bank through CPU instructions.
+    // STR r0, [r1]; LDR r2, [r1].
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        loadedCode = {{0x00U, 0x00U, 0x81U, 0xE5U, 0x00U, 0x20U, 0x91U, 0xE5U}};
+        ArmCpuState transferCpu{};
+        transferCpu.registers[kArmProgramCounter] = bases.code;
+        transferCpu.registers[0] = 0x76543210U;
+        transferCpu.registers[1] = bases.data + 4U;
+        const auto transfer = runArmA32Program(target, transferCpu, loadedView.bus(), 2U);
+        assert(transfer.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(transfer.completedSteps == 2U);
+        assert(transferCpu.registers[2] == 0x76543210U);
+        assert(transferCpu.registers[kArmProgramCounter] == bases.code + 8U);
+        assert(loadedView.bus().read32(bases.data + 4U, word) && word == 0x76543210U);
+
+        // A CPU store into the read-only bank must fail without changing it.
+        transferCpu.registers[kArmProgramCounter] = bases.code;
+        transferCpu.registers[1] = bases.readOnly;
+        const auto before = transferCpu.registers;
+        const auto readOnlyFault = executeArmA32ProgramStep(target, transferCpu, loadedView.bus());
+        assert(readOnlyFault.status == ArmProgramStepStatus::kDataAbort);
+        assert(transferCpu.registers == before);
+        assert(loadedView.bus().read32(bases.readOnly, word) && word == 0x14131211U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
