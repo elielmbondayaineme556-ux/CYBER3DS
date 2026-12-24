@@ -497,6 +497,23 @@ int main() {
         assert((cpu.cpsr & 0x20U) != 0U);
     }
 
+    // Retry an A32 instruction fetch after correcting the program counter.
+    loadedCode = {{0x2AU, 0x00U, 0xA0U, 0xE3U, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.registers[kArmProgramCounter] = bases.code + 8U;
+        cpu.registers[0] = 0x12345678U;
+        const auto before = cpu.registers;
+        const auto fault = executeArmA32ProgramStep(target, cpu, loadedView.bus());
+        assert(fault.status == ArmProgramStepStatus::kFetchOutOfRange);
+        assert(cpu.registers == before && cpu.cpsr == 0U);
+        cpu.registers[kArmProgramCounter] = bases.code;
+        const auto resumed = executeArmA32ProgramStep(target, cpu, loadedView.bus());
+        assert(resumed.status == ArmProgramStepStatus::kExecuted);
+        assert(cpu.registers[0] == 42U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
