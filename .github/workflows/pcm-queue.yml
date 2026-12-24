@@ -17,3 +17,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_block_mixer_test.cpp -o /tmp/pcm_block_mixer_test
           /tmp/pcm_block_mixer_test
+      - name: Compile and run queued mixer test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_queue_mixer_test.cpp -o /tmp/pcm_queue_mixer_test
+          /tmp/pcm_queue_mixer_test
