@@ -42,4 +42,17 @@ ThumbProgramRunResult runArmThumbProgram(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
         std::uint32_t maxSteps) noexcept;
 
+// Dispatch each step using CPSR.T, including interworking transitions.
+struct InterworkingRunResult {
+    ArmProgramRunStatus status;
+    std::uint32_t requestedSteps;
+    std::uint32_t completedSteps;
+    bool hasLastStep;
+    ArmProgramStepStatus lastStep;
+};
+
+InterworkingRunResult runArmInterworkingProgram(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        std::uint32_t maxSteps) noexcept;
+
 }  // namespace cyber3ds
