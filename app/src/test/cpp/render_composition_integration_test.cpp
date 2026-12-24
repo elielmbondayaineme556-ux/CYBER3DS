@@ -104,4 +104,28 @@ int main() {
     assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
     assert(t.getPixel(15U, 15U, nearPixel) && nearPixel == 0x556677FFU);
     assert(depth[15U * 400U + 15U] != depth[15U * 400U + 15U]);
+    // Two triangles sharing a diagonal must cover it only once, independent
+    // of submission order (pixel centers lie exactly on the shared edge).
+    const RasterVertex p0{0.0F, 0.0F, 0.5F, 0xFF0000FFU};
+    const RasterVertex p1{4.0F, 0.0F, 0.5F, 0xFF0000FFU};
+    const RasterVertex p2{4.0F, 4.0F, 0.5F, 0xFF0000FFU};
+    const RasterVertex q0{0.0F, 0.0F, 0.5F, 0x00FF00FFU};
+    const RasterVertex q1{4.0F, 4.0F, 0.5F, 0x00FF00FFU};
+    const RasterVertex q2{0.0F, 4.0F, 0.5F, 0x00FF00FFU};
+    for (int order = 0; order < 2; ++order) {
+        assert(gpu.enqueueClear(0x000000FFU));
+        assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+        if (order == 0) {
+            assert(gpu.enqueueTriangle(p0, p1, p2));
+            assert(gpu.enqueueTriangle(q0, q1, q2));
+        } else {
+            assert(gpu.enqueueTriangle(q0, q1, q2));
+            assert(gpu.enqueueTriangle(p0, p1, p2));
+        }
+        assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+        for (std::size_t i = 0; i < 4U; ++i) {
+            assert(t.getPixel(i, i, nearPixel));
+            assert((nearPixel & 0xFF000000U) > 0xFA000000U);
+        }
+    }
 }
