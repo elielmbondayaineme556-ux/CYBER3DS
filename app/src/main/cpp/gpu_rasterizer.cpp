@@ -49,7 +49,8 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
             if (wa < 0.0F || wb < 0.0F || wc < 0.0F) continue;
             const float z = wa * a.depth + wb * b.depth + wc * c.depth;
             const std::size_t index = y * width + x;
-            if (z >= depthBuffer[index]) continue;
+            if (!std::isfinite(z) || !std::isfinite(depthBuffer[index]) ||
+                z >= depthBuffer[index]) continue;
             const unsigned shifts[] = {24U, 16U, 8U, 0U};
             std::uint32_t rgba = 0U;
             for (const unsigned shift : shifts) {
