@@ -1,0 +1,20 @@
+name: Render composition integration
+on:
+  push:
+    branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run integration test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/main/cpp/framebuffer.cpp \
+            app/src/main/cpp/gpu_rasterizer.cpp \
+            app/src/main/cpp/gpu_command_processor.cpp \
+            app/src/main/cpp/dual_screen_display.cpp \
+            app/src/test/cpp/render_composition_integration_test.cpp \
+            -o /tmp/render-composition-test
+          /tmp/render-composition-test
