@@ -201,4 +201,24 @@ int main() {
     assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x123456FFU);
     assert(depth[2U * 400U + 2U] == 0.4F);
     assert(gpu.pending() == 0U);
+    // Depth comparison state persists across batches until reset.
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.enqueueDepthCompare(DepthCompare::LessEqual));
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x00FF00FFU);
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF0000FFU);
+    gpu.reset();
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF0000FFU);
+    assert(gpu.enqueueDepthCompare(DepthCompare::Always));
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x00FF00FFU);
+    assert(!gpu.enqueueDepthCompare(static_cast<DepthCompare>(255)));
+
 }
