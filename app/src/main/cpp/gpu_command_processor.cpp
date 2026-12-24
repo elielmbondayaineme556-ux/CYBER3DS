@@ -20,7 +20,8 @@ bool validCommand(const GpuCommand& command) noexcept {
         case GpuCommandType::ClearColor:
             return true;
         case GpuCommandType::SetBlend:
-            return true;
+            return !command.blend.enabled || command.blend.mode == BlendMode::SourceOver ||
+                   command.blend.mode == BlendMode::Additive;
         case GpuCommandType::SetAlphaTest:
             return !command.alphaTest.enabled || validCompare(command.alphaTest.compare);
         case GpuCommandType::SetScissor:
@@ -55,7 +56,7 @@ bool GpuCommandProcessor::enqueueColorMask(std::uint32_t mask) noexcept {
     return true;
 }
 bool GpuCommandProcessor::enqueueBlend(RasterBlend blend) noexcept {
-    if (commandCount_ >= kMaxCommands) return false;
+    if (commandCount_ >= kMaxCommands || (blend.enabled && blend.mode != BlendMode::SourceOver && blend.mode != BlendMode::Additive)) return false;
     GpuCommand command;
     command.type = GpuCommandType::SetBlend;
     command.blend = blend;
