@@ -199,7 +199,7 @@ int main() {
     gpu.reset();
     assert(!gpu.enqueueCull(static_cast<cyber3ds::CullMode>(255)));
     assert(gpu.enqueueClear(0x000000FFU));
-    assert(gpu.enqueueCull(cyber3ds::CullMode::Positive));
+    assert(gpu.enqueueCull(cyber3ds::CullMode::Negative));
     assert(gpu.enqueueTriangle(a,b,c));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0x000000FFU);
@@ -208,7 +208,7 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
     assert(gpu.enqueueClear(0x000000FFU));
-    assert(gpu.enqueueCull(cyber3ds::CullMode::Negative));
+    assert(gpu.enqueueCull(cyber3ds::CullMode::Positive));
     assert(gpu.enqueueTriangle(a,c,b));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0x000000FFU);
