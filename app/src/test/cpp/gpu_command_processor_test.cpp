@@ -397,5 +397,19 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(1,1,color) && color == 0x00FF0000U);
     gpu.reset();
+    // Invalid RGBA5551 inputs must not replace an existing view or write output.
+    const auto saved5551 = view5551;
+    const auto savedPixels5551 = dst5551;
+    assert(!cyber3ds::decodeTiledRgba5551View(nullptr,256,16,8,
+        dst5551.data(),dst5551.size(),64,view5551));
+    assert(!cyber3ds::decodeTiledRgba5551View(src5551.data(),src5551.size(),0,8,
+        dst5551.data(),dst5551.size(),64,view5551));
+    assert(!cyber3ds::decodeTiledRgba5551View(src5551.data(),src5551.size(),
+        std::numeric_limits<std::size_t>::max(),8,
+        dst5551.data(),dst5551.size(),64,view5551));
+    assert(view5551.data == saved5551.data && view5551.bytes == saved5551.bytes &&
+        view5551.width == saved5551.width && view5551.height == saved5551.height &&
+        view5551.stride == saved5551.stride);
+    assert(dst5551 == savedPixels5551);
     return 0;
 }
