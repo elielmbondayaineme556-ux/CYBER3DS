@@ -16,6 +16,10 @@ bool validCompare(DepthCompare c) noexcept {
 }
 bool validCommand(const GpuCommand& command) noexcept {
     switch (command.type) {
+        case GpuCommandType::SetTexture: {
+            std::uint32_t sample = 0U;
+            return !command.textured || sampleNearest(command.texture, 0.0, 0.0, command.wrap, sample);
+        }
         case GpuCommandType::Clear:
         case GpuCommandType::ClearColor:
             return true;
@@ -42,6 +46,21 @@ bool validCommand(const GpuCommand& command) noexcept {
     }
     return false;
 }
+}
+bool GpuCommandProcessor::enqueueTexture(TextureView texture, TextureWrap wrap) noexcept {
+    std::uint32_t sample = 0U;
+    if (commandCount_ >= kMaxCommands || !sampleNearest(texture, 0.0, 0.0, wrap, sample)) return false;
+    GpuCommand command;
+    command.type = GpuCommandType::SetTexture;
+    command.texture = texture; command.wrap = wrap; command.textured = true;
+    commands_[commandCount_++] = command;
+    return true;
+}
+bool GpuCommandProcessor::enqueueNoTexture() noexcept {
+    if (commandCount_ >= kMaxCommands) return false;
+    GpuCommand command; command.type = GpuCommandType::SetTexture;
+    commands_[commandCount_++] = command;
+    return true;
 }
 bool GpuCommandProcessor::enqueueClear(std::uint32_t rgba) noexcept {
     if (commandCount_ >= kMaxCommands) return false;
@@ -132,7 +151,7 @@ bool GpuCommandProcessor::enqueueTriangle(const RasterVertex& a,
     commands_[commandCount_++] = command;
     return true;
 }
-void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; scissor_ = {}; alphaTest_ = {}; blend_ = {}; cull_ = CullMode::None; compare_ = DepthCompare::Less; writeDepth_ = true; colorMask_ = 0xFFFFFFFFU; }
+void GpuCommandProcessor::reset() noexcept { commandCount_ = 0U; texture_ = {}; wrap_ = TextureWrap::Clamp; textured_ = false; scissor_ = {}; alphaTest_ = {}; blend_ = {}; cull_ = CullMode::None; compare_ = DepthCompare::Less; writeDepth_ = true; colorMask_ = 0xFFFFFFFFU; }
 bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount) noexcept {
     if (!width || !height || width > target.width() || height > target.height() ||
@@ -144,6 +163,9 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
     for (std::size_t i = 0U; i < commandCount_; ++i) {
         if (!validCommand(commands_[i])) return false;
     }
+    TextureView texture = texture_;
+    TextureWrap wrap = wrap_;
+    bool textured = textured_;
     CullMode cull = cull_;
     RasterBlend blend = blend_;
     RasterAlphaTest alphaTest = alphaTest_;
@@ -156,6 +178,8 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         if (command.type == GpuCommandType::Clear) {
             target.fillRect(0U, 0U, width, height, command.color);
             std::fill(depthBuffer, depthBuffer + width * height, 1.0F);
+        } else if (command.type == GpuCommandType::SetTexture) {
+            texture = command.texture; wrap = command.wrap; textured = command.textured;
         } else if (command.type == GpuCommandType::SetCull) {
             cull = command.cull;
         } else if (command.type == GpuCommandType::SetBlend) {
@@ -175,11 +199,12 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
         } else if (command.type == GpuCommandType::ClearDepth) {
             std::fill(depthBuffer, depthBuffer + width * height, command.depth);
         } else if (!rasterizeTriangle(target, width, height, depthBuffer, depthCount,
-                                      command.a, command.b, command.c, compare, writeDepth, colorMask, scissor, alphaTest, blend, cull)) {
+                                      command.a, command.b, command.c, compare, writeDepth, colorMask, scissor, alphaTest, blend, cull, textured ? &texture : nullptr, wrap)) {
             return false;
         }
     }
     commandCount_ = 0U;
+    texture_ = texture; wrap_ = wrap; textured_ = textured;
     blend_ = blend;
     cull_ = cull;
     alphaTest_ = alphaTest;
