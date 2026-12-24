@@ -233,5 +233,19 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Zero));
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(!readArmStatusFlag(state, ArmStatusFlag::Overflow));
+    // ADR uses aligned (instruction address + 4), not the stored PC.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[15] = 0xDEADBEEFU;
+    assert(memory.write16(2U, 0xA203U)); // ADR r2, #12
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 16U && state.registers[15] == 4U);
+    // ADD r3, SP, #12 uses the unaligned SP value directly.
+    state.registers[13] = 0x101U;
+    assert(memory.write16(2U, 0xAB03U));
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[3] == 0x10DU && state.registers[13] == 0x101U);
+    assert(state.registers[15] == 4U);
     return 0;
 }
