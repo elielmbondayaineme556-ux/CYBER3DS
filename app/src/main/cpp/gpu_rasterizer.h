@@ -19,5 +19,5 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
         const RasterVertex& c, DepthCompare compare = DepthCompare::Less,
-        bool writeDepth = true) noexcept;
+        bool writeDepth = true, std::uint32_t colorMask = 0xFFFFFFFFU) noexcept;
 } // namespace cyber3ds
