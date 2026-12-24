@@ -373,6 +373,12 @@ int main() {
         dst5551.data(),dst5551.size(),64,view5551));
     assert(cyber3ds::sampleNearest(view5551,0.0,0.0,cyber3ds::TextureWrap::Clamp,sampled));
     assert(sampled == 0xFF0000FFU);
+    // Transparent green remains green in the decoded texture.
+    assert(cyber3ds::sampleNearest(view5551, 1.0 / 16.0, 0.0, cyber3ds::TextureWrap::Clamp, sampled));
+    assert(sampled == 0x00FF0000U);
+    assert(!cyber3ds::decodeTiledRgba5551View(src5551.data(),src5551.size(),16,8,
+        dst5551.data(),dst5551.size(),63,view5551));
+    assert(view5551.data == dst5551.data() && view5551.stride == 64);
     assert(!cyber3ds::decodeTiledRgba5551View(src5551.data(),1,16,8,
         dst5551.data(),dst5551.size(),64,view5551));
     assert(view5551.data == dst5551.data());
