@@ -572,6 +572,24 @@ int main() {
         assert((cpu.cpsr & 0x40000000U) != 0U);
     }
 
+    // Thumb BX switches to A32; resume using the A32 runner.
+    loadedCode = {{0x00U, 0x47U, 0x00U, 0x00U, 0x2AU, 0x10U, 0xA0U, 0xE3U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[0] = bases.code + 4U;
+        const auto thumb = runArmThumbProgram(target, cpu, loadedView.bus(), 1U);
+        assert(thumb.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(thumb.completedSteps == 1U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+        assert((cpu.cpsr & 0x20U) == 0U);
+        const auto arm = runArmA32Program(target, cpu, loadedView.bus(), 1U);
+        assert(arm.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(arm.completedSteps == 1U && cpu.registers[1] == 42U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
