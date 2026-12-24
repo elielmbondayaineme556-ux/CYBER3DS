@@ -574,6 +574,27 @@ int main() {
         assert(fb.getPixel(0,0,color) && color == 0x102030FFU);
         gpu.reset();
     }
+    // Texture binding persists across batches until explicitly disabled.
+    {
+        const std::uint8_t texel[] = {0,255,0,255};
+        const cyber3ds::TextureView view{texel,sizeof(texel),1,1,4};
+        const cyber3ds::RasterVertex va{1,1,0.25F,0xFFFFFFFFU};
+        const cyber3ds::RasterVertex vb{7,1,0.25F,0xFFFFFFFFU};
+        const cyber3ds::RasterVertex vc{1,7,0.25F,0xFFFFFFFFU};
+        gpu.reset();
+        assert(gpu.enqueueTexture(view));
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(gpu.enqueueClear(0U));
+        assert(gpu.enqueueTriangle(va,vb,vc));
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(fb.getPixel(2,2,color) && color == 0x00FF00FFU);
+        assert(gpu.enqueueNoTexture());
+        assert(gpu.enqueueClear(0U));
+        assert(gpu.enqueueTriangle(va,vb,vc));
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(fb.getPixel(2,2,color) && color == 0xFFFFFFFFU);
+        gpu.reset();
+    }
     // A malformed textured triangle must not apply an earlier clear.
     gpu.reset();
     assert(gpu.enqueueClear(0x12345678U));
