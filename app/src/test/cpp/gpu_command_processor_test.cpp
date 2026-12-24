@@ -103,5 +103,14 @@ int main() {
     assert(gpu.enqueueTriangle(a,b,c));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(depth[2U*w+2U] == 0.25F);
+    // Invalid depth values must never enter the command queue.
+    assert(!gpu.enqueueClearDepth(__builtin_nanf("")));
+    assert(!gpu.enqueueClearDepth(__builtin_inff()));
+    assert(gpu.pending() == 0U);
+    assert(gpu.enqueueDepthCompare(cyber3ds::DepthCompare::Always));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(depth[2U*w+2U] == 0.25F);
     return 0;
 }
