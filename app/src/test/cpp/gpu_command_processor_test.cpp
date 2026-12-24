@@ -367,6 +367,14 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(1,1,color) && color == 0x00FF00FFU);
     gpu.reset();
+    // A padded destination must preserve padding and decode the next row correctly.
+    std::vector<std::uint8_t> padded5551(8U * 72U, 0xA5U);
+    assert(cyber3ds::decodeTiledRgba5551(src5551.data(),src5551.size(),16,8,
+        padded5551.data(),padded5551.size(),72));
+    assert(padded5551[64] == 0xA5U && padded5551[71] == 0xA5U);
+    assert(padded5551[72] == 0U && padded5551[75] == 0U);
+    assert(!cyber3ds::decodeTiledRgba5551(src5551.data(),src5551.size(),16,8,
+        padded5551.data(),7U * 72U + 63U,72));
     // RGBA5551 view preserves alpha and can be bound to the renderer.
     cyber3ds::TextureView view5551{};
     assert(cyber3ds::decodeTiledRgba5551View(src5551.data(),src5551.size(),16,8,
