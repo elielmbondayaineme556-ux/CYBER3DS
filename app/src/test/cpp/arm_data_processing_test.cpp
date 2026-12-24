@@ -307,6 +307,48 @@ int main() {
     assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
 
+    // Compare register-controlled shifts with a one-bit-at-a-time reference.
+    // Exercise every low-byte shift count, both carry inputs and sign boundaries.
+    const std::uint32_t patterns[] = {0U, 1U, 0x80000000U, 0x80000001U,
+                                      0x7FFFFFFFU, 0xFFFFFFFFU};
+    for (const auto source : patterns) {
+        for (unsigned type = 0; type < 4U; ++type) {
+            const auto instruction = decodeArmA32(
+                    0xE1B00312U | (type << 5U), CpuTarget::kArm11);
+            for (unsigned count = 0; count < 256U; ++count) {
+                for (unsigned carry = 0; carry < 2U; ++carry) {
+                    std::uint32_t expected = source;
+                    bool expectedCarry = carry != 0U;
+                    for (unsigned step = 0; step < count; ++step) {
+                        if (type == 0U) {
+                            expectedCarry = (expected & 0x80000000U) != 0U;
+                            expected <<= 1U;
+                        } else {
+                            const bool low = (expected & 1U) != 0U;
+                            const bool high = (expected & 0x80000000U) != 0U;
+                            expected >>= 1U;
+                            if ((type == 2U && high) || (type == 3U && low))
+                                expected |= 0x80000000U;
+                            expectedCarry = low;
+                        }
+                    }
+                    writeArmRegister(state, 2U, source);
+                    writeArmRegister(state, 3U, count | 0x100U);
+                    writeArmStatusFlag(state, ArmStatusFlag::Carry, carry != 0U);
+                    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+                    const auto shifted = executeArmDataProcessing(instruction, state);
+                    assert(shifted.status == ArmExecutionStatus::kExecuted);
+                    assert(shifted.value == expected);
+                    assert(readArmStatusFlag(state, ArmStatusFlag::Carry) == expectedCarry);
+                    assert(readArmStatusFlag(state, ArmStatusFlag::Zero) == (expected == 0U));
+                    assert(readArmStatusFlag(state, ArmStatusFlag::Negative) ==
+                           ((expected & 0x80000000U) != 0U));
+                    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+                }
+            }
+        }
+    }
+
     std::cout << "ARM bounded data-processing tests passed\n";
     return 0;
 }
