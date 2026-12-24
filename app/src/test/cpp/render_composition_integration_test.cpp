@@ -157,4 +157,22 @@ int main() {
     assert(gpu.enqueueTriangle(solidA, solidB, solidC));
     assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
     assert(t.getPixel(2U, 3U, nearPixel) && nearPixel == 0x7F80C8FFU);
+    // Equal-depth overlapping surfaces must not overwrite the first surface,
+    // even where barycentric weights do not sum to exactly one in float.
+    const RasterVertex flatA{0.0F, 0.0F, 0.4F, 0xFF0000FFU};
+    const RasterVertex flatB{11.0F, 0.0F, 0.4F, 0xFF0000FFU};
+    const RasterVertex flatC{0.0F, 11.0F, 0.4F, 0xFF0000FFU};
+    const RasterVertex otherA{0.0F, 0.0F, 0.4F, 0x00FF00FFU};
+    const RasterVertex otherB{11.0F, 0.0F, 0.4F, 0x00FF00FFU};
+    const RasterVertex otherC{0.0F, 11.0F, 0.4F, 0x00FF00FFU};
+    assert(gpu.enqueueClear(0U));
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    for (std::size_t y = 0; y < 5; ++y) {
+        for (std::size_t x = 0; x < 5; ++x) {
+            assert(t.getPixel(x, y, nearPixel) && nearPixel == 0xFF0000FFU);
+            assert(depth[y * 400U + x] == 0.4F);
+        }
+    }
 }
