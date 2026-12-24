@@ -534,6 +534,22 @@ int main() {
         assert(!cyber3ds::sampleNearest(good,0,0,static_cast<cyber3ds::TextureWrap>(255),result));
         assert(result == 0x0C2238FFU);
     }
+    // Rejected texture commands must not change the pending queue.
+    {
+        const std::uint8_t pixel[] = {1,2,3,255};
+        const cyber3ds::TextureView good{pixel,sizeof(pixel),1,1,4};
+        auto bad = good;
+        bad.data = nullptr;
+        gpu.reset();
+        assert(gpu.enqueueClear(0x11223344U));
+        assert(!gpu.enqueueTexture(bad));
+        assert(gpu.pending() == 1U);
+        assert(!gpu.enqueueTexture(good,static_cast<cyber3ds::TextureWrap>(255)));
+        assert(gpu.pending() == 1U);
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(fb.getPixel(0,0,color) && color == 0x11223344U);
+        gpu.reset();
+    }
     // A malformed textured triangle must not apply an earlier clear.
     gpu.reset();
     assert(gpu.enqueueClear(0x12345678U));
