@@ -590,6 +590,23 @@ int main() {
         assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
     }
 
+    // A single budget spans a Thumb BX and the following A32 instruction.
+    loadedCode = {{0x00U, 0x47U, 0x00U, 0x00U, 0x2AU, 0x10U, 0xA0U, 0xE3U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[0] = bases.code + 4U;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 2U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 2U && run.hasLastStep);
+        assert(run.lastStep == ArmProgramStepStatus::kExecuted);
+        assert(cpu.registers[1] == 42U && cpu.registers[kArmProgramCounter] == bases.code + 8U);
+        assert((cpu.cpsr & 0x20U) == 0U);
+        const auto invalid = runArmInterworkingProgram(target, cpu, loadedView.bus(), 0U);
+        assert(invalid.status == ArmProgramRunStatus::kInvalidStepLimit && !invalid.hasLastStep);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
