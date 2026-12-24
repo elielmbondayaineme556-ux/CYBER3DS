@@ -1,5 +1,6 @@
 #include "tiled_texture.h"
 #include "tiled_rgb565.h"
+#include "tiled_rgba5551.h"
 #include "gpu_command_processor.h"
 #include <cassert>
 #include <cstdint>
@@ -303,5 +304,18 @@ int main() {
     assert(!cyber3ds::decodeTiledRgb565(rgb565.data(),255,16,8,rgba565.data(),rgba565.size(),64));
     assert(!cyber3ds::decodeTiledRgb565(rgb565.data(),rgb565.size(),16,8,rgba565.data(),511,64));
     assert(!cyber3ds::decodeTiledRgb565(rgb565.data(),rgb565.size(),16,8,rgba565.data(),rgba565.size(),63));
+    // RGBA5551: alpha bit and tile boundary.
+    std::vector<std::uint8_t> src5551(256U,0U), dst5551(512U,0U);
+    src5551[0]=0x01; src5551[1]=0xF8;
+    src5551[2]=0xC0; src5551[3]=0x07;
+    src5551[4]=0x3F; src5551[5]=0x00;
+    src5551[128]=0xFF; src5551[129]=0xFF;
+    assert(cyber3ds::decodeTiledRgba5551(src5551.data(),src5551.size(),16,8,dst5551.data(),dst5551.size(),64));
+    assert(dst5551[0]==255 && dst5551[3]==255);
+    assert(dst5551[5]==255 && dst5551[7]==0);
+    assert(dst5551[66]==255 && dst5551[67]==255);
+    assert(dst5551[32]==255 && dst5551[33]==255 && dst5551[34]==255 && dst5551[35]==255);
+    assert(!cyber3ds::decodeTiledRgba5551(src5551.data(),255,16,8,dst5551.data(),dst5551.size(),64));
+    assert(!cyber3ds::decodeTiledRgba5551(src5551.data(),src5551.size(),16,8,dst5551.data(),511,64));
     return 0;
 }
