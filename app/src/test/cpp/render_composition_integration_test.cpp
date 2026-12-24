@@ -16,6 +16,12 @@ int main() {
     assert(gpu.enqueueClear(0x123456FFU));
     assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
     assert(gpu.pending() == 0U);
+    const RasterVertex a{10.0F, 10.0F, 0.5F, 0xFF0000FFU};
+    const RasterVertex c{10.0F, 50.0F, 0.5F, 0xFF0000FFU};
+    const RasterVertex d{50.0F, 10.0F, 0.5F, 0xFF0000FFU};
+    assert(gpu.enqueueTriangle(a, d, c));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(depth[15U * 400U + 15U] < 0.6F);
     assert(gpu.enqueueClear(0xABCDEFffU));
     assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
     assert(composeDualScreens(top.data(), top.size(), ts, bottom.data(),
@@ -27,6 +33,7 @@ int main() {
                (std::uint32_t(out[i+2U]) << 8U) | out[i+3U];
     };
     assert(pixel(0U, 0U) == 0x123456FFU);
+    assert((pixel(15U, 15U) >> 24U) > 250U);
     assert(pixel(399U, 239U) == 0x123456FFU);
     assert(pixel(40U, 240U) == 0xABCDEFFFU);
     assert(pixel(359U, 479U) == 0xABCDEFFFU);
