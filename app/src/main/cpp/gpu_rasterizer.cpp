@@ -53,6 +53,7 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
             const float wa = edge(b, c, px, py) / area;
             const float wb = edge(c, a, px, py) / area;
             const float wc = edge(a, b, px, py) / area;
+            if (!std::isfinite(wa) || !std::isfinite(wb) || !std::isfinite(wc)) continue;
             if (wa < 0.0F || wb < 0.0F || wc < 0.0F ||
                 (wa == 0.0F && !topLeft(b, c, area)) ||
                 (wb == 0.0F && !topLeft(c, a, area)) ||
