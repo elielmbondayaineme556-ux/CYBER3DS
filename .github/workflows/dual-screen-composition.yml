@@ -1,0 +1,18 @@
+name: Dual screen composition regression
+on:
+  push:
+    branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run composition test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/main/cpp/framebuffer.cpp \
+            app/src/main/cpp/dual_screen_display.cpp \
+            app/src/test/cpp/dual_screen_composition_test.cpp \
+            -o /tmp/cyber3ds-dual-screen-test
+          /tmp/cyber3ds-dual-screen-test
