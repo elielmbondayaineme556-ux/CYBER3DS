@@ -70,6 +70,18 @@ int main() {
     assert(view.bus().write32(bases.data, 0xAABBCCDDU));
     assert(data[0] == 0xDDU && data[3] == 0xAAU);
 
+    // Multi-byte accesses must stay inside a single mapped bank.
+    const auto dataBeforeBoundary = data;
+    word = 0xDEADBEEFU;
+    assert(!view.bus().read32(bases.data + 5U, word));
+    assert(word == 0xDEADBEEFU);
+    assert(!view.bus().write32(bases.data + 5U, 0x11223344U));
+    assert(data == dataBeforeBoundary);
+    std::uint16_t half = 0U;
+    assert(view.bus().read16(bases.data + 6U, half) && half == 0U);
+    assert(!view.bus().write16(bases.data + 7U, 0xFFFFU));
+    assert(data == dataBeforeBoundary);
+
     ThreeDsxSegmentBases overlap{0x00100000U, 0x00100004U, 0x00102000U};
     ThreeDsxArmMemoryView rejected(info, buffers, overlap);
     assert(!rejected.valid());
