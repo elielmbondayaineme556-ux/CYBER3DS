@@ -128,4 +128,13 @@ int main() {
             assert((nearPixel & 0xFF000000U) > 0xFA000000U);
         }
     }
+    // Reversing both windings must preserve shared-edge coverage.
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueTriangle(p2, p1, p0));
+    assert(gpu.enqueueTriangle(q2, q1, q0));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    for (std::size_t i = 0; i < 4U; ++i) {
+        assert(t.getPixel(i, i, nearPixel));
+        assert((nearPixel & 0xFF000000U) > 0xFA000000U);
+    }
 }
