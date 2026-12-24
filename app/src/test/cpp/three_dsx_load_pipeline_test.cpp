@@ -1,4 +1,4 @@
-#include "three_dsx_relocation.h"
+#include "three_dsx_arm_memory.h"
 
 #include <array>
 #include <cassert>
@@ -64,6 +64,13 @@ int main() {
 
     assert(readLe32(code.data()) == 0x00101000U);
     assert(readLe32(code.data() + 4U) == 0x00001FFCU);
+
+    // Verify the relocated image through the ARM memory bridge.
+    ThreeDsxArmMemoryView memory(info, buffers, bases);
+    assert(memory.valid());
+    std::uint32_t word = 0U;
+    assert(memory.bus().read32(bases.code, word) && word == 0x00101000U);
+    assert(memory.bus().read32(bases.code + 4U, word) && word == 0x00001FFCU);
 
     // A malformed relocation table must be rejected without partially
     // patching the destination code segment.
