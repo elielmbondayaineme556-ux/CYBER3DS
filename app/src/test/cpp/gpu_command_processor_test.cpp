@@ -473,5 +473,22 @@ int main() {
             source.data(),source.size(),8,8,output.data(),output.size(),32,uploaded));
         assert(uploaded.data == saved.data && output == savedOutput);
     }
+    // A malformed textured triangle must not apply an earlier clear.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x12345678U));
+    std::vector<std::uint8_t> white(256U,255U);
+    cyber3ds::TextureView whiteView{};
+    std::vector<std::uint8_t> decoded(256U,0U);
+    assert(cyber3ds::decodeTiledTextureView(cyber3ds::TiledFormat::Rgba8,
+        white.data(),white.size(),8,8,decoded.data(),decoded.size(),32,whiteView));
+    assert(gpu.enqueueTexture(whiteView));
+    auto invalid = ta;
+    invalid.u = std::numeric_limits<float>::quiet_NaN();
+    assert(gpu.enqueueTriangle(invalid,tb,tc));
+    assert(fb.getPixel(1,1,color));
+    const auto beforeInvalid = color;
+    assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color == beforeInvalid);
+    gpu.reset();
     return 0;
 }
