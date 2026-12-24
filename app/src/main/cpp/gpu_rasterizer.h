@@ -26,6 +26,8 @@ struct RasterScissor final {
     bool enabled = false;
 };
 
+// Screen-space winding: positive signed area in the rasterizer's edge convention.
+enum class CullMode : std::uint8_t { None, Positive, Negative };
 struct RasterVertex final {
     float x;
     float y;
@@ -38,5 +40,5 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         const RasterVertex& a, const RasterVertex& b,
         const RasterVertex& c, DepthCompare compare = DepthCompare::Less,
         bool writeDepth = true, std::uint32_t colorMask = 0xFFFFFFFFU,
-        RasterScissor scissor = {}, RasterAlphaTest alphaTest = {}, RasterBlend blend = {}) noexcept;
+        RasterScissor scissor = {}, RasterAlphaTest alphaTest = {}, RasterBlend blend = {}, CullMode cull = CullMode::None) noexcept;
 } // namespace cyber3ds
