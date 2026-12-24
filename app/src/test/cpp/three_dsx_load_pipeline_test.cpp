@@ -134,5 +134,21 @@ int main() {
            ThreeDsxRelocationStatus::kInvalidBuffers);
     assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
 
+    // Relocation must never overwrite the source file, even partially.
+    auto sourceAliasFile = file;
+    auto sourceAliasBuffers = rejectedBuffers;
+    sourceAliasBuffers.code = sourceAliasFile.data() + 56U;
+    assert(applyThreeDsxRelocations(sourceAliasFile.data(), sourceAliasFile.size(),
+                                    sourceAliasBuffers, bases) ==
+           ThreeDsxRelocationStatus::kInvalidBuffers);
+    assert(sourceAliasFile == file);
+    assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
+
+    // Reject a page-rounded mapping that exceeds the 32-bit address space.
+    // Use a valid small segment at the final page as a boundary control.
+    const ThreeDsxSegmentBases finalPage{bases.code, bases.readOnly, 0xFFFFF000U};
+    assert(applyThreeDsxRelocations(file.data(), file.size(), rejectedBuffers, finalPage) ==
+           ThreeDsxRelocationStatus::kApplied);
+
     return 0;
 }
