@@ -22,6 +22,16 @@ int main() {
     assert(gpu.enqueueTriangle(a, d, c));
     assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
     assert(depth[15U * 400U + 15U] < 0.6F);
+    // A farther triangle must not overwrite the nearer one.
+    const RasterVertex farA{10.0F, 10.0F, 0.8F, 0x00FF00FFU};
+    const RasterVertex farB{50.0F, 10.0F, 0.8F, 0x00FF00FFU};
+    const RasterVertex farC{10.0F, 50.0F, 0.8F, 0x00FF00FFU};
+    assert(gpu.enqueueTriangle(farA, farB, farC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    std::uint32_t nearPixel = 0U;
+    assert(t.getPixel(15U, 15U, nearPixel));
+    assert((nearPixel >> 24U) > 250U);
+    assert(depth[15U * 400U + 15U] < 0.6F);
     assert(gpu.enqueueClear(0xABCDEFffU));
     assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
     assert(composeDualScreens(top.data(), top.size(), ts, bottom.data(),
