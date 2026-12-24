@@ -183,5 +183,17 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0x12345678U);
     assert(depth[2U*w+2U] == 1.0F);
+    // Overflow in triangle area must reject the entire batch before clearing.
+    gpu.reset();
+    assert(gpu.enqueueClear(0xFFFFFFFFU));
+    const float huge = std::numeric_limits<float>::max();
+    const cyber3ds::RasterVertex hugeA{0,0,0.25F,0U};
+    const cyber3ds::RasterVertex hugeB{huge,0,0.25F,0U};
+    const cyber3ds::RasterVertex hugeC{0,huge,0.25F,0U};
+    assert(gpu.enqueueTriangle(hugeA,hugeB,hugeC));
+    assert(!gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(gpu.pending() == 2U);
+    assert(fb.getPixel(2,2,color) && color == 0x12345678U);
+    assert(depth[2U*w+2U] == 1.0F);
     return 0;
 }
