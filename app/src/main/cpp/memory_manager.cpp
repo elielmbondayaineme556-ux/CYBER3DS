@@ -13,6 +13,12 @@ bool MemoryBudget::tryReserve(std::size_t bytes) noexcept {
     return true;
 }
 
+bool MemoryBudget::tryRelease(std::size_t bytes) noexcept {
+    if (bytes > reservedBytes_) return false;
+    reservedBytes_ -= bytes;
+    return true;
+}
+
 void MemoryBudget::release(std::size_t bytes) noexcept {
     reservedBytes_ = (bytes > reservedBytes_) ? 0 : reservedBytes_ - bytes;
 }
