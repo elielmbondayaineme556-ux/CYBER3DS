@@ -780,6 +780,25 @@ int main() {
         assert((cpu.cpsr & 0x20U) != 0U);
     }
 
+    // A partially aliased host bank must be rejected by the bridge.
+    ThreeDsxSegmentBuffers partialAlias = buffers;
+    partialAlias.readOnly = code.data() + 2U;
+    ThreeDsxArmMemoryView partialRejected(info, partialAlias, bases);
+    assert(!partialRejected.valid());
+
+    // A page-rounded segment extending beyond 32-bit space is invalid.
+    ThreeDsxInfo oversized = info;
+    oversized.dataSize = 0x1001U;
+    ThreeDsxSegmentBases overflowBases = bases;
+    overflowBases.data = 0xFFFFF000U;
+    // Capacity is checked first, so provide sufficient backing storage.
+    std::vector<std::uint8_t> largeData(oversized.dataSize);
+    ThreeDsxSegmentBuffers largeBuffers = buffers;
+    largeBuffers.data = largeData.data();
+    largeBuffers.dataCapacity = largeData.size();
+    ThreeDsxArmMemoryView overflowRejected(oversized, largeBuffers, overflowBases);
+    assert(!overflowRejected.valid());
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
