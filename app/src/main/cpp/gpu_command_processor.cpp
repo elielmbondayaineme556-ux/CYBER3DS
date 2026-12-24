@@ -160,8 +160,15 @@ bool GpuCommandProcessor::execute(Framebuffer& target, std::size_t width,
 
     // Validate the complete batch first: malformed later commands must not
     // leave a partially rendered frame behind.
+    bool validationTextured = textured_;
     for (std::size_t i = 0U; i < commandCount_; ++i) {
-        if (!validCommand(commands_[i])) return false;
+        const auto& command = commands_[i];
+        if (!validCommand(command)) return false;
+        if (command.type == GpuCommandType::SetTexture) validationTextured = command.textured;
+        if (command.type == GpuCommandType::Triangle && validationTextured &&
+            (!std::isfinite(command.a.u) || !std::isfinite(command.a.v) ||
+             !std::isfinite(command.b.u) || !std::isfinite(command.b.v) ||
+             !std::isfinite(command.c.u) || !std::isfinite(command.c.v))) return false;
     }
     TextureView texture = texture_;
     TextureWrap wrap = wrap_;
