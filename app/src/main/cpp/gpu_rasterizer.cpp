@@ -28,7 +28,9 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         width > target.width() || height > target.height() ||
         !depthBuffer || depthCount < width * height) return false;
     if (compare != DepthCompare::Less && compare != DepthCompare::LessEqual &&
-        compare != DepthCompare::Always) return false;
+        compare != DepthCompare::Always && compare != DepthCompare::Never &&
+        compare != DepthCompare::Equal && compare != DepthCompare::NotEqual &&
+        compare != DepthCompare::Greater && compare != DepthCompare::GreaterEqual) return false;
     const RasterVertex vertices[] = {a, b, c};
     for (const auto& v : vertices) {
         if (!std::isfinite(v.x) || !std::isfinite(v.y) ||
@@ -64,7 +66,12 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
             const std::size_t index = y * width + x;
             if (!std::isfinite(z) || !std::isfinite(depthBuffer[index]) ||
                 (compare == DepthCompare::Less && z >= depthBuffer[index]) ||
-                (compare == DepthCompare::LessEqual && z > depthBuffer[index])) continue;
+                (compare == DepthCompare::LessEqual && z > depthBuffer[index]) ||
+                compare == DepthCompare::Never ||
+                (compare == DepthCompare::Equal && z != depthBuffer[index]) ||
+                (compare == DepthCompare::NotEqual && z == depthBuffer[index]) ||
+                (compare == DepthCompare::Greater && z <= depthBuffer[index]) ||
+                (compare == DepthCompare::GreaterEqual && z < depthBuffer[index])) continue;
             const unsigned shifts[] = {24U, 16U, 8U, 0U};
             std::uint32_t rgba = 0U;
             for (const unsigned shift : shifts) {
