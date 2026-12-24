@@ -757,7 +757,7 @@ int main() {
     assert(writeArmRegister(failedPushState, 0U, 0xCAFEBABEU));
     const auto failedPush = executeArmThumbProgramStep(
             CpuTarget::kArm11, failedPushState, thumbStackMemory);
-    assert(failedPush == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(failedPush == ArmProgramStepStatus::kDataAbort);
     assert(readArmRegister(failedPushState, 13U, value) && value == 20U);
     assert(readArmRegister(failedPushState, 0U, value) && value == 0xCAFEBABEU);
     assert(thumbStackBytes[0U] == 0x01U && thumbStackBytes[1U] == 0xB4U);
@@ -773,7 +773,7 @@ int main() {
     assert(writeArmRegister(failedPopState, 0U, 0x12345678U));
     const auto failedPop = executeArmThumbProgramStep(
             CpuTarget::kArm11, failedPopState, thumbStackMemory);
-    assert(failedPop == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(failedPop == ArmProgramStepStatus::kDataAbort);
     assert(readArmRegister(failedPopState, 13U, value) && value == 16U);
     assert(readArmRegister(failedPopState, 0U, value) && value == 0x12345678U);
 
