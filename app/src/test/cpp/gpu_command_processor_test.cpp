@@ -113,5 +113,23 @@ int main() {
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
     assert(depth[2U*w+2U] == 0.25F);
+    // Scissor clips triangles, persists across batches, and resets to disabled.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueScissor({2U, 2U, 2U, 2U, true}));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(fb.getPixel(1,1,color) && color == 0x000000FFU);
+    assert(depth[1U*w+1U] == 1.0F);
+    assert(gpu.enqueueScissor({0U, 0U, 0U, 0U, true}));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color == 0x000000FFU);
+    gpu.reset();
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(1,1,color) && color == 0xFF0000FFU);
     return 0;
 }
