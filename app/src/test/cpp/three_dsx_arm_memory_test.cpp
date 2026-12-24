@@ -478,6 +478,25 @@ int main() {
         assert(cpu.cpsr == 0x20U);
     }
 
+    // Recover from an out-of-range Thumb instruction fetch by restoring PC.
+    loadedCode = {{0x2AU, 0x20U, 0U, 0U, 0U, 0U, 0U, 0U}}; // MOVS r0, #42
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code + 8U;
+        cpu.registers[0] = 0x12345678U;
+        const auto before = cpu.registers;
+        assert(executeArmThumbProgramStep(target, cpu, loadedView.bus()) ==
+               ArmProgramStepStatus::kFetchOutOfRange);
+        assert(cpu.registers == before && cpu.cpsr == 0x20U);
+        cpu.registers[kArmProgramCounter] = bases.code;
+        assert(executeArmThumbProgramStep(target, cpu, loadedView.bus()) ==
+               ArmProgramStepStatus::kExecuted);
+        assert(cpu.registers[0] == 42U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 2U);
+        assert((cpu.cpsr & 0x20U) != 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
