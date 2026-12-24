@@ -175,4 +175,21 @@ int main() {
             assert(depth[y * 400U + x] == 0.4F);
         }
     }
+    // Depth-only clear preserves color and permits subsequent geometry.
+    assert(gpu.enqueueClear(0x123456FFU));
+    assert(gpu.enqueueClearDepth(0.25F));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x123456FFU);
+    assert(depth[2U * 400U + 2U] == 0.25F);
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x123456FFU);
+    assert(gpu.enqueueClearDepth(1.0F));
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF0000FFU);
+    assert(!gpu.enqueueClearDepth(-0.1F));
+    assert(!gpu.enqueueClearDepth(1.1F));
+    assert(!gpu.enqueueClearDepth(std::numeric_limits<float>::quiet_NaN()));
+    assert(gpu.pending() == 0U);
 }
