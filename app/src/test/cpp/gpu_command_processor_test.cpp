@@ -161,5 +161,15 @@ int main() {
     assert(gpu.enqueueTriangle(translucentA,translucentB,translucentC));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(2,2,color) && color == 0xFF000080U);
+    // Additive blending saturates channels and rejects unknown enabled modes.
+    gpu.reset();
+    assert(!gpu.enqueueBlend({true, static_cast<cyber3ds::BlendMode>(255)}));
+    assert(gpu.pending() == 0U);
+    assert(gpu.enqueueClear(0xC00080FFU));
+    assert(gpu.enqueueBlend({true, cyber3ds::BlendMode::Additive}));
+    assert(gpu.enqueueTriangle(translucentA,translucentB,translucentC));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0080FFU);
+    assert(depth[2U*w+2U] == 0.25F);
     return 0;
 }
