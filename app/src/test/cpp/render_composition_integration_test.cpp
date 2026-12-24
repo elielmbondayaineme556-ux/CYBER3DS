@@ -3,6 +3,7 @@
 #include <cassert>
 #include <vector>
 #include <cstdint>
+#include <limits>
 
 int main() {
     using namespace cyber3ds;
@@ -41,6 +42,18 @@ int main() {
     assert(t.getPixel(15U, 15U, nearPixel));
     assert((nearPixel & 0x0000FF00U) > 0x0000FA00U);
     assert(depth[15U * 400U + 15U] < 0.3F);
+    // Invalid commands must not partially clear the framebuffer.
+    RasterVertex invalid = frontA;
+    invalid.depth = std::numeric_limits<float>::quiet_NaN();
+    assert(gpu.enqueueClear(0xFFFFFFFFU));
+    assert(gpu.enqueueTriangle(invalid, frontB, frontC));
+    assert(!gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(gpu.pending() == 2U);
+    assert(t.getPixel(15U, 15U, nearPixel));
+    assert((nearPixel & 0x0000FF00U) > 0x0000FA00U);
+    assert(depth[15U * 400U + 15U] < 0.3F);
+    gpu.reset();
+    assert(gpu.pending() == 0U);
     assert(gpu.enqueueClear(0xABCDEFffU));
     assert(gpu.execute(b, 320U, 240U, depth.data(), depth.size()));
     assert(composeDualScreens(top.data(), top.size(), ts, bottom.data(),
