@@ -5,7 +5,7 @@
 #include <cstdint>
 
 namespace cyber3ds {
-enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor, SetDepthCompare, SetDepthWrite, SetColorMask, SetScissor, SetAlphaTest };
+enum class GpuCommandType : std::uint8_t { Clear, Triangle, ClearDepth, ClearColor, SetDepthCompare, SetDepthWrite, SetColorMask, SetScissor, SetAlphaTest, SetBlend };
 struct GpuCommand final {
     GpuCommandType type = GpuCommandType::Clear;
     std::uint32_t color = 0U;
@@ -15,6 +15,7 @@ struct GpuCommand final {
     DepthCompare compare = DepthCompare::Less;
     RasterScissor scissor{};
     RasterAlphaTest alphaTest{};
+    RasterBlend blend{};
     RasterVertex a{}, b{}, c{};
 };
 
@@ -24,6 +25,7 @@ class GpuCommandProcessor final {
 public:
     static constexpr std::size_t kMaxCommands = 256U;
     bool enqueueClear(std::uint32_t rgba) noexcept;
+    bool enqueueBlend(RasterBlend blend) noexcept;
     bool enqueueAlphaTest(RasterAlphaTest alphaTest) noexcept;
     bool enqueueScissor(RasterScissor scissor) noexcept;
     bool enqueueDepthWrite(bool enabled) noexcept;
@@ -42,6 +44,7 @@ private:
     std::size_t commandCount_ = 0U;
     RasterScissor scissor_{};
     RasterAlphaTest alphaTest_{};
+    RasterBlend blend_{};
     bool writeDepth_ = true;
     std::uint32_t colorMask_ = 0xFFFFFFFFU;
     DepthCompare compare_ = DepthCompare::Less;
