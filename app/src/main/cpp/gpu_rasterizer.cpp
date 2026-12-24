@@ -44,7 +44,8 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
             return false;
     }
     const float area = edge(a, b, c.x, c.y);
-    if (!std::isfinite(area) || std::fabs(area) < 0.000001F) return true;
+    if (!std::isfinite(area)) return false;
+    if (std::fabs(area) < 0.000001F) return true;
     const float minX = std::min({a.x, b.x, c.x});
     const float maxX = std::max({a.x, b.x, c.x});
     const float minY = std::min({a.y, b.y, c.y});
