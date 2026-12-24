@@ -669,6 +669,20 @@ int main() {
         assert((cpu.cpsr & 0x20U) == 0U);
     }
 
+    // A failed Thumb BNE condition consumes a step and falls through.
+    loadedCode = {{0x00U, 0x20U, 0xFEU, 0xD1U, 0U, 0U, 0U, 0U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 2U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 2U && run.hasLastStep);
+        assert(run.lastStep == ArmProgramStepStatus::kConditionFailed);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+        assert((cpu.cpsr & 0x40000020U) == 0x40000020U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
