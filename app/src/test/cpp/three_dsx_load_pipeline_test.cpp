@@ -144,6 +144,21 @@ int main() {
     assert(sourceAliasFile == file);
     assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
 
+    // Absolute and relative tables must not patch the same word.
+    // Rejection must leave every segment unchanged.
+    auto overlapping = file;
+    put16(overlapping, 76U, 0U); // relative patch starts at code word zero
+    assert(applyThreeDsxRelocations(overlapping.data(), overlapping.size(),
+                                    rejectedBuffers, bases) ==
+           ThreeDsxRelocationStatus::kOverlappingRelocations);
+    assert(rejectedCode == codeBefore && rejectedReadOnly == roBefore && rejectedData == dataBefore);
+
+    // Empty entries may advance a cursor but must not count as patches.
+    const std::uint8_t emptyThenPatch[] = {0U, 0U, 0U, 0U, 0U, 0U, 1U, 0U,
+                                           1U, 0U, 1U, 0U};
+    assert(!threeDsxRelocationsOverlap(emptyThenPatch, 0U, 2U, 8U, 1U));
+    assert(threeDsxRelocationsOverlap(emptyThenPatch, 0U, 2U, 4U, 1U));
+
     // Reject a page-rounded mapping that exceeds the 32-bit address space.
     // Use a valid small segment at the final page as a boundary control.
     const ThreeDsxSegmentBases finalPage{bases.code, bases.readOnly, 0xFFFFF000U};
