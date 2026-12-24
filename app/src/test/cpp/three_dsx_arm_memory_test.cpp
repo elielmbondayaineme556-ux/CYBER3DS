@@ -607,6 +607,19 @@ int main() {
         assert(invalid.status == ArmProgramRunStatus::kInvalidStepLimit && !invalid.hasLastStep);
     }
 
+    // A32 BX enters Thumb within the same bounded execution budget.
+    loadedCode = {{0x10U, 0xFFU, 0x2FU, 0xE1U, 0x2AU, 0x21U, 0x00U, 0x00U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[0] = (bases.code + 4U) | 1U;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 2U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 2U && run.lastStep == ArmProgramStepStatus::kExecuted);
+        assert(cpu.registers[1] == 42U && cpu.registers[kArmProgramCounter] == bases.code + 6U);
+        assert((cpu.cpsr & 0x20U) != 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
