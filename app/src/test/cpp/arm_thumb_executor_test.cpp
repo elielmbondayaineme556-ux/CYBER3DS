@@ -305,5 +305,20 @@ int main() {
     assert(executeArmThumbInstruction(state, 0xB001U) == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[13] == 0U);
     assert(state.cpsr == savedCpsr);
+    // Exhaust all Thumb SP immediate encodings, including unsigned wraparound.
+    const std::uint32_t spValues[] = {0U, 1U, 0x1000U, 0x7FFFFFFFU, 0xFFFFFFFFU};
+    for (const auto sp : spValues) {
+        for (unsigned imm = 0; imm < 128U; ++imm) {
+            for (unsigned sub = 0; sub < 2U; ++sub) {
+                state.registers[13] = sp;
+                const auto flagsBefore = state.cpsr;
+                const auto opcode = static_cast<std::uint16_t>(0xB000U | (sub << 7U) | imm);
+                assert(executeArmThumbInstruction(state, opcode) == ArmThumbExecuteStatus::kExecuted);
+                const std::uint32_t offset = imm * 4U;
+                assert(state.registers[13] == (sub ? sp - offset : sp + offset));
+                assert(state.cpsr == flagsBefore);
+            }
+        }
+    }
     return 0;
 }
