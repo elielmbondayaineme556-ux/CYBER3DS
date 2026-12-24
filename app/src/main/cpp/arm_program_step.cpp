@@ -293,7 +293,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
         for (unsigned i = 0; i < count; ++i) {
             const std::uint32_t addr = start + i * 4U;
             if (pop ? !memory.read32(addr, values[i]) : !memory.canWrite32(addr))
-                return ArmProgramStepStatus::kFetchOutOfRange;
+                return ArmProgramStepStatus::kDataAbort;
         }
         for (unsigned i = 0; i < 8U; ++i) {
             if (!(mask & (1U << i))) continue;
@@ -344,7 +344,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
             } else ok = memory.read32(address, value);
             if (ok) state.registers[rd] = value;
         }
-        if (!ok) return ArmProgramStepStatus::kFetchOutOfRange;
+        if (!ok) return ArmProgramStepStatus::kDataAbort;
     } else if ((op & 0xE000U) == 0x6000U ||
                (op & 0xF000U) == 0x8000U ||
                (op & 0xF000U) == 0x9000U ||
@@ -379,7 +379,7 @@ ArmProgramStepStatus executeArmThumbProgramStep(
             else if (width == 2U) ok = memory.write16(address, static_cast<std::uint16_t>(value));
             else ok = memory.write32(address, value);
         }
-        if (!ok) return ArmProgramStepStatus::kFetchOutOfRange;
+        if (!ok) return ArmProgramStepStatus::kDataAbort;
     } else if ((op & 0xE000U) == 0x2000U) {
         const unsigned kind = (op >> 11U) & 3U;
         const unsigned rd = (op >> 8U) & 7U;
