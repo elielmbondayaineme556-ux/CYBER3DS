@@ -657,5 +657,20 @@ int main() {
         assert(depth[0] == 0.5F);
         gpu.reset();
     }
+    // Degenerate triangles are valid no-ops, not batch failures.
+    {
+        gpu.reset();
+        assert(gpu.enqueueClear(0x112233FFU));
+        assert(gpu.enqueueTriangle(a,a,b));
+        assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+        assert(gpu.pending() == 0U);
+        for (std::size_t y = 0; y < h; ++y) {
+            for (std::size_t x = 0; x < w; ++x) {
+                assert(fb.getPixel(x,y,color) && color == 0x112233FFU);
+                assert(depth[y*w+x] == 1.0F);
+            }
+        }
+        gpu.reset();
+    }
     return 0;
 }
