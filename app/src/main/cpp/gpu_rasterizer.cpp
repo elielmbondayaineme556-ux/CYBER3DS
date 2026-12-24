@@ -58,15 +58,16 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
                 (wa == 0.0F && !topLeft(b, c, area)) ||
                 (wb == 0.0F && !topLeft(c, a, area)) ||
                 (wc == 0.0F && !topLeft(a, b, area))) continue;
-            const float z = wa * a.depth + wb * b.depth + wc * c.depth;
+            const float z = a.depth + wb * (b.depth - a.depth) + wc * (c.depth - a.depth);
             const std::size_t index = y * width + x;
             if (!std::isfinite(z) || !std::isfinite(depthBuffer[index]) ||
                 z >= depthBuffer[index]) continue;
             const unsigned shifts[] = {24U, 16U, 8U, 0U};
             std::uint32_t rgba = 0U;
             for (const unsigned shift : shifts) {
-                const float value = wa * channel(a.rgba, shift) +
-                        wb * channel(b.rgba, shift) + wc * channel(c.rgba, shift);
+                const float ca = channel(a.rgba, shift);
+                const float value = ca + wb * (channel(b.rgba, shift) - ca) +
+                        wc * (channel(c.rgba, shift) - ca);
                 rgba = (rgba << 8U) | static_cast<std::uint8_t>(
                         std::max(0.0F, std::min(255.0F, std::round(value))));
             }
