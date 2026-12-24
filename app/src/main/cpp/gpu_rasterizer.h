@@ -8,6 +8,11 @@ namespace cyber3ds {
 // not a PICA200 command processor or a complete 3DS GPU implementation.
 enum class DepthCompare : std::uint8_t { Less, LessEqual, Always, Never, Equal, NotEqual, Greater, GreaterEqual };
 
+struct RasterScissor final {
+    std::size_t x = 0U, y = 0U, width = 0U, height = 0U;
+    bool enabled = false;
+};
+
 struct RasterVertex final {
     float x;
     float y;
@@ -19,5 +24,6 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         std::size_t height, float* depthBuffer, std::size_t depthCount,
         const RasterVertex& a, const RasterVertex& b,
         const RasterVertex& c, DepthCompare compare = DepthCompare::Less,
-        bool writeDepth = true, std::uint32_t colorMask = 0xFFFFFFFFU) noexcept;
+        bool writeDepth = true, std::uint32_t colorMask = 0xFFFFFFFFU,
+        RasterScissor scissor = {}) noexcept;
 } // namespace cyber3ds
