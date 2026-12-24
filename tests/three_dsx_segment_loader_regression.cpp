@@ -22,6 +22,16 @@ int main() {
     assert(cyber3ds::loadThreeDsxSegments(file, sizeof(file), b) == S::kInvalidOutputBuffer);
     assert(code[0] == 9 && code[1] == 9 && data[0] == 9);
     b.readOnly = ro;
+    // Reject source/destination aliasing before modifying any segment.
+    b.data = file + 56;
+    assert(cyber3ds::loadThreeDsxSegments(file, sizeof(file), b) == S::kInvalidOutputBuffer);
+    assert(code[0] == 9 && ro[0] == 9 && file[56] == 1);
+    b.data = data;
+    // A null destination for a nonempty segment must fail atomically.
+    b.readOnly = nullptr;
+    assert(cyber3ds::loadThreeDsxSegments(file, sizeof(file), b) == S::kInvalidOutputBuffer);
+    assert(code[0] == 9 && data[0] == 9);
+    b.readOnly = ro;
     assert(cyber3ds::loadThreeDsxSegments(file, sizeof(file), b) == S::kLoaded);
     assert(code[0] == 1 && code[3] == 4 && ro[0] == 5 && ro[1] == 6);
     assert(data[0] == 7 && data[1] == 8 && data[2] == 0 && data[3] == 0 && data[4] == 0);
