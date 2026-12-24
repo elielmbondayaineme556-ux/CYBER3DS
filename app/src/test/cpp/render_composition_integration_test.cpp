@@ -221,4 +221,25 @@ int main() {
     assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x00FF00FFU);
     assert(!gpu.enqueueDepthCompare(static_cast<DepthCompare>(255)));
 
+    // Depth writes can be disabled without disabling depth testing.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueDepthWrite(false));
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF0000FFU);
+    assert(depth[2U * 400U + 2U] == 1.0F);
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0x00FF00FFU);
+    assert(depth[2U * 400U + 2U] == 1.0F);
+    assert(gpu.enqueueDepthWrite(true));
+    assert(gpu.enqueueTriangle(flatA, flatB, flatC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(depth[2U * 400U + 2U] == 0.4F);
+    assert(gpu.enqueueDepthWrite(false));
+    assert(gpu.enqueueTriangle(otherA, otherB, otherC));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(2U, 2U, nearPixel) && nearPixel == 0xFF0000FFU);
+
 }
