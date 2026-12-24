@@ -131,5 +131,19 @@ int main() {
     assert(gpu.enqueueTriangle(a,b,c));
     assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
     assert(fb.getPixel(1,1,color) && color == 0xFF0000FFU);
+    // Alpha rejection must leave both color and depth untouched.
+    gpu.reset();
+    assert(gpu.enqueueClear(0x000000FFU));
+    assert(gpu.enqueueAlphaTest({true, cyber3ds::DepthCompare::Greater, 255U}));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0x000000FFU);
+    assert(depth[2U*w+2U] == 1.0F);
+    assert(gpu.enqueueAlphaTest({true, cyber3ds::DepthCompare::Equal, 255U}));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(depth[2U*w+2U] == 0.25F);
+    assert(!gpu.enqueueAlphaTest({true, static_cast<cyber3ds::DepthCompare>(255), 0U}));
     return 0;
 }
