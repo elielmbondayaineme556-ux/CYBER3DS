@@ -13,3 +13,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_segment_loader_regression.cpp -o /tmp/loader_test
           /tmp/loader_test
+      - name: Compile and run ARM memory view regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_arm_memory_view_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/view_test
+          /tmp/view_test
