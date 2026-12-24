@@ -811,6 +811,25 @@ int main() {
     ThreeDsxArmMemoryView overflowRejected(oversized, largeBuffers, overflowBases);
     assert(!overflowRejected.valid());
 
+    // Observable synthetic homebrew output: MOV r0,#42; STR r0,[r1].
+    // This writes a result to guest RAM, not to a real 3DS display.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        loadedCode = {{0x2AU, 0x00U, 0xA0U, 0xE3U, 0x00U, 0x00U, 0x81U, 0xE5U}};
+        assert(loadedView.bus().write32(bases.data, 0U));
+        ArmCpuState cpu{};
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[1] = bases.data;
+        const auto first = runArmInterworkingProgram(target, cpu, loadedView.bus(), 1U);
+        assert(first.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(first.completedSteps == 1U);
+        assert(loadedView.bus().read32(bases.data, word) && word == 0U);
+        const auto second = runArmInterworkingProgram(target, cpu, loadedView.bus(), 1U);
+        assert(second.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(second.completedSteps == 1U);
+        assert(loadedView.bus().read32(bases.data, word) && word == 42U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
