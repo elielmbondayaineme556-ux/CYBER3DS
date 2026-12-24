@@ -652,6 +652,23 @@ int main() {
         assert((cpu.cpsr & 0x20U) == 0U);
     }
 
+    // A skipped conditional A32 instruction still consumes one mixed-run step.
+    loadedCode = {{0x00U, 0x47U, 0U, 0U, 0x2AU, 0x10U, 0xA0U, 0x03U}};
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U; // Thumb, Z clear
+        cpu.registers[kArmProgramCounter] = bases.code;
+        cpu.registers[0] = bases.code + 4U;
+        cpu.registers[1] = 7U;
+        const auto run = runArmInterworkingProgram(target, cpu, loadedView.bus(), 2U);
+        assert(run.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(run.completedSteps == 2U && run.hasLastStep);
+        assert(run.lastStep == ArmProgramStepStatus::kConditionFailed);
+        assert(cpu.registers[1] == 7U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 8U);
+        assert((cpu.cpsr & 0x20U) == 0U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
