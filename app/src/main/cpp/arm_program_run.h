@@ -29,4 +29,17 @@ ArmProgramRunResult runArmA32Program(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
         std::uint32_t maxSteps) noexcept;
 
+// Bounded Thumb execution uses the same step budget as A32.
+struct ThumbProgramRunResult {
+    ArmProgramRunStatus status;
+    std::uint32_t requestedSteps;
+    std::uint32_t completedSteps;
+    bool hasLastStep;
+    ArmProgramStepStatus lastStep;
+};
+
+ThumbProgramRunResult runArmThumbProgram(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        std::uint32_t maxSteps) noexcept;
+
 }  // namespace cyber3ds
