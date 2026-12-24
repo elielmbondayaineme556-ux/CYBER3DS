@@ -5,6 +5,7 @@ on:
       - 'app/src/main/cpp/memory_manager.*'
       - 'tests/memory_budget_checked_test.cpp'
       - 'tests/arm_memory_banks_test.cpp'
+      - 'tests/arm_bus_address_boundary_test.cpp'
       - 'tests/input_port_snapshot_test.cpp'
       - 'app/src/main/cpp/arm_memory_bus.*'
       - 'app/src/main/cpp/input_port.*'
@@ -27,3 +28,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror tests/input_port_snapshot_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/input_port_test
           /tmp/input_port_test
+      - name: Compile and run memory address boundary test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp tests/arm_bus_address_boundary_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/memory_boundary_test
+          /tmp/memory_boundary_test
