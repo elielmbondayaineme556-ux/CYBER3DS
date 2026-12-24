@@ -98,4 +98,10 @@ int main() {
     assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
     assert(gpu.pending() == 0U);
     assert(t.getPixel(0U, 0U, nearPixel) && nearPixel == 0x556677FFU);
+    // A corrupt depth sample must not be overwritten by a triangle.
+    depth[15U * 400U + 15U] = std::numeric_limits<float>::quiet_NaN();
+    assert(gpu.enqueueTriangle(a, d, c));
+    assert(gpu.execute(t, 400U, 240U, depth.data(), depth.size()));
+    assert(t.getPixel(15U, 15U, nearPixel) && nearPixel == 0x556677FFU);
+    assert(depth[15U * 400U + 15U] != depth[15U * 400U + 15U]);
 }
