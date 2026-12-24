@@ -47,5 +47,20 @@ int main() {
     assert(!gpu.enqueueClear(0U));
     gpu.reset();
     assert(gpu.pending() == 0U);
+    // Renderer state persists across successful batches and reset restores defaults.
+    assert(gpu.enqueueClear(0x112233FFU));
+    assert(gpu.enqueueDepthCompare(cyber3ds::DepthCompare::Always));
+    assert(gpu.enqueueDepthWrite(false));
+    assert(gpu.enqueueColorMask(0xFF000000U));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF2233FFU);
+    assert(depth[2U*w+2U] == 1.0F);
+    gpu.reset();
+    assert(gpu.enqueueTriangle(a,b,c));
+    assert(gpu.execute(fb,w,h,depth.data(),depth.size()));
+    assert(fb.getPixel(2,2,color) && color == 0xFF0000FFU);
+    assert(depth[2U*w+2U] == 0.25F);
     return 0;
 }
