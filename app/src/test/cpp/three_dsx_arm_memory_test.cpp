@@ -514,6 +514,30 @@ int main() {
         assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
     }
 
+    // Run a bounded Thumb sequence, then stop at an unsupported fetch.
+    loadedCode = {{0x2AU, 0x20U, 0x01U, 0x30U, 0U, 0U, 0U, 0U}}; // MOVS r0,#42; ADDS r0,#1
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x20U;
+        cpu.registers[kArmProgramCounter] = bases.code;
+        const auto initial = cpu.registers;
+        const auto invalid = runArmThumbProgram(target, cpu, loadedView.bus(), 0U);
+        assert(invalid.status == ArmProgramRunStatus::kInvalidStepLimit);
+        assert(!invalid.hasLastStep && invalid.completedSteps == 0U);
+        assert(cpu.registers == initial);
+        const auto first = runArmThumbProgram(target, cpu, loadedView.bus(), 2U);
+        assert(first.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(first.completedSteps == 2U && first.hasLastStep);
+        assert(first.lastStep == ArmProgramStepStatus::kExecuted);
+        assert(cpu.registers[0] == 43U);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+        const auto stopped = runArmThumbProgram(target, cpu, loadedView.bus(), 1U);
+        assert(stopped.status == ArmProgramRunStatus::kStoppedOnError);
+        assert(stopped.completedSteps == 0U && stopped.hasLastStep);
+        assert(stopped.lastStep == ArmProgramStepStatus::kFetchOutOfRange);
+        assert(cpu.registers[kArmProgramCounter] == bases.code + 4U);
+    }
+
     std::cout << "3DSX ARM memory bridge tests passed\n";
     return 0;
 }
