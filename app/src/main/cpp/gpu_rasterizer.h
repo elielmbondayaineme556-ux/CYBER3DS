@@ -1,5 +1,6 @@
 #pragma once
 #include "framebuffer.h"
+#include "texture_sampler.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -33,6 +34,7 @@ struct RasterVertex final {
     float y;
     float depth;
     std::uint32_t rgba;
+    double u = 0.0, v = 0.0;
 };
 
 bool rasterizeTriangle(Framebuffer& target, std::size_t width,
@@ -40,5 +42,6 @@ bool rasterizeTriangle(Framebuffer& target, std::size_t width,
         const RasterVertex& a, const RasterVertex& b,
         const RasterVertex& c, DepthCompare compare = DepthCompare::Less,
         bool writeDepth = true, std::uint32_t colorMask = 0xFFFFFFFFU,
-        RasterScissor scissor = {}, RasterAlphaTest alphaTest = {}, RasterBlend blend = {}, CullMode cull = CullMode::None) noexcept;
+        RasterScissor scissor = {}, RasterAlphaTest alphaTest = {}, RasterBlend blend = {}, CullMode cull = CullMode::None,
+        const TextureView* texture = nullptr, TextureWrap wrap = TextureWrap::Clamp) noexcept;
 } // namespace cyber3ds
