@@ -4,6 +4,9 @@ on:
     paths:
       - 'app/src/main/cpp/memory_manager.*'
       - 'tests/memory_budget_checked_test.cpp'
+      - 'tests/arm_memory_banks_test.cpp'
+      - 'app/src/main/cpp/arm_memory_bus.*'
+      - 'app/src/main/cpp/input_port.*'
       - '.github/workflows/memory-budget-check.yml'
   workflow_dispatch:
 jobs:
@@ -15,3 +18,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror tests/memory_budget_checked_test.cpp app/src/main/cpp/memory_manager.cpp -o /tmp/memory_budget_test
           /tmp/memory_budget_test
+      - name: Compile and run memory bank test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/arm_memory_banks_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/memory_banks_test
+          /tmp/memory_banks_test
