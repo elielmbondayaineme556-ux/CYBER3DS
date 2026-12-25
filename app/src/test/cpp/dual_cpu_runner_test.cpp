@@ -20,7 +20,12 @@ int main() {
         return false;
     });
     assert(stopped.stopped && stopped.slicesCompleted == 0U);
+    // A declined ARM11 slice must remain next when execution resumes.
+    auto resumed = runner.run(state, 1U, execute);
+    assert(resumed.lastCpu == CpuId::Arm11 && resumed.slicesCompleted == 1U);
+    assert(state.arm11.registers[0] == 6U);
     runner.reset();
     auto again = runner.run(state, 1U, execute);
     assert(again.lastCpu == CpuId::Arm9 && again.slicesCompleted == 1U);
+    assert(state.arm9.registers[0] == 9U);
 }
