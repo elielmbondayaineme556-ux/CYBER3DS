@@ -81,6 +81,32 @@ int main() {
     assert(plan.totalReservedBytes == preservedTotal);
     putLe32(bytes.data() + 0x210U, 0x00100000U);
 
+    // BSS must fit after initialized data in its reserved pages.
+    putLe32(bytes.data() + 0x23CU, 1U);
+    assert(planReadableCxiProcess(executable, plan) ==
+           CxiProcessPlanStatus::kInvalidSegment); // no data segment
+    assert(plan.totalReservedBytes == preservedTotal);
+    putLe32(bytes.data() + 0x218U, 0U);
+    putLe32(bytes.data() + 0x214U, 0U);
+    putLe32(bytes.data() + 0x210U, 0U);
+    putLe32(bytes.data() + 0x230U, 0x00300000U);
+    putLe32(bytes.data() + 0x234U, 1U);
+    putLe32(bytes.data() + 0x238U, 4U);
+    putLe32(bytes.data() + 0x23CU, 4092U);
+    assert(planReadableCxiProcess(executable, plan) == CxiProcessPlanStatus::kValid);
+    const auto validTotal = plan.totalReservedBytes;
+    putLe32(bytes.data() + 0x23CU, 4093U);
+    assert(planReadableCxiProcess(executable, plan) ==
+           CxiProcessPlanStatus::kInvalidSegment);
+    assert(plan.totalReservedBytes == validTotal);
+    putLe32(bytes.data() + 0x23CU, 0U);
+    putLe32(bytes.data() + 0x230U, 0U);
+    putLe32(bytes.data() + 0x234U, 0U);
+    putLe32(bytes.data() + 0x238U, 0U);
+    putLe32(bytes.data() + 0x210U, 0x00100000U);
+    putLe32(bytes.data() + 0x214U, 1U);
+    putLe32(bytes.data() + 0x218U, 4U);
+    assert(planReadableCxiProcess(executable, plan) == CxiProcessPlanStatus::kValid);
     // Compressed .code is explicitly rejected until a decoder is integrated.
     bytes[0x20DU] = 1U;
     assert(planReadableCxiProcess(executable, plan) ==
