@@ -58,7 +58,8 @@ int main() {
     assert(readRomFsNameUtf16(section, info, file.nameOffsetInLevel3,
         file.nameLengthBytes, name.data(), 1U, written) ==
         RomFsAccessStatus::kBufferTooSmall);
-    assert(written == 77U);
+    // Output count is reset on every call, including failures.
+    assert(written == 0U);
 
     BoundedReader payload;
     assert(createRomFsFileReader(section, info, file, payload) ==
