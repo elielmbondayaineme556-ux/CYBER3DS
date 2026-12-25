@@ -15,4 +15,15 @@ int main() {
     assert(out[1].left==10 && out[1].right==20);
     assert(out[2].left==0 && out[2].right==0);
     assert(a.size()==0 && b.size()==0);
+    // Refill after wraparound and verify FIFO ordering across partial renders.
+    assert(a.push({1,2}));
+    assert(a.push({3,4}));
+    assert(mixQueuedPcm(a,b,out,1));
+    assert(out[0].left==1 && out[0].right==2);
+    assert(a.push({5,6}));
+    assert(!a.push({7,8}));
+    assert(mixQueuedPcm(a,b,out,2));
+    assert(out[0].left==3 && out[0].right==4);
+    assert(out[1].left==5 && out[1].right==6);
+    assert(a.size()==0 && b.size()==0);
 }
