@@ -290,4 +290,27 @@ int main() {
         assert(emptyCalls == 1);
     }
     emptyName[0] = savedNameByte;
+
+    // Synthetic SVC bridge: dispatch once and restore the caller's mode/PC.
+    {
+        std::array<std::uint8_t,4> op{{0x2A,0,0,0xEF}};
+        std::array<std::uint8_t,4> name{{'t','e','s',0}};
+        ThreeDsxInfo info{}; info.codeSize=4; info.dataSize=4;
+        ThreeDsxSegmentBuffers buf{op.data(),4,nullptr,0,name.data(),4};
+        ThreeDsxSegmentBases base{0x100000,0x101000,0x102000};
+        ArmCpuState cpu{}; ArmExceptionContext ctx{};
+        std::array<ArmInterruptLines,1> lines{};
+        auto session=runThreeDsxSession(info,buf,base,0,ArmInstructionSetState::kA32,
+            cpu,ctx,lines.data(),1,1,0,nullptr,true);
+        assert(session.status==ThreeDsxSessionStatus::kSoftwareInterrupt);
+        cpu.registers[0]=base.data; cpu.registers[2]=0;
+        PrototypeServiceBridge<1,8> bridge; int calls=0;
+        assert(bridge.registry().registerService("tes",receiveEmptyPayload,&calls)==ServiceDispatchStatus::kDispatched);
+        GuestServiceAdapter<1,8> adapter(bridge);
+        assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
+        assert(calls==1 && cpu.registers[kArmProgramCounter]==base.code+4);
+        assert((cpu.cpsr & 0x1F)==0x1F);
+        assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kInvalidPayload);
+        assert(calls==1);
+    }
 }
