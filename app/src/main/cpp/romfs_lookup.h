@@ -164,8 +164,7 @@ inline RomFsLookupStatus resolveRomFsFilePath(
             section, info, currentDirectory, components[i].name,
             components[i].codeUnits, next);
         if (status != RomFsLookupStatus::kFound) return status;
-        currentDirectory = static_cast<std::uint32_t>(
-            next.nameOffsetInLevel3 - info.tables[1U].offsetBytes - 0x18U);
+        currentDirectory = next.recordOffset;
     }
 
     const RomFsPathComponent& leaf = components[componentCount - 1U];
