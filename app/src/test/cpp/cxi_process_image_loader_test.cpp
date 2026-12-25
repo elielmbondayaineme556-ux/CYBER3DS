@@ -27,7 +27,7 @@ int main() {
     BoundedReader code(source, 0U, 4U);
     CxiProcessImagePlan plan{};
     plan.segments[0] = CxiCodeSegment{0x00100000U, 1U, 2U, 0x1000U};
-    plan.segments[1] = CxiCodeSegment{0x00102000U, 1U, 2U, 0x1000U};
+    plan.segments[2] = CxiCodeSegment{0x00102000U, 1U, 2U, 0x1000U};
     plan.bssSizeBytes = 4U;
 
     std::array<std::uint8_t, 8U> scratch{};
@@ -43,10 +43,21 @@ int main() {
         assert(destination[i] == 0U);
     assert(loaded.codeBytes == 4U && loaded.bssOffsetBytes == 4U);
     assert(loaded.bssBytes == 4U);
+    assert(loaded.bssVirtualAddress == 0x00102002U);
     assert(loaded.segments[0].imageOffsetBytes == 0U);
-    assert(loaded.segments[1].imageOffsetBytes == 2U);
+    assert(loaded.segments[2].imageOffsetBytes == 2U);
 
     const auto preserved = loaded.codeBytes;
+    plan.segments[2].reservedBytes = 4U;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    plan.segments[2].reservedBytes = 0x1000U;
+    plan.compressedCode = true;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    plan.compressedCode = false;
     destination.fill(0x5AU);
     assert(loadPlannedCxiImage(plan, code, scratch.data(), 3U,
                                destination.data(), destination.size(), loaded) ==
