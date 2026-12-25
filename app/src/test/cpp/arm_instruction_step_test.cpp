@@ -337,6 +337,22 @@ int main() {
     auto bad = executeArmThumbAddSubtract(0x2000U, CpuTarget::kArm11, ts);
     assert(bad.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
     assert(ts.registers == tsSnapshot.registers && ts.cpsr == tsSnapshot.cpsr);
+
+    // High-register MOV, ADD and CMP.
+    ArmCpuState hi{};
+    writeArmInstructionSetState(hi, ArmInstructionSetState::kThumb);
+    hi.registers[8] = 9U;
+    hi.registers[1] = 4U;
+    auto hm = executeArmThumbHighRegister(0x4640U, CpuTarget::kArm11, hi);
+    assert(hm.value == 9U && hi.registers[0] == 9U);
+    auto ha = executeArmThumbHighRegister(0x4480U, CpuTarget::kArm11, hi);
+    assert(ha.value == 18U && hi.registers[8] == 18U);
+    auto hc = executeArmThumbHighRegister(0x4588U, CpuTarget::kArm9, hi);
+    assert(hc.value == 14U && hi.registers[8] == 18U);
+    hi.registers[15] = 0x1000U;
+    hi.registers[0] = 0x2001U;
+    auto hp = executeArmThumbHighRegister(0x4687U, CpuTarget::kArm11, hi);
+    assert(hp.value == 0x2000U && hi.registers[15] == 0x2000U);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
