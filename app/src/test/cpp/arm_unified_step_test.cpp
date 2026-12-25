@@ -47,6 +47,23 @@ int main() {
     assert(ldrh.kind == ArmUnifiedStepKind::kMemoryTransfer);
     assert(ldrh.memoryStatus == ArmMemoryTransferStatus::kExecuted);
     assert(readArmRegister(state, 3U, value) && value == 0xBEEFU);
+    // Signed extra transfers also pass through the unified A32 dispatcher.
+    assert(memory.write8(25U, 0x80U));
+    const auto ldrsb = executeArmA32UnifiedStep(0xE1D140D1U,
+            CpuTarget::kArm11, state, memory);
+    assert(ldrsb.kind == ArmUnifiedStepKind::kMemoryTransfer);
+    assert(ldrsb.memoryStatus == ArmMemoryTransferStatus::kExecuted);
+    assert(ldrsb.value == 0xFFFFFF80U);
+    assert(readArmRegister(state, 4U, value) && value == 0xFFFFFF80U);
+
+    assert(memory.write16(26U, 0x8001U));
+    const auto ldrsh = executeArmA32UnifiedStep(0xE1D150F2U,
+            CpuTarget::kArm11, state, memory);
+    assert(ldrsh.kind == ArmUnifiedStepKind::kMemoryTransfer);
+    assert(ldrsh.memoryStatus == ArmMemoryTransferStatus::kExecuted);
+    assert(ldrsh.value == 0xFFFF8001U);
+    assert(readArmRegister(state, 5U, value) && value == 0xFFFF8001U);
+
     const auto branch = executeArmA32UnifiedStep(0xEA000002U,
             CpuTarget::kArm11, state, memory);
     assert(branch.kind == ArmUnifiedStepKind::kBranch);
