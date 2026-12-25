@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include "bounded_reader.h"
 
 namespace cyber3ds {
 
@@ -34,8 +35,8 @@ inline std::uint32_t readExeFsLe32(const std::uint8_t* p) noexcept {
 
 // Inspects an already-readable ExeFS section. File offsets are relative to
 // the data area immediately after the 0x200-byte ExeFS header.
-inline ExeFsStatus inspectExeFs(const std::uint8_t* bytes, std::size_t length,
-                                ExeFsInfo& out) noexcept {
+inline ExeFsStatus inspectExeFsHeader(const std::uint8_t* bytes, std::uint64_t length,
+                                      ExeFsInfo& out) noexcept {
     constexpr std::size_t kHeaderSize = 0x200U;
     constexpr std::size_t kEntrySize = 0x10U;
     constexpr std::size_t kEntryCount = 10U;
@@ -79,6 +80,25 @@ inline ExeFsStatus inspectExeFs(const std::uint8_t* bytes, std::size_t length,
     }
     out = info;
     return ExeFsStatus::kValid;
+}
+
+// Buffer-based compatibility entry point.
+inline ExeFsStatus inspectExeFs(const std::uint8_t* bytes, std::size_t length,
+                                ExeFsInfo& out) noexcept {
+    return inspectExeFsHeader(bytes, static_cast<std::uint64_t>(length), out);
+}
+
+// Reads only the fixed ExeFS header; the section body remains on the source.
+inline ExeFsStatus inspectExeFs(const BoundedReader& section,
+                                ExeFsInfo& out) noexcept {
+    constexpr std::size_t kHeaderSize = 0x200U;
+    if (!section.valid()) return ExeFsStatus::kInvalidBuffer;
+    if (section.sizeBytes() < kHeaderSize)
+        return ExeFsStatus::kTruncatedHeader;
+    std::array<std::uint8_t, kHeaderSize> header{};
+    if (!section.read(0U, header.data(), header.size()))
+        return ExeFsStatus::kInvalidBuffer;
+    return inspectExeFsHeader(header.data(), section.sizeBytes(), out);
 }
 
 } // namespace cyber3ds
