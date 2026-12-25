@@ -421,6 +421,36 @@ int main() {
     auto bf = executeArmThumbByteTransfer(0x7902U, CpuTarget::kArm11, bytes, br, bw, &byteBus);
     assert(bf.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(bytes.registers == byteSnapshot.registers && bytes.cpsr == byteSnapshot.cpsr);
+
+    // Thumb halfword transfers: truncation, zero extension, alignment and bus failure.
+    struct HalfBus { std::uint16_t value; } halfBus{0U};
+    auto hw = [](void* ctx, std::uint32_t addr, std::uint16_t value) noexcept {
+        if (addr != 0x1006U) return false;
+        static_cast<HalfBus*>(ctx)->value = value;
+        return true;
+    };
+    auto hr = [](void* ctx, std::uint32_t addr, std::uint16_t& value) noexcept {
+        if (addr != 0x1006U) return false;
+        value = static_cast<HalfBus*>(ctx)->value;
+        return true;
+    };
+    ArmCpuState half{};
+    writeArmInstructionSetState(half, ArmInstructionSetState::kThumb);
+    half.registers[1] = 0x1000U;
+    half.registers[0] = 0x1234ABCDU;
+    auto hs = executeArmThumbHalfwordTransfer(0x80C8U, CpuTarget::kArm11, half, hr, hw, &halfBus);
+    assert(hs.execution_status == ArmExecutionStatus::kExecuted && halfBus.value == 0xABCDU);
+    auto hl = executeArmThumbHalfwordTransfer(0x88CAU, CpuTarget::kArm9, half, hr, hw, &halfBus);
+    assert(hl.execution_status == ArmExecutionStatus::kExecuted && half.registers[2] == 0xABCDU);
+    const ArmCpuState halfSnapshot = half;
+    auto hf = executeArmThumbHalfwordTransfer(0x8902U, CpuTarget::kArm11, half, hr, hw, &halfBus);
+    assert(hf.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(half.registers == halfSnapshot.registers && half.cpsr == halfSnapshot.cpsr);
+    half.registers[1] = 0x1001U;
+    const ArmCpuState oddSnapshot = half;
+    auto ho = executeArmThumbHalfwordTransfer(0x88CAU, CpuTarget::kArm11, half, hr, hw, &halfBus);
+    assert(ho.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(half.registers == oddSnapshot.registers && half.cpsr == oddSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
