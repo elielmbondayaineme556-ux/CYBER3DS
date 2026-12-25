@@ -192,7 +192,7 @@ int main() {
     assert(unknownSvc.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
     // Re-prepare reloads the data segment, so restore the synthetic service
     // name and payload after the session has been prepared.
-    data[0] = 'x'; data[1] = 0; data[2] = 1;
+    data[0] = 'x'; data[1] = 0; data[2] = 3;
     cpu.registers[0] = bases.data;
     cpu.registers[1] = bases.data + 2U;
     cpu.registers[2] = 1U;
