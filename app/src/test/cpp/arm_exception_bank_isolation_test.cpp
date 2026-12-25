@@ -54,10 +54,14 @@ int main() {
             cpu.registers[13] = 0x100000U + sourceIndex;
             cpu.registers[14] = 0x200000U + sourceIndex;
 
-            const auto sourceEntry = planArmException(
-                    ArmExceptionKind::kIrq, 0U, cpu.cpsr, 0x300000U);
-            auto sourcePlan = sourceEntry;
-            sourcePlan.newCpsr = (sourcePlan.newCpsr & ~0x1FU) | sourceMode;
+            const auto sourceKind =
+                    sourceMode == 0x11U ? ArmExceptionKind::kFiq :
+                    sourceMode == 0x12U ? ArmExceptionKind::kIrq :
+                    sourceMode == 0x13U ? ArmExceptionKind::kSoftwareInterrupt :
+                    sourceMode == 0x17U ? ArmExceptionKind::kDataAbort :
+                                          ArmExceptionKind::kUndefined;
+            const auto sourcePlan = planArmException(
+                    sourceKind, 0U, cpu.cpsr, 0x300000U);
             assert(enterArmException(cpu, context, sourcePlan));
 
             const auto activeSp = 0x400000U + sourceIndex;
