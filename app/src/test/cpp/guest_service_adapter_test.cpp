@@ -27,5 +27,18 @@ int main() {
     assert(adapter.submit(bus, 0, std::numeric_limits<std::uint32_t>::max(), 2) == ServiceDispatchStatus::kInvalidPayload);
     assert(adapter.submit(bus, std::numeric_limits<std::uint32_t>::max(), 0, 0) == ServiceDispatchStatus::kInvalidName);
     assert(counter.calls == 2);
+    // Eight-character names are valid; nine without a terminator are not.
+    const std::uint8_t eight[] = {'1','2','3','4','5','6','7','8',0};
+    for (unsigned i = 0; i < sizeof eight; ++i) assert(bus.write8(8+i, eight[i]));
+    assert(bridge.registry().registerService("12345678", handle, &counter) == ServiceDispatchStatus::kDispatched);
+    assert(adapter.submit(bus, 8, 0, 0) == ServiceDispatchStatus::kDispatched);
+    assert(counter.calls == 3);
+    assert(bus.write8(16, '9'));
+    assert(adapter.submit(bus, 8, 0, 0) == ServiceDispatchStatus::kInvalidName);
+    assert(bus.write8(8, 0));
+    assert(adapter.submit(bus, 8, 0, 0) == ServiceDispatchStatus::kInvalidName);
+    assert(bus.write8(8, 0x20));
+    assert(adapter.submit(bus, 8, 0, 0) == ServiceDispatchStatus::kInvalidName);
+    assert(counter.calls == 3);
     return 0;
 }
