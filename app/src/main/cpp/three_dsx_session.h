@@ -9,7 +9,7 @@ namespace cyber3ds {
 // Buffers must remain alive and unchanged by other threads during execution.
 // This is a prototype, not a 3DS operating system or commercial game loader.
 enum class ThreeDsxSessionStatus {
-    kInvalidMemory, kInvalidEntry, kExecutionStopped, kBudgetReached
+    kInvalidMemory, kInvalidEntry, kExecutionStopped, kBudgetReached, kSoftwareInterrupt
 };
 struct ThreeDsxSessionResult {
     ThreeDsxSessionStatus status;
@@ -49,7 +49,9 @@ inline ThreeDsxSessionResult runThreeDsxSession(
     exceptions = ArmExceptionContext{};
     result.execution = runArmWithInterrupts(CpuTarget::kArm11, cpu,
             memory.bus(), exceptions, samples, sampleCount, cycles, vectorBase, stopOnSoftwareInterrupt);
-    result.status = result.execution.status == ArmInterruptRunStatus::kCycleLimitReached
+    result.status = result.execution.status == ArmInterruptRunStatus::kSoftwareInterrupt
+            ? ThreeDsxSessionStatus::kSoftwareInterrupt
+            : result.execution.status == ArmInterruptRunStatus::kCycleLimitReached
             ? ThreeDsxSessionStatus::kBudgetReached
             : ThreeDsxSessionStatus::kExecutionStopped;
     return result;
@@ -67,7 +69,9 @@ inline ThreeDsxSessionResult resumeThreeDsxSession(
     if (!memory.valid()) return result;
     result.execution = runArmWithInterrupts(CpuTarget::kArm11, cpu,
             memory.bus(), exceptions, samples, sampleCount, cycles, vectorBase, stopOnSoftwareInterrupt);
-    result.status = result.execution.status == ArmInterruptRunStatus::kCycleLimitReached
+    result.status = result.execution.status == ArmInterruptRunStatus::kSoftwareInterrupt
+            ? ThreeDsxSessionStatus::kSoftwareInterrupt
+            : result.execution.status == ArmInterruptRunStatus::kCycleLimitReached
             ? ThreeDsxSessionStatus::kBudgetReached
             : ThreeDsxSessionStatus::kExecutionStopped;
     return result;

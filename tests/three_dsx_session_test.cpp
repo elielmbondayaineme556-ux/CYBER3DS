@@ -48,6 +48,7 @@ int main() {
         std::array<ArmInterruptLines,2> lines{};
         auto y = runThreeDsxSession(si,sb,base,0,ArmInstructionSetState::kA32,
             sc,se,lines.data(),lines.size(),2,0,nullptr,true);
+        assert(y.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
         assert(y.execution.status == ArmInterruptRunStatus::kSoftwareInterrupt);
         assert(y.execution.completedCycles == 1 && y.execution.takenExceptions == 1);
         assert(y.execution.lastSoftwareInterruptImmediate == 0x2AU);
