@@ -43,6 +43,15 @@ int main() {
     BoundedReader shortPartition(source, 0U, 0x5FFU);
     assert(inspectExHeader(shortPartition, ncch, views) ==
            ExHeaderStatus::kInvalidDeclaredSize);
+    // Failed inspections must not partially replace a previously valid view.
+    assert(views.totalSizeBytes == 0x400U);
+    assert(views.systemControlInfo.baseOffset() == 0x200U);
+    assert(views.accessControlInfo.baseOffset() == 0x400U);
+
+    BoundedReader emptyReader;
+    assert(inspectExHeader(emptyReader, ncch, views) ==
+           ExHeaderStatus::kInvalidReader);
+    assert(views.totalSizeBytes == 0x400U);
 
     FailingSource failing;
     BoundedReader unreadable(failing, 0U, failing.sizeBytes());
