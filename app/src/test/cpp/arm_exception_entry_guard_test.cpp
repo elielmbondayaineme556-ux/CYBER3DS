@@ -25,7 +25,7 @@ int main() {
     assert(!enterArmException(cpu, ctx, plan));
     assert(cpu.cpsr == 0U && cpu.registers[15] == 0x300U);
     // Masked IRQ delivery must leave CPU state and exception banks untouched.
-    cpu.cpsr = 0x9FU; // System mode, IRQ and FIQ masked.
+    cpu.cpsr = 0xDFU; // System mode, IRQ and FIQ masked.
     cpu.registers[13] = 0x444U;
     cpu.registers[14] = 0x555U;
     cpu.registers[15] = 0x666U;
