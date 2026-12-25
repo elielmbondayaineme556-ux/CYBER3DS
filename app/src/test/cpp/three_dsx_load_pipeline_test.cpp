@@ -1,4 +1,5 @@
 #include "gpu_command_processor.h"
+#include "dual_screen_display.h"
 #include "three_dsx_arm_memory.h"
 #include "three_dsx_arm_entry.h"
 #include "cpu_module.h"
@@ -468,5 +469,29 @@ int main() {
     assert(gpu.execute(frame, 2U, 2U, depth.data(), depth.size()));
     std::uint32_t pixel = 0U;
     assert(frame.getPixel(1U, 1U, pixel) && pixel == color);
+    // Compose the CPU-derived color into the actual top-screen dimensions.
+    // The lower screen is independent and centered in the combined output.
+    std::vector<std::uint8_t> top(400U * 240U * 4U);
+    std::vector<std::uint8_t> bottom(320U * 240U * 4U);
+    std::vector<std::uint8_t> output(400U * 480U * 4U, 0x7FU);
+    std::vector<float> screenDepth(400U * 240U);
+    Framebuffer topFrame, bottomFrame;
+    assert(topFrame.bind(top.data(), top.size(), 400U, 240U, 1600U));
+    assert(bottomFrame.bind(bottom.data(), bottom.size(), 320U, 240U, 1280U));
+    assert(gpu.enqueueClear(color));
+    assert(gpu.execute(topFrame, 400U, 240U, screenDepth.data(), screenDepth.size()));
+    assert(bottomFrame.setPixel(0U, 0U, 0x112233FFU));
+    assert(composeDualScreens(top.data(), top.size(), 1600U,
+            bottom.data(), bottom.size(), 1280U,
+            output.data(), output.size(), 1600U));
+    const auto pixelAt = [&output](std::size_t x, std::size_t y) {
+        return (y * 400U + x) * 4U;
+    };
+    const auto topPixel = pixelAt(399U, 239U);
+    assert(output[topPixel] == 0x24U && output[topPixel + 1U] == 0x68U &&
+           output[topPixel + 2U] == 0xACU && output[topPixel + 3U] == 0xFFU);
+    const auto bottomPixel = pixelAt(40U, 240U);
+    assert(output[bottomPixel] == 0x11U && output[bottomPixel + 1U] == 0x22U &&
+           output[bottomPixel + 2U] == 0x33U && output[bottomPixel + 3U] == 0xFFU);
     return 0;
 }
