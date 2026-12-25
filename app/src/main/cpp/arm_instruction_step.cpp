@@ -323,4 +323,36 @@ ArmInstructionStepResult executeArmThumbAddSubtract(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, result.value};
 }
 
+
+ArmInstructionStepResult executeArmThumbHighRegister(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xFC00U) != 0x4400U || ((instruction >> 8U) & 3U) == 3U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const unsigned op = (instruction >> 8U) & 3U;
+    const unsigned rd = (instruction & 7U) | ((instruction >> 4U) & 8U);
+    const unsigned rs = (instruction >> 3U) & 15U;
+    const auto read = [&state](unsigned r) -> std::uint32_t {
+        return r == 15U ? state.registers[15] + 4U : state.registers[r];
+    };
+    const std::uint32_t a = read(rd), b = read(rs);
+    std::uint32_t value = b;
+    if (op == 1U) {
+        const ArmAluResult result = armSubtractWithCarry(a, b, true);
+        value = result.value;
+        writeArmStatusFlag(state, ArmStatusFlag::Negative, (value & 0x80000000U) != 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Zero, value == 0U);
+        writeArmStatusFlag(state, ArmStatusFlag::Carry, result.carry);
+        writeArmStatusFlag(state, ArmStatusFlag::Overflow, result.overflow);
+    } else {
+        if (op == 0U) value = a + b;
+        if (rd == 15U) value &= ~1U;
+        state.registers[rd] = value;
+    }
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
