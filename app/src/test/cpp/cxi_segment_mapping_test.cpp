@@ -31,4 +31,29 @@ int main() {
     shortBuffer[1].size = 4;
     assert(!mapCxiSegments(p, shortBuffer, bus));
     assert(bus.read8(0x5000, value) && value == 7);
+    // A failed replacement must preserve every previously mapped region.
+    auto misaligned = p;
+    misaligned.segments[1].virtualAddress = 0x3001U;
+    assert(!mapCxiSegments(misaligned, b, bus));
+    auto overflow = p;
+    overflow.segments[2].virtualAddress = 0xFFFFF000U;
+    overflow.segments[2].pageCount = 2U;
+    overflow.segments[2].reservedBytes = 8192U;
+    auto oversized = b;
+    oversized[2].size = 8192U; // rejected by guest-range validation before use
+    assert(!mapCxiSegments(overflow, oversized, bus));
+    assert(bus.read8(0x1000U, value) && value == 0x42U);
+    assert(bus.read8(0x5000U, value) && value == 7U);
+    assert(!bus.write8(0x1000U, 0U));
+    assert(!bus.write8(0x3000U, 0U));
+    assert(!bus.read8(0xFFFFF000U, value));
+    // A valid final page may end exactly at the 32-bit address boundary.
+    auto top = p;
+    top.segments[2].virtualAddress = 0xFFFFF000U;
+    assert(mapCxiSegments(top, b, bus));
+    assert(bus.write8(0xFFFFFFFFU, 0x5AU));
+    assert(bus.read8(0xFFFFFFFFU, value) && value == 0x5AU);
+    std::uint16_t wide = 0U;
+    assert(!bus.read16(0xFFFFFFFFU, wide));
+    assert(!bus.read8(0x5000U, value));
 }
