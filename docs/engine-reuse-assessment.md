@@ -13,3 +13,8 @@ Ne pas remplacer le moteur actuel par un binaire 64 bits. Aucun candidat ci-dess
 3. Vérifier le démarrage d'un programme homebrew autorisé.
 4. Mesurer stabilité et mémoire sur appareil avant de promettre un jeu.
 Aucun moteur tiers n'est intégré par ce document. La compatibilité de Monster Hunter Generations reste non vérifiée.
+
+## Vérification supplémentaire
+Le README du port Android non officiel de Citra exclut explicitement ARMv7 et demande OpenGL ES 3.2 : https://github.com/SachinVin/citra_android . La FAQ Citra indique également un système Android 64 bits : https://citra.azahar-emu.org/wiki/faq/ .
+Le fichier app/build.gradle de CYBER3DS cible déjà armeabi-v7a. Cela ne prouve pas que les dépendances d'un moteur tiers compilent pour cette ABI.
+Prochaine étape : isoler un essai de compilation du moteur choisi pour armeabi-v7a, sans remplacer la branche fonctionnelle ni annoncer de compatibilité avant les tests sur appareil.
