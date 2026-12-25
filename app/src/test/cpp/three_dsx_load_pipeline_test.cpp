@@ -702,7 +702,7 @@ int main() {
     const auto rejectedRun = resumePrototypeThreeDsxWithServices(info, buffers,
             bases, &stack, runnerCpu, runnerContext, quiet.data(), quiet.size(),
             1U, 0U, adapter);
-    assert(rejectedRun.status == PrototypeServiceRunStatus::kServiceRejected);
+    assert(rejectedRun.status == PrototypeServiceRunStatus::kUnhandledSvc);
     assert(rejectedRun.completedCycles == 1U && rejectedRun.dispatchedServices == 0U);
     // Synthetic service: dispatch a bounded guest payload and resume execution.
     unsigned calls = 0U;
