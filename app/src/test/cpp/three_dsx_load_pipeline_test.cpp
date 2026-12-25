@@ -675,11 +675,27 @@ int main() {
             bases, &stack, rejectedCpu, rejectedContext, adapter);
     assert(rejected == ServiceDispatchStatus::kInvalidPayload);
     const auto rejectedState = rejectedCpu;
-    const auto rejectedRun = resumePrototypeThreeDsxWithServices(info, buffers,
-            bases, &stack, rejectedCpu, rejectedContext, quiet.data(), quiet.size(),
-            0U, 0U, adapter);
-    assert(rejectedRun.status == PrototypeServiceRunStatus::kInvalidArguments);
     assert(rejectedCpu.registers == rejectedState.registers);
     assert(rejectedCpu.cpsr == rejectedState.cpsr);
+    // Exercise the runner itself with a fresh session at the unknown SVC.
+    ArmCpuState runnerCpu{};
+    ArmExceptionContext runnerContext{};
+    const auto initialized = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, runnerCpu, runnerContext,
+            quiet.data(), quiet.size(), 1U, 0U, &stack, true);
+    assert(initialized.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
+    // Re-enter the same instruction from the original user/system context.
+    // Restore a fresh state by initializing at the entry through the entry API.
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+            ArmInstructionSetState::kA32, runnerCpu) == ThreeDsxArmEntryStatus::kReady);
+    runnerCpu.cpsr = (runnerCpu.cpsr & ~0x1FU) | 0x1FU;
+    runnerContext = ArmExceptionContext{};
+    const auto rejectedRun = resumePrototypeThreeDsxWithServices(info, buffers,
+            bases, &stack, runnerCpu, runnerContext, quiet.data(), quiet.size(),
+            1U, 0U, adapter);
+    assert(rejectedRun.status == PrototypeServiceRunStatus::kServiceRejected);
+    assert(rejectedRun.completedCycles == 1U && rejectedRun.dispatchedServices == 0U);
+    assert(rejectedRun.lastDispatch == ServiceDispatchStatus::kInvalidPayload);
+    assert(rejectedRun.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
     return 0;
 }
