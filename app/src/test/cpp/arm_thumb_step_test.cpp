@@ -278,5 +278,27 @@ int main() {
     for (unsigned i = 0; i < 16U; ++i) {
         assert(state.registers[i] == beforeStore.registers[i]);
     }
+    // Exhaust all Thumb conditional branches against the NZCV truth table.
+    for (unsigned bits = 0; bits < 16U; ++bits) {
+        const bool n = (bits & 8U) != 0U, z = (bits & 4U) != 0U;
+        const bool c = (bits & 2U) != 0U, v = (bits & 1U) != 0U;
+        const bool taken[14] = {z, !z, c, !c, n, !n, v, !v,
+                                c && !z, !c || z, n == v, n != v,
+                                !z && n == v, z || n != v};
+        for (unsigned cond = 0; cond < 14U; ++cond) {
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, n);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, z);
+            writeArmStatusFlag(state, ArmStatusFlag::Carry, c);
+            writeArmStatusFlag(state, ArmStatusFlag::Overflow, v);
+            const auto beforeBranch = state;
+            assert(memory.write16(2U, static_cast<std::uint16_t>(0xD0FEU | (cond << 8U))));
+            result = executeArmThumbFetchedStep(2U, state, memory);
+            assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+            assert(state.registers[15] == (taken[cond] ? 2U : 4U));
+            assert(state.cpsr == beforeBranch.cpsr);
+            for (unsigned i = 0; i < 15U; ++i)
+                assert(state.registers[i] == beforeBranch.registers[i]);
+        }
+    }
     return 0;
 }
