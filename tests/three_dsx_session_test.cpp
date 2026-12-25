@@ -1,6 +1,13 @@
 #include "three_dsx_session.h"
+#include "cpu_service_request.h"
 #include <array>
 #include <cassert>
+
+static bool receiveSessionPayload(const std::uint8_t* p, std::size_t n, void* ctx) noexcept {
+    if (n != 2 || p[0] != 7 || p[1] != 9) return false;
+    ++*static_cast<int*>(ctx);
+    return true;
+}
 
 int main() {
     using namespace cyber3ds;
@@ -56,4 +63,41 @@ int main() {
             cpu,exceptions,samples.data(),samples.size(),1,0,&stack);
     assert(badEntry.status == ThreeDsxSessionStatus::kInvalidEntry);
     assert(cpu.registers == saved.registers && cpu.cpsr == saved.cpsr);
+
+    // A loaded 3DSX session prepares a prototype service request over two
+    // bounded runs. Dispatch is explicitly host-invoked, not a 3DS SVC.
+    std::array<std::uint8_t, 12> requestCode{{
+        0x00,0x00,0xA0,0xE3, // MOV r0,#0 (replaced below with data address)
+        0x04,0x10,0x80,0xE2, // ADD r1,r0,#4
+        0x02,0x20,0xA0,0xE3  // MOV r2,#2
+    }};
+    std::array<std::uint8_t, 8> requestData{{'s','v','c',0,7,9,0,0}};
+    ThreeDsxInfo requestInfo{};
+    requestInfo.codeSize = requestCode.size();
+    requestInfo.dataSize = requestData.size();
+    ThreeDsxSegmentBuffers requestBuffers{requestCode.data(), requestCode.size(),
+        nullptr, 0, requestData.data(), requestData.size()};
+    ArmCpuState requestCpu{};
+    ArmExceptionContext requestExceptions{};
+    auto started = runThreeDsxSession(requestInfo,requestBuffers,bases,0,
+        ArmInstructionSetState::kA32,requestCpu,requestExceptions,
+        samples.data(),samples.size(),1,0,&stack);
+    assert(started.status == ThreeDsxSessionStatus::kBudgetReached);
+    // Host sets the pointer because the guest data base is configurable.
+    requestCpu.registers[0] = bases.data;
+    auto continued = resumeThreeDsxSession(requestInfo,requestBuffers,bases,
+        requestCpu,requestExceptions,samples.data(),samples.size(),2,0,&stack);
+    assert(continued.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(continued.execution.executedInstructions == 2);
+    ThreeDsxArmMemoryView requestMemory(requestInfo,requestBuffers,bases,&stack);
+    assert(requestMemory.valid());
+    PrototypeServiceBridge<1,8> bridge;
+    int calls = 0;
+    assert(bridge.registry().registerService("svc",receiveSessionPayload,&calls)
+        == ServiceDispatchStatus::kDispatched);
+    GuestServiceAdapter<1,8> adapter(bridge);
+    const auto requestRegisters = requestCpu.registers;
+    assert(submitCpuServiceRequest(requestCpu,requestMemory.bus(),adapter)
+        == ServiceDispatchStatus::kDispatched);
+    assert(calls == 1 && requestCpu.registers == requestRegisters);
 }
