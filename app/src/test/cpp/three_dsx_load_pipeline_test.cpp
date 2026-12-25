@@ -730,6 +730,23 @@ int main() {
     assert(dispatchedRun.completedCycles == 2U);
     assert(dispatchCpu.registers[0] == 7U);
     assert(dispatchCpu.registers[kArmProgramCounter] == bases.code + 8U);
+    // Unknown service names must stop execution without invoking the registered handler.
+    code[0] = 0x2AU;
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+            ArmInstructionSetState::kA32, runnerCpu) == ThreeDsxArmEntryStatus::kReady);
+    runnerCpu.cpsr = (runnerCpu.cpsr & ~0x1FU) | 0x1FU;
+    runnerContext = ArmExceptionContext{};
+    data[0] = 'x'; data[1] = 0U;
+    runnerCpu.registers[0] = bases.data;
+    runnerCpu.registers[1] = bases.data + 5U;
+    runnerCpu.registers[2] = 1U;
+    const auto unknownRun = resumePrototypeThreeDsxWithServices(info, buffers,
+            bases, &stack, runnerCpu, runnerContext, quiet.data(), quiet.size(),
+            2U, 0U, adapter);
+    assert(unknownRun.status == PrototypeServiceRunStatus::kServiceRejected);
+    assert(unknownRun.lastDispatch == ServiceDispatchStatus::kUnknownService);
+    assert(unknownRun.completedCycles == 1U && unknownRun.dispatchedServices == 0U);
+    assert(calls == 1U);
     // A rejected SVC still counts as one executed instruction and one exception.
     assert(rejectedRun.executedInstructions == 1U);
     assert(rejectedRun.takenExceptions == 1U);
