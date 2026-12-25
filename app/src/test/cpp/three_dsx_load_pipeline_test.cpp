@@ -405,5 +405,17 @@ int main() {
     assert((irqCpu.cpsr & 0x80U) != 0U);
     assert(irqCpu.registers[kArmProgramCounter] == 0x18U);
     assert(irqCpu.registers[14] == irqPc + 4U);
+    // A masked IRQ must not prevent execution of the next instruction.
+    ArmCpuState maskedCpu = beforeRejected;
+    maskedCpu.cpsr |= 0x80U;
+    ArmExceptionContext maskedContext{};
+    const auto maskedResult = cpu.runInterruptAware(maskedCpu, memory.bus(),
+            maskedContext, &irq, 1U, 1U, 0U);
+    assert(maskedResult.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(maskedResult.completedCycles == 1U && maskedResult.executedInstructions == 1U &&
+           maskedResult.takenExceptions == 0U);
+    assert(maskedCpu.registers[kArmProgramCounter] == beforeRejected.registers[kArmProgramCounter] + 4U);
+    assert(maskedCpu.registers[0] == 23U);
+    assert((maskedCpu.cpsr & 0x80U) != 0U);
     return 0;
 }
