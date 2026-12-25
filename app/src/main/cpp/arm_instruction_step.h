@@ -76,4 +76,13 @@ ArmInstructionStepResult executeArmThumbWordTransfer(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
         ArmReadWord read_word, ArmWriteWord write_word, void* context) noexcept;
 
+
+ // Thumb immediate byte LDRB/STRB. Loads zero-extend; stores use the low byte.
+ // Bus writes must be atomic on failure. R15 and flags are unchanged.
+using ArmReadByte = bool (*)(void*, std::uint32_t, std::uint8_t&) noexcept;
+using ArmWriteByte = bool (*)(void*, std::uint32_t, std::uint8_t) noexcept;
+ArmInstructionStepResult executeArmThumbByteTransfer(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadByte read_byte, ArmWriteByte write_byte, void* context) noexcept;
+
 }  // namespace cyber3ds
