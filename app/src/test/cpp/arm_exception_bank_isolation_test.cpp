@@ -122,6 +122,7 @@ int main() {
     assert(writeArmBankedRegister(bankedCpu, bankedContext, 0x10U, 14U, 0x100EU));
     std::uint32_t bankedValue = 0U;
     assert(readArmBankedRegister(bankedCpu, bankedContext, 0x13U, 8U, bankedValue) && bankedValue == 0x8888U);
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x10U, 8U, bankedValue) && bankedValue == 0x8888U);
     assert(readArmBankedRegister(bankedCpu, bankedContext, 0x11U, 8U, bankedValue) && bankedValue == 0xF008U);
     assert(readArmBankedRegister(bankedCpu, bankedContext, 0x11U, 13U, bankedValue) && bankedValue == 0xF013U);
     assert(readArmBankedRegister(bankedCpu, bankedContext, 0x12U, 13U, bankedValue) && bankedValue == 0x1200U);
