@@ -68,4 +68,12 @@ ArmInstructionStepResult executeArmThumbLiteralLoad(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
         ArmReadWord read_word, void* context) noexcept;
 
+
+ // Thumb immediate word LDR/STR; aligned addresses only. Bus writes must be
+ // atomic on failure. R15 and flags are not modified.
+using ArmWriteWord = bool (*)(void*, std::uint32_t, std::uint32_t) noexcept;
+ArmInstructionStepResult executeArmThumbWordTransfer(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadWord read_word, ArmWriteWord write_word, void* context) noexcept;
+
 }  // namespace cyber3ds
