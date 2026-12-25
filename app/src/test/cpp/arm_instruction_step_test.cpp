@@ -113,8 +113,8 @@ int main() {
     const auto b = executeArmA32Instruction(0xEA000001U, CpuTarget::kArm11, branchState);
     assert(b.execution_status == ArmExecutionStatus::kExecuted);
     assert(branchState.registers[15] == 0x100CU && branchState.registers[14] == 0U);
-    const auto bl = executeArmA32Instruction(0xEBFFFFFEU, CpuTarget::kArm11, branchState);
-    assert(bl.execution_status == ArmExecutionStatus::kExecuted);
+    const auto byteLoaded = executeArmA32Instruction(0xEBFFFFFEU, CpuTarget::kArm11, branchState);
+    assert(byteLoaded.execution_status == ArmExecutionStatus::kExecuted);
     assert(branchState.registers[15] == 0x100CU && branchState.registers[14] == 0x1010U);
     const ArmCpuState branchSnapshot = branchState;
     const auto notTaken = executeArmA32Instruction(0x0B000000U, CpuTarget::kArm11, branchState);
@@ -142,10 +142,10 @@ int main() {
     assert(arm.registers[15] == 0x3000U);
     assert(readArmInstructionSetState(arm) == ArmInstructionSetState::kA32);
     arm.registers[3] = 0x3002U;
-    const ArmCpuState unaligned = arm;
+    const ArmCpuState wordUnaligned = arm;
     const auto rejectedBx = executeArmA32Instruction(0xE12FFF13U, CpuTarget::kArm11, arm);
     assert(rejectedBx.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
-    assert(arm.registers == unaligned.registers && arm.cpsr == unaligned.cpsr);
+    assert(arm.registers == wordUnaligned.registers && arm.cpsr == wordUnaligned.cpsr);
 
     // BLX LR must read the old LR before storing the return address.
     ArmCpuState blx{};
@@ -319,24 +319,24 @@ int main() {
     assert(si.registers == siSnapshot.registers && si.cpsr == siSnapshot.cpsr);
 
     // Thumb three-operand ADD/SUB: register and immediate forms.
-    ArmCpuState ts{};
-    writeArmInstructionSetState(ts, ArmInstructionSetState::kThumb);
-    ts.registers[1] = 0x7FFFFFFFU;
-    ts.registers[2] = 1U;
-    auto tadd = executeArmThumbAddSubtract(0x1888U, CpuTarget::kArm11, ts);
-    assert(tadd.value == 0x80000000U && ts.registers[0] == tadd.value);
-    assert(readArmStatusFlag(ts, ArmStatusFlag::Overflow));
-    assert(!readArmStatusFlag(ts, ArmStatusFlag::Carry));
-    auto tsub = executeArmThumbAddSubtract(0x1A88U, CpuTarget::kArm9, ts);
-    assert(tsub.value == 0x7FFFFFFEU && readArmStatusFlag(ts, ArmStatusFlag::Carry));
-    auto tiadd = executeArmThumbAddSubtract(0x1C48U, CpuTarget::kArm11, ts);
-    assert(tiadd.value == 0x80000000U && readArmStatusFlag(ts, ArmStatusFlag::Overflow));
-    auto tisub = executeArmThumbAddSubtract(0x1E48U, CpuTarget::kArm11, ts);
+    ArmCpuState thumbThree{};
+    writeArmInstructionSetState(thumbThree, ArmInstructionSetState::kThumb);
+    thumbThree.registers[1] = 0x7FFFFFFFU;
+    thumbThree.registers[2] = 1U;
+    auto tadd = executeArmThumbAddSubtract(0x1888U, CpuTarget::kArm11, thumbThree);
+    assert(tadd.value == 0x80000000U && thumbThree.registers[0] == tadd.value);
+    assert(readArmStatusFlag(thumbThree, ArmStatusFlag::Overflow));
+    assert(!readArmStatusFlag(thumbThree, ArmStatusFlag::Carry));
+    auto tsub = executeArmThumbAddSubtract(0x1A88U, CpuTarget::kArm9, thumbThree);
+    assert(tsub.value == 0x7FFFFFFEU && readArmStatusFlag(thumbThree, ArmStatusFlag::Carry));
+    auto tiadd = executeArmThumbAddSubtract(0x1C48U, CpuTarget::kArm11, thumbThree);
+    assert(tiadd.value == 0x80000000U && readArmStatusFlag(thumbThree, ArmStatusFlag::Overflow));
+    auto tisub = executeArmThumbAddSubtract(0x1E48U, CpuTarget::kArm11, thumbThree);
     assert(tisub.value == 0x7FFFFFFEU);
-    const ArmCpuState tsSnapshot = ts;
-    auto bad = executeArmThumbAddSubtract(0x2000U, CpuTarget::kArm11, ts);
+    const ArmCpuState tsSnapshot = thumbThree;
+    auto bad = executeArmThumbAddSubtract(0x2000U, CpuTarget::kArm11, thumbThree);
     assert(bad.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
-    assert(ts.registers == tsSnapshot.registers && ts.cpsr == tsSnapshot.cpsr);
+    assert(thumbThree.registers == tsSnapshot.registers && thumbThree.cpsr == tsSnapshot.cpsr);
 
     // High-register MOV, ADD and CMP.
     ArmCpuState hi{};
@@ -371,7 +371,7 @@ int main() {
     assert(failed.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(lit.registers == litSnapshot.registers && lit.cpsr == litSnapshot.cpsr);
 
-    // Thumb immediate word store/load and rejected unaligned access.
+    // Thumb immediate word store/load and rejected wordUnaligned access.
     struct WordBus { std::uint32_t value; } bus{0U};
     auto wr = [](void* ctx, std::uint32_t addr, std::uint32_t value) noexcept {
         if (addr != 0x1004U) return false;
@@ -393,11 +393,11 @@ int main() {
     assert(fetched.execution_status == ArmExecutionStatus::kExecuted && mem.registers[2] == bus.value);
     mem.registers[1] = 0x1001U;
     const ArmCpuState memSnapshot = mem;
-    auto unaligned = executeArmThumbWordTransfer(0x684AU, CpuTarget::kArm11, mem, rd, wr, &bus);
-    assert(unaligned.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    auto wordUnaligned = executeArmThumbWordTransfer(0x684AU, CpuTarget::kArm11, mem, rd, wr, &bus);
+    assert(wordUnaligned.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(mem.registers == memSnapshot.registers && mem.cpsr == memSnapshot.cpsr);
 
-    // Thumb byte store/load: unaligned byte address, truncation and zero extension.
+    // Thumb byte store/load: wordUnaligned byte address, truncation and zero extension.
     struct ByteBus { std::uint8_t value; } byteBus{0U};
     auto bw = [](void* ctx, std::uint32_t addr, std::uint8_t value) noexcept {
         if (addr != 0x1003U) return false;
@@ -415,8 +415,8 @@ int main() {
     bytes.registers[0] = 0x123456ABU;
     auto bs = executeArmThumbByteTransfer(0x70C8U, CpuTarget::kArm11, bytes, br, bw, &byteBus);
     assert(bs.execution_status == ArmExecutionStatus::kExecuted && byteBus.value == 0xABU);
-    auto bl = executeArmThumbByteTransfer(0x78CAU, CpuTarget::kArm9, bytes, br, bw, &byteBus);
-    assert(bl.execution_status == ArmExecutionStatus::kExecuted && bytes.registers[2] == 0xABU);
+    auto byteLoaded = executeArmThumbByteTransfer(0x78CAU, CpuTarget::kArm9, bytes, br, bw, &byteBus);
+    assert(byteLoaded.execution_status == ArmExecutionStatus::kExecuted && bytes.registers[2] == 0xABU);
     const ArmCpuState byteSnapshot = bytes;
     auto bf = executeArmThumbByteTransfer(0x7902U, CpuTarget::kArm11, bytes, br, bw, &byteBus);
     assert(bf.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
