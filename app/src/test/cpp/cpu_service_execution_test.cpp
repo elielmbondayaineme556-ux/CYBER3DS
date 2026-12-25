@@ -42,5 +42,20 @@ int main() {
     state.arm11.registers[1] = 0xffffffffU;
     assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(calls == 1);
+    // A valid payload must not dispatch when the service name is invalid.
+    state.arm11.registers[0] = 255;
+    state.arm11.registers[1] = 16;
+    state.arm11.registers[2] = 2;
+    assert(bus.write8(255, 'x'));
+    assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kInvalidName);
+    state.arm11.registers[0] = 32;
+    assert(bus.write8(32, 'x') && bus.write8(33, 0));
+    assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kUnknownService);
+    assert(calls == 1);
+    // The registered handler rejects an unexpected payload.
+    state.arm11.registers[0] = 0;
+    state.arm11.registers[2] = 1;
+    assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kHandlerRejected);
+    assert(calls == 1);
     return 0;
 }
