@@ -63,5 +63,10 @@ int main() {
     assert(bridge.registry().registerService("no", reject) == ServiceDispatchStatus::kDispatched);
     assert(adapter.submit(bus, 20, 0, 0) == ServiceDispatchStatus::kHandlerRejected);
     assert(counter.calls == 5 && counter.sum == 23);
+    // A service name crossing into an unmapped region must not dispatch.
+    assert(bus.write8(30, 't'));
+    assert(bus.write8(31, 'e'));
+    assert(adapter.submit(bus, 30, 0, 0) == ServiceDispatchStatus::kInvalidName);
+    assert(counter.calls == 5 && counter.sum == 23);
     return 0;
 }
