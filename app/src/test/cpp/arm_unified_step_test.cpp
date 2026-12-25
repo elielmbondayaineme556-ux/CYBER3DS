@@ -143,6 +143,40 @@ int main() {
     assert(bxNeSkipped.executionStatus == ArmExecutionStatus::kConditionFailed);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
+    // BLX Rm links back to Thumb and branches to a Thumb target.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    state.registers[kArmProgramCounter] = 0x100U;
+    state.registers[4] = 0x00000031U;
+    const auto blxThumb = executeArmA32UnifiedStep(0xFF2FFF34U,
+            CpuTarget::kArm11, state, memory);
+    assert(blxThumb.kind == ArmUnifiedStepKind::kBranch);
+    assert(blxThumb.decodeStatus == ArmDecodeStatus::kDecoded);
+    assert(blxThumb.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(blxThumb.value == 0x30U);
+    assert(state.registers[kArmProgramCounter] == 0x30U);
+    assert(state.registers[14] == 0x105U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
+    // BLX Rm also supports an ARM target and preserves the Thumb return bit.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    state.registers[kArmProgramCounter] = 0x200U;
+    state.registers[4] = 0x00000044U;
+    const auto blxArm = executeArmA32UnifiedStep(0xFF2FFF34U,
+            CpuTarget::kArm9, state, memory);
+    assert(blxArm.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(blxArm.value == 0x44U);
+    assert(state.registers[14] == 0x205U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
+    // BLX is rejected for an unknown CPU target without changing CPU state.
+    const auto blxBeforeRegisters = state.registers;
+    const auto blxBeforeCpsr = state.cpsr;
+    const auto blxUnknown = executeArmA32UnifiedStep(0xFF2FFF34U,
+            CpuTarget::kUnknown, state, memory);
+    assert(blxUnknown.decodeStatus == ArmDecodeStatus::kUnsupportedTarget);
+    assert(state.registers == blxBeforeRegisters);
+    assert(state.cpsr == blxBeforeCpsr);
+
     // Empty register lists remain unsupported in the bounded LDM/STM subset.
     const auto emptyMultiple = executeArmA32UnifiedStep(0xE8000000U,
             CpuTarget::kArm11, state, memory);
