@@ -1,6 +1,8 @@
 #pragma once
 #include "three_dsx_arm_memory.h"
 #include "cpu_service_request.h"
+#include "three_dsx_session.h"
+#include "arm_exception_return.h"
 
 namespace cyber3ds {
 // Host-invoked prototype only; not the 3DS kernel IPC ABI.
@@ -15,5 +17,30 @@ ServiceDispatchStatus submitThreeDsxServiceRequest(
     ThreeDsxArmMemoryView memory(info, buffers, bases, stack);
     if (!memory.valid()) return ServiceDispatchStatus::kInvalidPayload;
     return submitCpuServiceRequest(cpu, memory.bus(), adapter);
+}
+// Host-only prototype: handle a yielded SVC using the existing synthetic
+// r0/r1/r2 convention. This is not the Nintendo 3DS kernel SVC/IPC ABI.
+// Validate exception return before invoking a potentially stateful handler.
+// On rejection, leave the CPU in the exception state for the host to inspect.
+template <std::size_t Capacity, std::size_t MaxPayloadBytes>
+ServiceDispatchStatus handlePrototypeThreeDsxInterrupt(
+        const ThreeDsxSessionResult& session, const ThreeDsxInfo& info,
+        const ThreeDsxSegmentBuffers& buffers, const ThreeDsxSegmentBases& bases,
+        const ThreeDsxStack* stack, ArmCpuState& cpu, ArmExceptionContext& exceptions,
+        const GuestServiceAdapter<Capacity, MaxPayloadBytes>& adapter) noexcept {
+    if (session.status != ThreeDsxSessionStatus::kSoftwareInterrupt ||
+        session.execution.lastStepStatus != ArmInterruptStepStatus::kSoftwareInterruptTaken ||
+        (cpu.cpsr & 0x1FU) != 0x13U)
+        return ServiceDispatchStatus::kInvalidPayload;
+    ArmCpuState returned = cpu;
+    ArmExceptionContext restored = exceptions;
+    if (!returnFromArmException(returned, restored, cpu.registers[14]))
+        return ServiceDispatchStatus::kInvalidPayload;
+    const auto status = submitThreeDsxServiceRequest(info, buffers, bases, stack, cpu, adapter);
+    if (status == ServiceDispatchStatus::kDispatched) {
+        cpu = returned;
+        exceptions = restored;
+    }
+    return status;
 }
 } // namespace cyber3ds
