@@ -112,4 +112,22 @@ int main() {
         assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
     }
 
+
+    // A vector address overflow must stop without changing the live CPU.
+    {
+        std::array<std::uint8_t, 4> code{};
+        ArmMemoryBus bus(code.data(), code.size());
+        ArmCpuState cpu{};
+        ArmExceptionContext ctx{};
+        cpu.cpsr = 0x1FU;
+        cpu.registers[15] = 0U;
+        const auto before = cpu;
+        const ArmInterruptLines irq{true, false};
+        const auto result = runArmWithInterrupts(CpuTarget::kArm11, cpu, bus,
+                ctx, &irq, 1U, 1U, 0xFFFFFFF0U);
+        assert(result.status == ArmInterruptRunStatus::kStoppedOnError);
+        assert(result.completedCycles == 0U);
+        assert(result.takenExceptions == 0U);
+        assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
+    }
 }
