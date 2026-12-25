@@ -9,6 +9,28 @@ ArmInstructionStepResult executeArmA32Instruction(
         std::uint32_t instruction_word,
         CpuTarget target,
         ArmCpuState& state) noexcept {
+    // BX Rm: exchange instruction set using bit 0 of the target.
+    if ((instruction_word & 0x0FFFFFF0U) == 0x012FFF10U &&
+        (target == CpuTarget::kArm9 || target == CpuTarget::kArm11) &&
+        (instruction_word >> 28U) != 0x0FU) {
+        const auto rm = static_cast<std::uint8_t>(instruction_word & 0x0FU);
+        if (readArmInstructionSetState(state) != ArmInstructionSetState::kA32 ||
+            rm == kArmProgramCounter)
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        const auto condition = static_cast<std::uint8_t>(instruction_word >> 28U);
+        if (!evaluateArmConditionForState(condition, state))
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kConditionFailed, 0U};
+        const std::uint32_t address = state.registers[rm];
+        const bool thumb = (address & 1U) != 0U;
+        // ARM-state targets with bit 1 set are not supported here.
+        if (!thumb && (address & 2U) != 0U)
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        const std::uint32_t destination = address & (thumb ? ~1U : ~3U);
+        writeArmInstructionSetState(state, thumb ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
+        state.registers[kArmProgramCounter] = destination;
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
+    }
+
     // B/BL immediate: R15 holds the address of the current instruction here.
     // This is a single-step interface, not a fetch loop.
     if ((instruction_word & 0x0E000000U) == 0x0A000000U &&
