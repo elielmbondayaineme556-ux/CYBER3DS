@@ -1,0 +1,33 @@
+#include "cpu_module.h"
+#include "arm_cpu_state.h"
+#include "arm_memory_bus.h"
+#include "arm_mixed_program_run.h"
+#include <array>
+#include <cassert>
+
+using namespace cyber3ds;
+
+int main() {
+    CpuModule module;
+    std::array<std::uint8_t, 256> bytes{};
+    ArmMemoryBus memory(bytes.data(), bytes.size());
+    ArmCpuState cpu{};
+    cpu.cpsr = 0x1FU;
+    cpu.registers[kArmProgramCounter] = 64U;
+    cpu.registers[1] = 7U;
+    cpu.registers[2] = 9U;
+    assert(memory.write32(64U, 0xE0810002U)); // ADD R0, R1, R2
+    const auto before = module.runMixed(cpu, memory, 1U);
+    assert(before.status == ArmMixedProgramRunStatus::kInvalidTarget);
+    assert(cpu.registers[kArmProgramCounter] == 64U);
+    assert(module.initialize({CpuTarget::kArm11}));
+    const auto result = module.runMixed(cpu, memory, 1U);
+    assert(result.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(result.completedSteps == 1U);
+    assert(cpu.registers[0] == 16U);
+    assert(cpu.registers[kArmProgramCounter] == 68U);
+    module.shutdown();
+    assert(module.runMixed(cpu, memory, 1U).status ==
+           ArmMixedProgramRunStatus::kInvalidTarget);
+    return 0;
+}
