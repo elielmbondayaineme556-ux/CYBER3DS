@@ -130,4 +130,23 @@ int main() {
         assert(result.takenExceptions == 0U);
         assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
     }
+    // A host can yield at SVC entry before the vector executes.
+    {
+        std::array<std::uint8_t, 256> bytes{};
+        ArmMemoryBus bus(bytes.data(), bytes.size());
+        ArmCpuState cpu{};
+        ArmExceptionContext ctx{};
+        cpu.cpsr = 0x1FU;
+        cpu.registers[15] = 64U;
+        assert(bus.write32(64U, 0xEF000042U)); // SVC #0x42
+        const std::array<ArmInterruptLines, 2> lines{{{false, false}, {false, false}}};
+        const auto result = runArmInterruptSession(CpuTarget::kArm11, cpu, bus,
+                ctx, lines.data(), lines.size(), 2U, 0U, true);
+        assert(result.status == ArmInterruptRunStatus::kSoftwareInterrupt);
+        assert(result.completedCycles == 1U && result.takenExceptions == 1U);
+        assert(result.executedInstructions == 0U);
+        assert(result.lastSoftwareInterruptImmediate == 0x42U);
+        assert(cpu.registers[15] == 8U);
+    }
+
 }

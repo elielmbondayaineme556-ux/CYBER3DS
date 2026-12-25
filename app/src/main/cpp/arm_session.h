@@ -75,9 +75,9 @@ inline ArmInterruptRunResult runArmInterruptSession(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& bus,
         ArmExceptionContext& exceptions, const ArmInterruptLines* lineSamples,
         std::size_t lineSampleCount, std::uint32_t maxCycles,
-        std::uint32_t vectorBase) noexcept {
+        std::uint32_t vectorBase, bool stopOnSoftwareInterrupt = false) noexcept {
     return runArmWithInterrupts(target, state, bus, exceptions, lineSamples,
-            lineSampleCount, maxCycles, vectorBase);
+            lineSampleCount, maxCycles, vectorBase, stopOnSoftwareInterrupt);
 }
 
 // Run an already prepared session for a bounded number of instructions.
