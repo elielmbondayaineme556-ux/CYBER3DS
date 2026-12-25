@@ -296,6 +296,27 @@ int main() {
     auto badAlu = executeArmThumbAlu(0x2000U, CpuTarget::kArm11, ta);
     assert(badAlu.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
     assert(ta.registers == taSnapshot.registers && ta.cpsr == taSnapshot.cpsr);
+
+    // Thumb immediate shifts: zero encoding, sign extension and carry.
+    ArmCpuState si{};
+    writeArmInstructionSetState(si, ArmInstructionSetState::kThumb);
+    writeArmStatusFlag(si, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(si, ArmStatusFlag::Overflow, true);
+    si.registers[1] = 0x80000001U;
+    auto lsl0 = executeArmThumbShiftImmediate(0x0008U, CpuTarget::kArm11, si);
+    assert(lsl0.value == 0x80000001U && readArmStatusFlag(si, ArmStatusFlag::Carry));
+    auto lsr32 = executeArmThumbShiftImmediate(0x0808U, CpuTarget::kArm9, si);
+    assert(lsr32.value == 0U && readArmStatusFlag(si, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(si, ArmStatusFlag::Zero));
+    auto asr32 = executeArmThumbShiftImmediate(0x1008U, CpuTarget::kArm11, si);
+    assert(asr32.value == 0xFFFFFFFFU && readArmStatusFlag(si, ArmStatusFlag::Negative));
+    assert(readArmStatusFlag(si, ArmStatusFlag::Overflow));
+    auto lsl1 = executeArmThumbShiftImmediate(0x0048U, CpuTarget::kArm11, si);
+    assert(lsl1.value == 2U && readArmStatusFlag(si, ArmStatusFlag::Carry));
+    const ArmCpuState siSnapshot = si;
+    auto invalidShift = executeArmThumbShiftImmediate(0x1800U, CpuTarget::kArm11, si);
+    assert(invalidShift.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(si.registers == siSnapshot.registers && si.cpsr == siSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
