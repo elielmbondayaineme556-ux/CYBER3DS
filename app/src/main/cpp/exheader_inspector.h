@@ -30,9 +30,11 @@ inline ExHeaderStatus inspectExHeader(const BoundedReader& partition,
 
     if (!partition.valid()) return ExHeaderStatus::kInvalidReader;
     if (ncch.exHeaderSizeBytes == 0U) return ExHeaderStatus::kMissingHeader;
-    if (ncch.exHeaderSizeBytes < kMinimumExHeaderSize ||
+    if (ncch.contentSizeBytes == 0U ||
+        ncch.contentSizeBytes > partition.sizeBytes() ||
+        ncch.exHeaderSizeBytes < kMinimumExHeaderSize ||
         !threeDsRangeFits(0x200U, ncch.exHeaderSizeBytes,
-                          partition.sizeBytes()))
+                          ncch.contentSizeBytes))
         return ExHeaderStatus::kInvalidDeclaredSize;
 
     BoundedReader system(*partition.source(),
