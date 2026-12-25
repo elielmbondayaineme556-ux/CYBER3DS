@@ -315,5 +315,22 @@ int main() {
     assert(second.executedInstructions == 1U && second.takenExceptions == 0U);
     assert(stepped.registers[0] == running.registers[0] &&
            stepped.registers[15] == running.registers[15]);
+    // A short interrupt sample buffer must be rejected before any execution.
+    ArmCpuState rejected{};
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+           ArmInstructionSetState::kA32, rejected) == ThreeDsxArmEntryStatus::kReady);
+    rejected.cpsr = 0x1FU;
+    rejected.registers[1] = 20U;
+    rejected.registers[2] = 3U;
+    const ArmCpuState beforeRejected = rejected;
+    ArmExceptionContext rejectedContext{};
+    const auto invalid = cpu.runInterruptAware(rejected, memory.bus(), rejectedContext,
+                                                quiet.data(), 1U, 2U, 0U);
+    assert(invalid.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(invalid.completedCycles == 0U && invalid.executedInstructions == 0U &&
+           invalid.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(rejected.registers[i] == beforeRejected.registers[i]);
+    assert(rejected.cpsr == beforeRejected.cpsr);
     return 0;
 }
