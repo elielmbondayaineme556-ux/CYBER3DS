@@ -21,4 +21,9 @@ ArmInstructionStepResult executeArmA32Instruction(
         CpuTarget target,
         ArmCpuState& state) noexcept;
 
+// Execute a supported 16-bit Thumb branch. R15 holds the current address.
+// Unsupported instructions leave state unchanged.
+ArmInstructionStepResult executeArmThumbBranch(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
