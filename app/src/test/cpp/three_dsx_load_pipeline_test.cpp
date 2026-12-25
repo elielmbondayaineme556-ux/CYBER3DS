@@ -731,10 +731,10 @@ int main() {
     assert(dispatchedRun.completedCycles == 2U);
     assert(dispatchCpu.registers[0] == 7U);
     assert(dispatchCpu.registers[kArmProgramCounter] == bases.code + 8U);
-    // A rejected SVC still counts as one executed instruction and one exception.
-    assert(rejectedRun.executedInstructions == 1U);
+    // An unhandled SVC consumes a cycle and enters an exception, not a guest instruction.
+    assert(rejectedRun.executedInstructions == 0U);
     assert(rejectedRun.takenExceptions == 1U);
-    assert(rejectedRun.lastDispatch == ServiceDispatchStatus::kInvalidPayload);
+    assert(rejectedRun.dispatchedServices == 0U);
     assert(rejectedRun.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
     // Unknown service names must stop execution without invoking the registered handler.
     code[0] = 0x2AU;
