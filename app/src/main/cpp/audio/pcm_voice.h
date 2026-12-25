@@ -44,6 +44,7 @@ public:
     }
     void setGain(unsigned gain) noexcept { gain_ = std::min(gain, 256u); }
     void setPan(unsigned pan) noexcept { pan_ = std::min(pan, 256u); }
+    void setInterpolation(bool enabled) noexcept { interpolation_ = enabled; }
 
     bool render(Frame* output, std::size_t count) noexcept {
         if (count != 0 && output == nullptr) return false;
@@ -62,7 +63,14 @@ public:
                 }
             }
             const std::size_t sampleIndex = static_cast<std::size_t>(positionQ16_ >> 16);
-            const std::int32_t sample = samples_[sampleIndex];
+            std::int32_t sample = samples_[sampleIndex];
+            if (interpolation_) {
+                std::size_t nextIndex = sampleIndex + 1;
+                if (nextIndex >= length_) nextIndex = looping_ ? 0 : sampleIndex;
+                const std::int64_t fraction = static_cast<std::int64_t>(positionQ16_ & 0xffffu);
+                const std::int64_t delta = static_cast<std::int32_t>(samples_[nextIndex]) - sample;
+                sample = static_cast<std::int32_t>(sample + ((delta * fraction) >> 16));
+            }
             const std::int32_t left = sample * static_cast<std::int32_t>(gain_) *
                                       static_cast<std::int32_t>(256u - pan_) / 65536;
             const std::int32_t right = sample * static_cast<std::int32_t>(gain_) *
@@ -88,5 +96,6 @@ private:
     unsigned pan_ = 128;
     bool playing_ = false;
     bool looping_ = false;
+    bool interpolation_ = false;
 };
 }  // namespace cyber3ds
