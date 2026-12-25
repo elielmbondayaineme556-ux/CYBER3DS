@@ -387,5 +387,26 @@ int main() {
     assert(state.registers[1] == 0x55667788U);
     assert(state.registers[13] == 16U && state.registers[15] == 4U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+    // POP {pc} can switch to ARM state and align the target.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[13] = 12U;
+    assert(memory.write32(12U, 0x0000000AU));
+    assert(memory.write16(0U, 0xBD00U)); // POP {pc}
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 16U && state.registers[15] == 8U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+    // Empty PUSH and POP lists are rejected without changing state.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    for (const std::uint16_t opcode : {std::uint16_t(0xB400U), std::uint16_t(0xBC00U)}) {
+        assert(memory.write16(0U, opcode));
+        const auto beforeEmpty = state;
+        const auto beforeEmptyBytes = bytes;
+        result = executeArmThumbFetchedStep(0U, state, memory);
+        assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+        assert(bytes == beforeEmptyBytes && state.cpsr == beforeEmpty.cpsr);
+        for (unsigned i = 0; i < 16U; ++i)
+            assert(state.registers[i] == beforeEmpty.registers[i]);
+    }
     return 0;
 }
