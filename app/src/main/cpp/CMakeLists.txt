@@ -36,6 +36,7 @@ add_library(cyber3ds_core SHARED
     input_snapshot.cpp
     input_port.cpp
     memory_manager.cpp
+    audio_pcm_queue.cpp
 )
 
 target_compile_features(cyber3ds_core PRIVATE cxx_std_17)
