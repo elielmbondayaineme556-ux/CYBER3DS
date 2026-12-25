@@ -355,4 +355,24 @@ ArmInstructionStepResult executeArmThumbHighRegister(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
 }
 
+
+ArmInstructionStepResult executeArmThumbLiteralLoad(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadWord read_word, void* context) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xF800U) != 0x4800U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb || !read_word)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const unsigned rd = (instruction >> 8U) & 7U;
+    const std::uint32_t address = ((state.registers[15] + 4U) & ~3U) +
+                                  ((instruction & 255U) << 2U);
+    std::uint32_t value = 0U;
+    if (!read_word(context, address, value))
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    state.registers[rd] = value;
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
