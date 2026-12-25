@@ -35,6 +35,7 @@ struct RomFsInfo {
 };
 
 struct RomFsDirectoryRecord {
+    std::uint32_t recordOffset{0U};
     std::uint32_t parentOffset{0U};
     std::uint32_t siblingOffset{0U};
     std::uint32_t firstChildDirectoryOffset{0U};
@@ -166,6 +167,7 @@ inline bool readRomFsDirectoryRecord(const BoundedReader& section,
         info.level3OffsetBytes + table.offsetBytes + recordOffset;
     if (!section.read(absolute, raw.data(), raw.size())) return false;
     RomFsDirectoryRecord record{};
+    record.recordOffset = recordOffset;
     record.parentOffset = readRomFsLe32(raw.data());
     record.siblingOffset = readRomFsLe32(raw.data() + 4U);
     record.firstChildDirectoryOffset = readRomFsLe32(raw.data() + 8U);
