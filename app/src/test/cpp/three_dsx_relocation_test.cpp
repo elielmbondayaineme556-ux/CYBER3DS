@@ -1,4 +1,5 @@
 #include "three_dsx_prepared_session.h"
+#include "three_dsx_service_session.h"
 
 #include <array>
 #include <cassert>
@@ -34,6 +35,12 @@ static std::vector<std::uint8_t> makeFile() {
     put16(b, 72U, 0U); put16(b, 74U, 1U);
     put16(b, 76U, 1U); put16(b, 78U, 1U);
     return b;
+}
+
+static bool recordService(const std::uint8_t* payload, std::size_t size, void* context) noexcept {
+    if (size != 1U) return false;
+    *static_cast<unsigned*>(context) += payload[0];
+    return true;
 }
 
 int main() {
@@ -115,6 +122,7 @@ int main() {
     // A prepared session can yield on SVC for host inspection.
     auto svcImage = executable;
     put32(svcImage, 56U, 0xEF00002AU); // SVC #0x2A
+    assert(prepareThreeDsxImage(svcImage.data(), svcImage.size(), buffers, bases, prepared).status == ThreeDsxPrepareStatus::kReady);
     auto yielded = prepareAndRunThreeDsxSession(svcImage.data(), svcImage.size(),
         buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
         quiet, 2U, 2U, 0U, nullptr, true);
@@ -122,5 +130,23 @@ int main() {
     assert(yielded.sessionStarted);
     assert(yielded.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
     assert(yielded.session.execution.lastSoftwareInterruptImmediate == 0x2AU);
+    // Synthetic service dispatch and resumption after a prepared SVC.
+    PrototypeServiceBridge<1U, 4U> bridge;
+    unsigned calls = 0U;
+    assert(bridge.registry().registerService("x", recordService, &calls) ==
+           ServiceDispatchStatus::kDispatched);
+    GuestServiceAdapter<1U, 4U> adapter(bridge);
+    data[0] = 'x'; data[1] = 0; data[2] = 7;
+    cpu.registers[0] = bases.data;
+    cpu.registers[1] = bases.data + 2U;
+    cpu.registers[2] = 1U;
+    assert(handlePrototypeThreeDsxInterrupt(yielded.session, prepared, buffers, bases,
+           nullptr, cpu, exceptions, adapter) == ServiceDispatchStatus::kDispatched);
+    assert(calls == 7U);
+    assert((cpu.cpsr & 0x1FU) == 0x1FU);
+    auto resumed = resumePrototypeThreeDsxWithServices(prepared, buffers, bases, nullptr,
+        cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
+    assert(resumed.status == PrototypeServiceRunStatus::kBudgetReached);
+    assert(resumed.completedCycles == 1U && calls == 7U);
     return 0;
 }
