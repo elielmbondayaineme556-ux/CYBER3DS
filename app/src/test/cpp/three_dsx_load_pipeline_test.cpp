@@ -703,6 +703,33 @@ int main() {
             1U, 0U, adapter);
     assert(rejectedRun.status == PrototypeServiceRunStatus::kServiceRejected);
     assert(rejectedRun.completedCycles == 1U && rejectedRun.dispatchedServices == 0U);
+    // Synthetic service: dispatch a bounded guest payload and resume execution.
+    unsigned calls = 0U;
+    const auto handler = +[](const std::uint8_t* payload, std::size_t size, void* context) noexcept {
+        if (size != 1U || payload[0] != 0x5AU) return false;
+        ++*static_cast<unsigned*>(context);
+        return true;
+    };
+    assert(bridge.registry().registerService("test", handler, &calls) == ServiceDispatchStatus::kDispatched);
+    data[0] = 't'; data[1] = 'e'; data[2] = 's'; data[3] = 't'; data[4] = 0U; data[5] = 0x5AU;
+    code[0] = 0x2AU; code[1] = 0U; code[2] = 0U; code[3] = 0xEFU; // synthetic SVC
+    code[4] = 0x07U; code[5] = 0x00U; code[6] = 0xA0U; code[7] = 0xE3U; // MOV R0,#7
+    ArmCpuState dispatchCpu{};
+    ArmExceptionContext dispatchContext{};
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+            ArmInstructionSetState::kA32, dispatchCpu) == ThreeDsxArmEntryStatus::kReady);
+    dispatchCpu.cpsr = (dispatchCpu.cpsr & ~0x1FU) | 0x1FU;
+    dispatchCpu.registers[0] = bases.data;
+    dispatchCpu.registers[1] = bases.data + 5U;
+    dispatchCpu.registers[2] = 1U;
+    const auto dispatchedRun = resumePrototypeThreeDsxWithServices(info, buffers,
+            bases, &stack, dispatchCpu, dispatchContext, quiet.data(), quiet.size(),
+            2U, 0U, adapter);
+    assert(dispatchedRun.status == PrototypeServiceRunStatus::kBudgetReached);
+    assert(dispatchedRun.dispatchedServices == 1U && calls == 1U);
+    assert(dispatchedRun.completedCycles == 2U);
+    assert(dispatchCpu.registers[0] == 7U);
+    assert(dispatchCpu.registers[kArmProgramCounter] == bases.code + 8U);
     // A rejected SVC still counts as one executed instruction and one exception.
     assert(rejectedRun.executedInstructions == 1U);
     assert(rejectedRun.takenExceptions == 1U);
