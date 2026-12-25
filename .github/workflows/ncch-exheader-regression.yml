@@ -26,17 +26,21 @@ jobs:
             app/src/test/cpp/exheader_inspector_test.cpp \
             -o /tmp/exheader_inspector_test
           /tmp/exheader_inspector_test
-
       - name: Compile and run NCCH section reader regression
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
             app/src/test/cpp/ncch_section_readers_test.cpp \
             -o /tmp/ncch_section_readers_test
           /tmp/ncch_section_readers_test
-
       - name: Compile and run readable CXI executable inspection regression
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
             app/src/test/cpp/cxi_executable_inspector_test.cpp \
             -o /tmp/cxi_executable_inspector_test
           /tmp/cxi_executable_inspector_test
+      - name: Compile and run CXI process image planner regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/cxi_process_image_planner_test.cpp \
+            -o /tmp/cxi_process_image_planner_test
+          /tmp/cxi_process_image_planner_test
