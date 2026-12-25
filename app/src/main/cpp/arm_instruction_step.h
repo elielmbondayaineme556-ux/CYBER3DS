@@ -35,4 +35,9 @@ ArmInstructionStepResult executeArmThumbConditionalBranch(
 ArmInstructionStepResult executeArmThumbExchange(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+
+ // Thumb-1 MOVS/CMP/ADDS/SUBS immediate; R15 is not advanced.
+ArmInstructionStepResult executeArmThumbImmediate(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
