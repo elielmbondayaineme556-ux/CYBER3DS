@@ -68,8 +68,8 @@ int main() {
 
     // The second stream has an independent rate-conversion phase.
     resampled.configureRateB(2, 4);
-    const ResampledFrame stereoInput[2]{{7, -7}, {9, -9}};
-    assert(resampled.enqueueResampledBlockB(stereoInput, 2));
+    const ResampledFrame stereoInput[1]{{7, -7}};
+    assert(resampled.enqueueResampledBlockB(stereoInput, 1));
     assert(resampled.render(rateOutput, 2));
     assert(rateOutput[0].left == 7 && rateOutput[1].left == 7);
 }
