@@ -573,4 +573,27 @@ int main() {
         assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
     }
 
+    // An unmapped fetch at the address-space limit cannot form a valid
+    // Prefetch Abort LR. Stop without changing the CPU or exception banks.
+    for (bool thumb : {false, true}) {
+        ArmMemoryBus unmapped(nullptr, 0U);
+        ArmCpuState cpu{};
+        ArmExceptionContext banks{};
+        cpu.cpsr = thumb ? 0x3FU : 0x1FU;
+        cpu.registers[15] = thumb ? 0xFFFFFFFEU : 0xFFFFFFFCU;
+        const auto before = cpu;
+        const auto saved = banks;
+        const auto stopped = stepArmWithInterrupts(CpuTarget::kArm11, cpu,
+                unmapped, banks, {}, 0U, 0U);
+        assert(stopped.status == ArmInterruptStepStatus::kStopped);
+        assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
+        assert(banks.userSystem.sp == saved.userSystem.sp);
+        assert(banks.userSystem.lr == saved.userSystem.lr);
+        for (unsigned n = 0; n < banks.banks.banks.size(); ++n) {
+            assert(banks.banks.banks[n].sp == saved.banks.banks[n].sp);
+            assert(banks.banks.banks[n].lr == saved.banks.banks[n].lr);
+            assert(banks.banks.banks[n].spsr == saved.banks.banks[n].spsr);
+        }
+    }
+
 }
