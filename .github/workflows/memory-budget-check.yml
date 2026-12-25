@@ -9,6 +9,7 @@ on:
       - 'tests/arm_bus_address_boundary_test.cpp'
       - 'tests/input_port_snapshot_test.cpp'
       - 'app/src/main/cpp/arm_memory_bus.*'
+      - 'app/src/test/cpp/arm_memory_bus_test.cpp'
       - 'app/src/main/cpp/input_port.*'
       - '.github/workflows/memory-budget-check.yml'
   workflow_dispatch:
@@ -25,6 +26,10 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/memory_manager_test.cpp app/src/main/cpp/memory_manager.cpp -o /tmp/app_memory_manager_test
           /tmp/app_memory_manager_test
+      - name: Compile and run ARM memory bus regression test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_memory_bus_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/arm_memory_bus_test
+          /tmp/arm_memory_bus_test
       - name: Compile and run memory bank test
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror tests/arm_memory_banks_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/memory_banks_test
