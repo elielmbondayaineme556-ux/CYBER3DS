@@ -88,6 +88,10 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                 : result.status == ArmBranchStatus::kConditionFailed
                 ? ArmExecutionStatus::kConditionFailed
                 : ArmExecutionStatus::kInvalidInstruction;
+        // Commit B/BL destinations at the unified execution boundary, while
+        // keeping the lower-level branch helper side-effect limited.
+        if (result.status == ArmBranchStatus::kExecuted)
+            state.registers[kArmProgramCounter] = result.targetAddress;
         return {ArmUnifiedStepKind::kBranch,
                 result.status == ArmBranchStatus::kInvalidEncoding
                         ? ArmDecodeStatus::kUnsupportedEncoding
