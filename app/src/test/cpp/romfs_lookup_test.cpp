@@ -63,6 +63,10 @@ int main() {
     assert(inspectRomFs(section, info) == RomFsStatus::kValid);
 
     const char16_t wanted[4] = {u'g',u'a',u'm',u'e'};
+    RomFsDirectoryRecord childDirectory{};
+    const char16_t absentDirectory[3] = {u'd',u'i',u'r'};
+    assert(findRomFsDirectoryInDirectory(section, info, 0U,
+        absentDirectory, 3U, childDirectory) == RomFsLookupStatus::kNotFound);
     RomFsFileRecord found{};
     assert(findRomFsFileInDirectory(section, info, 0U, wanted, 4U, found) ==
            RomFsLookupStatus::kFound);
