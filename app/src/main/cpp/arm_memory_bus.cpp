@@ -23,6 +23,9 @@ bool ArmMemoryBus::mapBank(std::uint8_t* data, std::size_t size,
     if (sizeBytes_ != 0U && start < ramEnd && end > ramStart) return false;
 
     const std::uintptr_t candidateHost = reinterpret_cast<std::uintptr_t>(data);
+    // Reject host ranges that would wrap the uintptr_t address space before
+    // using subtraction-based overlap checks against existing mapped banks.
+    if (size - 1U > UINTPTR_MAX - candidateHost) return false;
     if (data_ != nullptr && sizeBytes_ != 0U) {
         const std::uintptr_t primaryHost = reinterpret_cast<std::uintptr_t>(data_);
         const bool overlap = primaryHost <= candidateHost
