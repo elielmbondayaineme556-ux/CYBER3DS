@@ -43,6 +43,13 @@ int main() {
             arm9Memory, arm11Memory, incomplete, 2U);
     assert(bounded.stopped && bounded.slicesCompleted == 1U);
 
+    // An incomplete sample window must not discard the ARM11 slice.
+    const auto resumedBounded = runner.run(state, arm9Module, arm11Module,
+            arm9Memory, arm11Memory, inputs, 1U);
+    assert(!resumedBounded.stopped && resumedBounded.slicesCompleted == 1U);
+    assert(resumedBounded.lastCpu == CpuId::Arm11);
+    assert(resumedBounded.arm11Cycles == 1U);
+
     // Interrupt state is kept per CPU; an ARM9 pending IRQ does not leak.
     state.arm9Pending.irq = true;
     assert(state.arm9Pending.irq && !state.arm11Pending.irq);
