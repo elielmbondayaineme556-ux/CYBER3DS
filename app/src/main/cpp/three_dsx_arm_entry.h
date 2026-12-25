@@ -1,0 +1,42 @@
+#pragma once
+
+#include "arm_cpu_state.h"
+#include "three_dsx_inspector.h"
+
+#include <cstdint>
+#include <limits>
+
+namespace cyber3ds {
+
+// Initializes only the bounded CPU entry state for an already loaded 3DSX
+// image. entryOffset is supplied by the caller; the 3DSX container header
+// does not provide a universal process entry point or startup ABI.
+enum class ThreeDsxArmEntryStatus : std::uint8_t {
+    kReady,
+    kInvalidCodeSegment,
+    kEntryOutsideCode,
+    kMisalignedEntry
+};
+
+inline ThreeDsxArmEntryStatus initializeThreeDsxArmEntry(
+        const ThreeDsxInfo& info, std::uint32_t codeBase,
+        std::uint32_t entryOffset, ArmInstructionSetState instructionSet,
+        ArmCpuState& state) noexcept {
+    if (info.codeSize == 0U) return ThreeDsxArmEntryStatus::kInvalidCodeSegment;
+    if (entryOffset >= info.codeSize ||
+        codeBase > std::numeric_limits<std::uint32_t>::max() - entryOffset)
+        return ThreeDsxArmEntryStatus::kEntryOutsideCode;
+    const std::uint32_t alignment =
+            instructionSet == ArmInstructionSetState::kA32 ? 4U : 2U;
+    const std::uint32_t entryAddress = codeBase + entryOffset;
+    if ((entryAddress & (alignment - 1U)) != 0U)
+        return ThreeDsxArmEntryStatus::kMisalignedEntry;
+
+    ArmCpuState initial{};
+    initial.registers[kArmProgramCounter] = entryAddress;
+    writeArmInstructionSetState(initial, instructionSet);
+    state = initial;
+    return ThreeDsxArmEntryStatus::kReady;
+}
+
+} // namespace cyber3ds
