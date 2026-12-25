@@ -1,5 +1,6 @@
 #include "three_dsx_session.h"
 #include "cpu_service_request.h"
+#include "three_dsx_service_session.h"
 #include <array>
 #include <cassert>
 
@@ -163,4 +164,17 @@ int main() {
         == ServiceDispatchStatus::kInvalidName);
     assert(calls == 2);
     guestData[7] = 0;
+
+    // Session-level dispatch validates mappings before invoking a handler.
+    guestCpu.registers[0] = guestBases.data;
+    guestCpu.registers[1] = guestBases.data + 4;
+    guestCpu.registers[2] = 2;
+    assert(submitThreeDsxServiceRequest(requestInfo,guestBuffers,guestBases,
+        &guestStack,guestCpu,adapter) == ServiceDispatchStatus::kDispatched);
+    assert(calls == 3);
+    auto badServiceBases = guestBases;
+    badServiceBases.data = badServiceBases.code;
+    assert(submitThreeDsxServiceRequest(requestInfo,guestBuffers,badServiceBases,
+        &guestStack,guestCpu,adapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(calls == 3);
 }
