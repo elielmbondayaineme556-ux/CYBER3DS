@@ -26,10 +26,13 @@ public:
             std::uint8_t ch = 0U;
             if (!bus.read8(nameAddress + static_cast<std::uint32_t>(i), ch))
                 return ServiceDispatchStatus::kInvalidName;
-            name[i] = static_cast<char>(ch);
             if (ch == 0U) { terminated = true; break; }
+            // Match the registry's printable, non-space service-name policy
+            // before reading any payload from guest memory.
+            if (ch < 0x21U || ch > 0x7EU) return ServiceDispatchStatus::kInvalidName;
+            name[i] = static_cast<char>(ch);
         }
-        if (!terminated) return ServiceDispatchStatus::kInvalidName;
+        if (!terminated || name[0] == '\0') return ServiceDispatchStatus::kInvalidName;
         std::array<std::uint8_t, MaxPayloadBytes> payload{};
         for (std::size_t i = 0; i < size; ++i) {
             if (!bus.read8(payloadAddress + static_cast<std::uint32_t>(i), payload[i]))
