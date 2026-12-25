@@ -100,4 +100,11 @@ ArmInstructionStepResult executeArmThumbSignedLoad(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
         ArmReadByte read_byte, ArmReadHalfword read_halfword, void* context) noexcept;
 
+// Thumb register-offset loads and stores; aligned words/halfwords only.
+// Bus writes must be atomic on failure. R15 and flags remain unchanged.
+ArmInstructionStepResult executeArmThumbRegisterTransfer(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadWord rw, ArmWriteWord ww, ArmReadByte rb, ArmWriteByte wb,
+        ArmReadHalfword rh, ArmWriteHalfword wh, void* context) noexcept;
+
 }  // namespace cyber3ds
