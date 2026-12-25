@@ -76,6 +76,7 @@ int main() {
     assert(irqState.arm9.registers[15] == 24U); // ARM9 entered IRQ vector
     assert(irqState.arm11.registers[0] == 23U); // ARM11 executed normally
     assert(irqState.arm11.registers[15] == 4U);
+    assert(!irqState.arm9Pending.irq); // accepted latched IRQ is consumed
 
     // FIQ delivery uses the FIQ vector and swaps the banked R8-R12 set.
     std::array<std::uint8_t, 128> fiqArm9Bytes{};
@@ -102,6 +103,7 @@ int main() {
     assert(fiqState.arm9Exceptions.sharedR8R12[0] == 88U);
     assert(fiqState.arm11.registers[0] == 9U); // ARM11 did not receive ARM9 FIQ
     assert(fiqState.arm11.registers[15] == 4U);
+    assert(!fiqState.arm9Pending.fiq); // accepted latched FIQ is consumed
 
 
     // A pending FIQ remains masked when CPSR.F is set; the instruction runs.
@@ -121,6 +123,7 @@ int main() {
     assert(!maskedFiqResult.stopped && maskedFiqResult.slicesCompleted == 1U);
     assert(maskedFiqState.arm9.registers[0] == 13U);
     assert(maskedFiqState.arm9.registers[15] == 4U); // no FIQ vector entry
+    assert(maskedFiqState.arm9Pending.fiq); // masked request remains latched
 
     // When both lines are asserted and unmasked, FIQ has priority over IRQ.
     std::array<std::uint8_t, 128> priorityBytes{};
@@ -130,6 +133,8 @@ int main() {
     DualCpuState priorityState{};
     priorityState.arm9.cpsr = 0x1FU; // System mode, IRQ and FIQ unmasked
     priorityState.arm9.registers[15] = 64U;
+    priorityState.arm9Pending.fiq = true;
+    priorityState.arm9Pending.irq = true;
     const std::array<ArmInterruptLines, 1> bothLines{{{true, true}}};
     DualCpuInterruptInputs priorityInputs{
             bothLines.data(), 1U, quietLines.data(), 1U, 0U, 0U};
@@ -140,6 +145,8 @@ int main() {
     assert(!priorityResult.stopped && priorityResult.slicesCompleted == 1U);
     assert(priorityState.arm9.registers[15] == 28U); // FIQ wins over IRQ
     assert((priorityState.arm9.cpsr & 0x40U) != 0U); // FIQ is now masked
+    assert(!priorityState.arm9Pending.fiq);
+    assert(priorityState.arm9Pending.irq); // lower-priority request is retained
 
 
     // Two CPU bus views can address the same caller-owned shared RAM.
