@@ -190,24 +190,14 @@ int main() {
         buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
         quiet, 2U, 1U, 0U, nullptr, true);
     assert(unknownSvc.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
+    // Re-prepare reloads the data segment, so restore the synthetic service
+    // name and payload after the session has been prepared.
+    data[0] = 'x'; data[1] = 0; data[2] = 1;
     cpu.registers[0] = bases.data;
     cpu.registers[1] = bases.data + 2U;
     cpu.registers[2] = 1U;
-    ArmCpuState diagnosticCpu = cpu;
-    ArmExceptionContext diagnosticExceptions = exceptions;
-    const bool diagnosticReturn = returnFromArmException(
-        diagnosticCpu, diagnosticExceptions, cpu.registers[14]);
-    const auto diagnosticDispatch = handlePrototypeThreeDsxInterrupt(
-        unknownSvc.session, prepared, buffers, bases, nullptr, cpu, exceptions, adapter);
-    ThreeDsxArmMemoryView diagnosticMemory(prepared, buffers, bases, nullptr);
-    std::fprintf(stderr, "SVC_DIAG session=%u step=%u immediate=%u cpsr=%08x lr=%08x return=%u memory=%u dispatch=%u\\n",
-        static_cast<unsigned>(unknownSvc.session.status),
-        static_cast<unsigned>(unknownSvc.session.execution.lastStepStatus),
-        unknownSvc.session.execution.lastSoftwareInterruptImmediate,
-        cpu.cpsr, cpu.registers[14], diagnosticReturn ? 1U : 0U,
-        diagnosticMemory.valid() ? 1U : 0U,
-        static_cast<unsigned>(diagnosticDispatch));
-    assert(diagnosticDispatch == ServiceDispatchStatus::kDispatched);
+    assert(handlePrototypeThreeDsxInterrupt(unknownSvc.session, prepared, buffers, bases,
+           nullptr, cpu, exceptions, adapter) == ServiceDispatchStatus::kDispatched);
     assert(calls == 16U);
     auto stopped = resumePrototypeThreeDsxWithServices(prepared, buffers, bases, nullptr,
         cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
