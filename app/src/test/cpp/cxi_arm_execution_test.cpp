@@ -85,6 +85,18 @@ static void testLoadedImageExecution() {
     assert(second.executedInstructions == 1U && second.takenExceptions == 0U);
     assert(cpu.registers[0] == 26U && cpu.registers[15] == 0x1008U);
     assert(bus.read32(0x3000U, value) && value == 0x12345678U);
+    // Restart the loaded program with a two-instruction execution budget.
+    ArmCpuState batch{};
+    batch.cpsr = 0x1FU;
+    batch.registers[15] = plan.segments[0].virtualAddress;
+    batch.registers[1] = 20U;
+    batch.registers[2] = 3U;
+    ArmExceptionContext batchContext{};
+    const auto batched = module.runInterruptAware(batch, bus, batchContext, &quiet, 2U, 2U, 0U);
+    assert(batched.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(batched.executedInstructions == 2U && batched.takenExceptions == 0U);
+    assert(batch.registers[0] == cpu.registers[0]);
+    assert(batch.registers[15] == cpu.registers[15]);
     // The loaded code ends here; do not treat page padding as a third instruction.
     // Verify that the same CPU state can be resumed after a bounded run.
     assert(cpu.registers[1] == 20U && cpu.registers[2] == 3U);
