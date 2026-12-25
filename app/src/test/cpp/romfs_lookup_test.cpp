@@ -61,6 +61,9 @@ int main() {
     BoundedReader section(source, 0U, bytes.size());
     RomFsInfo info{};
     assert(inspectRomFs(section, info) == RomFsStatus::kValid);
+    RomFsDirectoryRecord rootRecord{};
+    assert(readRomFsDirectoryRecord(section, info, 0U, rootRecord));
+    assert(rootRecord.recordOffset == 0U);
 
     const char16_t wanted[4] = {u'g',u'a',u'm',u'e'};
     RomFsDirectoryRecord childDirectory{};
