@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private native String nativeGetInputSnapshot();
     private int nativeButtonMask = 0;
     private native String nativeInspectThreeDsx(byte[] fileBytes);
+    private native String nativeRunThreeDsx(byte[] fileBytes);
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
@@ -134,7 +135,7 @@ public class MainActivity extends Activity {
         });
         content.addView(audioTestButton);
         Button homebrewButton = new Button(this);
-        homebrewButton.setText("Charger un homebrew 3DSX");
+        homebrewButton.setText("Charger et tester un homebrew 3DSX");
         homebrewButton.setOnClickListener(view -> selectHomebrewFile());
         content.addView(homebrewButton);
         Button previewButton = new Button(this);
@@ -245,7 +246,7 @@ public class MainActivity extends Activity {
             statusInfo.setText("Chargement impossible : noyau natif non chargé.");
             return;
         }
-        statusInfo.setText("Lecture et vérification du fichier 3DSX…");
+        statusInfo.setText("Chargement et test d’exécution ARM limité du 3DSX…");
         final Uri uri = data.getData();
         diagnosticsExecutor.execute(() -> {
             String report;
@@ -259,7 +260,7 @@ public class MainActivity extends Activity {
                         throw new IOException("Fichier trop volumineux (limite : 32 Mo).");
                     output.write(chunk, 0, count);
                 }
-                report = nativeInspectThreeDsx(output.toByteArray());
+                report = nativeRunThreeDsx(output.toByteArray());
             } catch (IOException | SecurityException | OutOfMemoryError error) {
                 report = "Lecture 3DSX impossible : " + error.getMessage();
             } catch (UnsatisfiedLinkError error) {

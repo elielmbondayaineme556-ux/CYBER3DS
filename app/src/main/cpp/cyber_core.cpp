@@ -10,6 +10,11 @@
 #include <mutex>
 #include <jni.h>
 #include "three_dsx_inspector.h"
+#include "three_dsx_process_session.h"
+#include "arm_interrupt_program_run.h"
+#include <array>
+#include <vector>
+#include <new>
 namespace cyber3ds {
 namespace {
 constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
@@ -66,6 +71,92 @@ Java_com_nexora_cyber3ds_MainActivity_nativeInspectThreeDsx(JNIEnv* env, jobject
             "Relocalisations : " + std::to_string(info.totalRelocationEntries)
             + "\nInspection terminée : le programme n'est pas encore exécuté.";
     return env->NewStringUTF(message.c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
+        jbyteArray fileBytes) {
+    if (fileBytes == nullptr) return env->NewStringUTF("Fichier 3DSX absent.");
+    const jsize length = env->GetArrayLength(fileBytes);
+    if (length <= 0 || length > 32 * 1024 * 1024)
+        return env->NewStringUTF("Taille invalide : limite de 32 Mo.");
+    jbyte* raw = env->GetByteArrayElements(fileBytes, nullptr);
+    if (raw == nullptr) return env->NewStringUTF("Mémoire insuffisante pour lire le fichier.");
+    const auto* bytes = reinterpret_cast<const std::uint8_t*>(raw);
+    cyber3ds::ThreeDsxInfo info{};
+    const auto inspected = cyber3ds::inspectThreeDsx(bytes, static_cast<std::size_t>(length), info);
+    if (inspected != cyber3ds::ThreeDsxStatus::kValid) {
+        env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+        const std::string message = "Fichier 3DSX invalide (code "
+                + std::to_string(static_cast<unsigned int>(inspected)) + ").";
+        return env->NewStringUTF(message.c_str());
+    }
+    try {
+        std::vector<std::uint8_t> code(info.codeSize);
+        std::vector<std::uint8_t> readOnly(info.readOnlySize);
+        std::vector<std::uint8_t> data(info.dataSize);
+        constexpr std::size_t kStackSize = 256U * 1024U;
+        std::vector<std::uint8_t> stackBytes(kStackSize, 0U);
+        constexpr std::uint64_t kAddressLimit = 1ULL << 32U;
+        std::uint64_t cursor = 0x00100000ULL;
+        const auto alignPage = [](std::uint32_t size) -> std::uint64_t {
+            return (static_cast<std::uint64_t>(size) + 0xFFFULL) & ~0xFFFULL;
+        };
+        const cyber3ds::ThreeDsxSegmentBases bases{
+            static_cast<std::uint32_t>(cursor),
+            static_cast<std::uint32_t>(cursor += alignPage(info.codeSize)),
+            static_cast<std::uint32_t>(cursor += alignPage(info.readOnlySize))
+        };
+        cursor += alignPage(info.dataSize);
+        if (cursor + kStackSize > kAddressLimit) {
+            env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+            return env->NewStringUTF("Image 3DSX trop grande pour l’espace mémoire de test.");
+        }
+        const cyber3ds::ThreeDsxStack stack{
+            stackBytes.data(), stackBytes.size(), static_cast<std::uint32_t>(cursor)};
+        const cyber3ds::ThreeDsxSegmentBuffers buffers{
+            code.data(), code.size(), readOnly.data(), readOnly.size(),
+            data.data(), data.size()};
+        const auto prepared = cyber3ds::prepareThreeDsxImage(
+                bytes, static_cast<std::size_t>(length), buffers, bases, info);
+        env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+        if (prepared.status != cyber3ds::ThreeDsxPrepareStatus::kReady) {
+            const std::string message = "Préparation 3DSX refusée. Chargement="
+                    + std::to_string(static_cast<unsigned int>(prepared.loadStatus))
+                    + ", relocalisation="
+                    + std::to_string(static_cast<unsigned int>(prepared.relocationStatus))
+                    + ". Aucun code invité exécuté.";
+            return env->NewStringUTF(message.c_str());
+        }
+        std::array<cyber3ds::ArmInterruptLines,
+                cyber3ds::kArmMaximumInterruptRunCycles> quietSamples{};
+        cyber3ds::ArmCpuState cpu{};
+        cyber3ds::ArmExceptionContext exceptions{};
+        const auto process = cyber3ds::runThreeDsxProcessUntilSvc(
+                info, buffers, bases, 0U, cyber3ds::ArmInstructionSetState::kA32,
+                cpu, exceptions, quietSamples.data(), quietSamples.size(),
+                cyber3ds::kArmMaximumInterruptRunCycles, 0U, &stack);
+        const auto& execution = process.session.execution;
+        const char* outcome = process.status == cyber3ds::ThreeDsProcessStatus::kExited
+                ? "SVC ExitProcess reçu"
+                : process.status == cyber3ds::ThreeDsProcessStatus::kUnhandledSvc
+                ? "SVC non pris en charge : arrêt protégé"
+                : process.session.status == cyber3ds::ThreeDsxSessionStatus::kBudgetReached
+                ? "Budget d’instructions atteint"
+                : "Arrêt sur instruction ou accès mémoire non pris en charge";
+        const std::string message = std::string("Préparation et exécution ARM prototype terminées.\n")
+                + outcome + "\nInstructions exécutées : "
+                + std::to_string(execution.executedInstructions)
+                + "\nCycles : " + std::to_string(execution.completedCycles)
+                + "\nPC : 0x" + std::to_string(cpu.registers[cyber3ds::kArmProgramCounter])
+                + "\nR0 : " + std::to_string(cpu.registers[0])
+                + "\nLimite : 4096 cycles. Entrée A32 à l’offset 0. "
+                  "Services 3DS complets et affichage du jeu non implémentés.";
+        return env->NewStringUTF(message.c_str());
+    } catch (const std::bad_alloc&) {
+        env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+        return env->NewStringUTF("Mémoire insuffisante pour préparer l’image 3DSX.");
+    }
 }
 
 extern "C" JNIEXPORT jstring JNICALL
