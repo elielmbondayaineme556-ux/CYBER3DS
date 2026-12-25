@@ -126,6 +126,27 @@ int main() {
     assert(noThumb.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(branchState.registers == branchThumb.registers && branchState.cpsr == branchThumb.cpsr);
 
+    // BX exchanges instruction sets using the low bit of Rm.
+    ArmCpuState bx{};
+    bx.registers[3] = 0x2001U;
+    const auto toThumb = executeArmA32Instruction(0xE12FFF13U, CpuTarget::kArm11, bx);
+    assert(toThumb.execution_status == ArmExecutionStatus::kExecuted);
+    assert(bx.registers[15] == 0x2000U);
+    assert(readArmInstructionSetState(bx) == ArmInstructionSetState::kThumb);
+    assert(bx.registers[14] == 0U);
+
+    ArmCpuState arm{};
+    arm.registers[3] = 0x3000U;
+    const auto toArm = executeArmA32Instruction(0xE12FFF13U, CpuTarget::kArm9, arm);
+    assert(toArm.execution_status == ArmExecutionStatus::kExecuted);
+    assert(arm.registers[15] == 0x3000U);
+    assert(readArmInstructionSetState(arm) == ArmInstructionSetState::kA32);
+    arm.registers[3] = 0x3002U;
+    const ArmCpuState unaligned = arm;
+    const auto rejectedBx = executeArmA32Instruction(0xE12FFF13U, CpuTarget::kArm11, arm);
+    assert(rejectedBx.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(arm.registers == unaligned.registers && arm.cpsr == unaligned.cpsr);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
