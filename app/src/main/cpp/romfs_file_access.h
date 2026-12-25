@@ -16,8 +16,8 @@ enum class RomFsAccessStatus : std::uint8_t {
     kReadFailure
 };
 
-// Reads a UTF-16LE RomFS name without allocating. The output is committed
-// only after the complete name has been read successfully.
+// Reads a UTF-16LE RomFS name without allocating. Reads are performed in
+// bounded chunks; on an I/O failure, already copied code units remain written.
 inline RomFsAccessStatus readRomFsNameUtf16(
     const BoundedReader& section, const RomFsInfo& info,
     std::uint64_t nameOffsetInLevel3, std::uint32_t nameLengthBytes,
