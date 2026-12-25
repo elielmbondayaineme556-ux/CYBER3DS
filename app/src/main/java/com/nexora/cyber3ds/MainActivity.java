@@ -17,6 +17,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.Locale;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
+import android.content.Intent;
+import android.net.Uri;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -48,6 +53,7 @@ public class MainActivity extends Activity {
     private native String nativeGetInputStatus();
     private native String nativeGetInputSnapshot();
     private int nativeButtonMask = 0;
+    private native String nativeInspectThreeDsx(byte[] fileBytes);
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
@@ -127,6 +133,10 @@ public class MainActivity extends Activity {
             }
         });
         content.addView(audioTestButton);
+        Button homebrewButton = new Button(this);
+        homebrewButton.setText("Charger un homebrew 3DSX");
+        homebrewButton.setOnClickListener(view -> selectHomebrewFile());
+        content.addView(homebrewButton);
         Button previewButton = new Button(this);
         previewButton.setText("Afficher les deux écrans de test");
         android.widget.ImageView preview = new android.widget.ImageView(this);
@@ -213,6 +223,54 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BUTTON_Y: return 1 << 11;
             default: return 0;
         }
+    }
+
+    private static final int REQUEST_HOMEBREW_3DSX = 3103;
+    private static final int MAX_3DSX_FILE_BYTES = 32 * 1024 * 1024;
+
+    private void selectHomebrewFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_TITLE, "Sélectionner un homebrew 3DSX");
+        startActivityForResult(intent, REQUEST_HOMEBREW_3DSX);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_HOMEBREW_3DSX || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+        if (!NATIVE_LIBRARY_LOADED) {
+            statusInfo.setText("Chargement impossible : noyau natif non chargé.");
+            return;
+        }
+        statusInfo.setText("Lecture et vérification du fichier 3DSX…");
+        final Uri uri = data.getData();
+        diagnosticsExecutor.execute(() -> {
+            String report;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                if (input == null) throw new IOException("Fichier inaccessible.");
+                byte[] chunk = new byte[8192];
+                int count;
+                while ((count = input.read(chunk)) != -1) {
+                    if (output.size() > MAX_3DSX_FILE_BYTES - count)
+                        throw new IOException("Fichier trop volumineux (limite : 32 Mo).");
+                    output.write(chunk, 0, count);
+                }
+                report = nativeInspectThreeDsx(output.toByteArray());
+            } catch (IOException | SecurityException | OutOfMemoryError error) {
+                report = "Lecture 3DSX impossible : " + error.getMessage();
+            } catch (UnsatisfiedLinkError error) {
+                report = "Analyse native indisponible.";
+            }
+            final String result = report;
+            mainHandler.post(() -> {
+                if (!isFinishing() && (Build.VERSION.SDK_INT < 17 || !isDestroyed()))
+                    statusInfo.setText(result);
+            });
+        });
     }
 
     @Override

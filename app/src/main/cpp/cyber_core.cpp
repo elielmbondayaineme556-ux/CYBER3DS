@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <mutex>
 #include <jni.h>
+#include "three_dsx_inspector.h"
 namespace cyber3ds {
 namespace {
 constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
@@ -38,6 +39,35 @@ Java_com_nexora_cyber3ds_MainActivity_nativeGetCoreStatus(JNIEnv* env, jobject) 
     const cyber3ds::CoreStatus status = cyber3ds::getCoreStatus();
     return env->NewStringUTF(status.message);
 }
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeInspectThreeDsx(JNIEnv* env, jobject,
+        jbyteArray fileBytes) {
+    if (fileBytes == nullptr) return env->NewStringUTF("Fichier vide ou invalide.");
+    const jsize length = env->GetArrayLength(fileBytes);
+    if (length <= 0 || length > 32 * 1024 * 1024)
+        return env->NewStringUTF("Taille invalide : limite de 32 Mo.");
+    jbyte* raw = env->GetByteArrayElements(fileBytes, nullptr);
+    if (raw == nullptr) return env->NewStringUTF("Mémoire insuffisante pour lire le fichier.");
+    cyber3ds::ThreeDsxInfo info{};
+    const auto status = cyber3ds::inspectThreeDsx(
+            reinterpret_cast<const std::uint8_t*>(raw),
+            static_cast<std::size_t>(length), info);
+    env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+    if (status != cyber3ds::ThreeDsxStatus::kValid) {
+        const std::string message = "Fichier 3DSX refusé par le vérificateur (code "
+                + std::to_string(static_cast<unsigned int>(status)) + ").";
+        return env->NewStringUTF(message.c_str());
+    }
+    const std::string message = "Fichier 3DSX valide.\n"
+            "Code : " + std::to_string(info.codeSize) + " octets\n"
+            "Données en lecture seule : " + std::to_string(info.readOnlySize) + " octets\n"
+            "Données : " + std::to_string(info.dataSize) + " octets\n"
+            "BSS : " + std::to_string(info.bssSize) + " octets\n"
+            "Relocalisations : " + std::to_string(info.totalRelocationEntries)
+            + "\nInspection terminée : le programme n'est pas encore exécuté.";
+    return env->NewStringUTF(message.c_str());
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_nexora_cyber3ds_MainActivity_nativeGetMemoryStatus(JNIEnv* env, jobject) {
     return env->NewStringUTF(cyber3ds::getMemoryManagerStatus());
