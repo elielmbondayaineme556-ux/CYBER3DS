@@ -26,10 +26,15 @@ int main() {
     assert(ncsd.partitions[0].offsetBytes == 0x200U);
     assert(ncsd.partitions[0].sizeBytes == 0x200U);
 
+    // Failed NCSD inspection must leave the previous valid result intact.
+    const auto savedPartitionCount = ncsd.partitionCount;
+    const auto savedMediaSize = ncsd.mediaSizeBytes;
     auto badBounds = card;
     put32(badBounds, 0x124U, 8U);
     assert(inspectNcsd(badBounds.data(), badBounds.size(), ncsd) ==
            ThreeDsContainerStatus::kPartitionOutOfBounds);
+    assert(ncsd.partitionCount == savedPartitionCount);
+    assert(ncsd.mediaSizeBytes == savedMediaSize);
     auto overlap = card;
     put32(overlap, 0x128U, 1U);
     put32(overlap, 0x12CU, 1U);
@@ -58,10 +63,15 @@ int main() {
     assert(exHeader.systemControlInfo.sizeBytes() == 0x200U);
     assert(exHeader.accessControlInfo.sizeBytes() == 0x200U);
 
+    // Failed NCCH inspection must not partially overwrite valid metadata.
+    const auto savedContentSize = ncch.contentSizeBytes;
+    const auto savedExeFsOffset = ncch.exeFsOffsetBytes;
     auto overlapsExHeader = content;
     put32(overlapsExHeader, 0x1A0U, 2U);
     assert(inspectNcch(overlapsExHeader.data(), overlapsExHeader.size(), ncch) ==
            ThreeDsContainerStatus::kInvalidSection);
+    assert(ncch.contentSizeBytes == savedContentSize);
+    assert(ncch.exeFsOffsetBytes == savedExeFsOffset);
 
     auto invalidSection = content;
     put32(invalidSection, 0x1B0U, 7U);
