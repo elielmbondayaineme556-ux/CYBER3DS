@@ -1,0 +1,86 @@
+#pragma once
+
+#include "bounded_reader.h"
+#include "cxi_process_image_planner.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+
+namespace cyber3ds {
+
+struct CxiLoadedSegment {
+    std::uint32_t virtualAddress{0U};
+    std::uint32_t byteSize{0U};
+    std::size_t imageOffsetBytes{0U};
+};
+
+struct CxiLoadedProcessImage {
+    std::array<CxiLoadedSegment, 3U> segments{};
+    std::size_t codeBytes{0U};
+    std::size_t bssOffsetBytes{0U};
+    std::size_t bssBytes{0U};
+};
+
+enum class CxiImageLoadStatus : std::uint8_t {
+    kLoaded, kInvalidInput, kInsufficientScratch, kInsufficientDestination,
+    kSizeOverflow, kReadFailure
+};
+
+// Stages the uncompressed .code payload and zero-initialized BSS into caller-
+// owned buffers. This is not a guest virtual-memory mapper or process launcher.
+// Scratch makes destination publication atomic with respect to read failures.
+inline CxiImageLoadStatus loadPlannedCxiImage(
+        const CxiProcessImagePlan& plan, const BoundedReader& code,
+        std::uint8_t* scratch, std::size_t scratchCapacity,
+        std::uint8_t* destination, std::size_t destinationCapacity,
+        CxiLoadedProcessImage& out) noexcept {
+    if (!code.valid() || scratch == nullptr || destination == nullptr ||
+        code.sizeBytes() == 0U)
+        return CxiImageLoadStatus::kInvalidInput;
+
+    std::uint64_t declaredCodeBytes = 0U;
+    for (const auto& segment : plan.segments) {
+        if (declaredCodeBytes > std::numeric_limits<std::uint64_t>::max() -
+                                    segment.byteSize)
+            return CxiImageLoadStatus::kSizeOverflow;
+        declaredCodeBytes += segment.byteSize;
+    }
+    if (declaredCodeBytes != code.sizeBytes() ||
+        declaredCodeBytes > std::numeric_limits<std::size_t>::max())
+        return CxiImageLoadStatus::kInvalidInput;
+
+    const std::size_t codeBytes = static_cast<std::size_t>(declaredCodeBytes);
+    if (codeBytes > scratchCapacity)
+        return CxiImageLoadStatus::kInsufficientScratch;
+    if (plan.bssSizeBytes > std::numeric_limits<std::size_t>::max() - codeBytes)
+        return CxiImageLoadStatus::kSizeOverflow;
+    const std::size_t bssBytes = plan.bssSizeBytes;
+    const std::size_t totalBytes = codeBytes + bssBytes;
+    if (totalBytes > destinationCapacity)
+        return CxiImageLoadStatus::kInsufficientDestination;
+
+    if (!code.read(0U, scratch, codeBytes))
+        return CxiImageLoadStatus::kReadFailure;
+
+    CxiLoadedProcessImage candidate{};
+    std::size_t offset = 0U;
+    for (std::size_t i = 0U; i < plan.segments.size(); ++i) {
+        candidate.segments[i] = CxiLoadedSegment{
+            plan.segments[i].virtualAddress, plan.segments[i].byteSize, offset};
+        offset += plan.segments[i].byteSize;
+    }
+    candidate.codeBytes = codeBytes;
+    candidate.bssOffsetBytes = codeBytes;
+    candidate.bssBytes = bssBytes;
+
+    // No destination or output state changes until all validation and reads pass.
+    std::memcpy(destination, scratch, codeBytes);
+    if (bssBytes != 0U) std::memset(destination + codeBytes, 0, bssBytes);
+    out = candidate;
+    return CxiImageLoadStatus::kLoaded;
+}
+
+} // namespace cyber3ds
