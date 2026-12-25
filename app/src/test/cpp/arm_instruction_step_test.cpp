@@ -253,6 +253,28 @@ int main() {
     assert(reservedExchange.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
     assert(exchange.registers == exchangeSnapshot.registers && exchange.cpsr == exchangeSnapshot.cpsr);
 
+
+    // Thumb immediate MOVS, ADDS, CMP, SUBS and flag preservation.
+    ArmCpuState ti{};
+    writeArmInstructionSetState(ti, ArmInstructionSetState::kThumb);
+    writeArmStatusFlag(ti, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(ti, ArmStatusFlag::Overflow, true);
+    ti.registers[15] = 0x1000U;
+    auto movi = executeArmThumbImmediate(0x20FFU, CpuTarget::kArm11, ti);
+    assert(movi.execution_status == ArmExecutionStatus::kExecuted && ti.registers[0] == 255U);
+    assert(readArmStatusFlag(ti, ArmStatusFlag::Carry) && readArmStatusFlag(ti, ArmStatusFlag::Overflow));
+    auto addi = executeArmThumbImmediate(0x3001U, CpuTarget::kArm11, ti);
+    assert(addi.execution_status == ArmExecutionStatus::kExecuted && ti.registers[0] == 256U);
+    assert(!readArmStatusFlag(ti, ArmStatusFlag::Carry));
+    auto cmpi = executeArmThumbImmediate(0x2801U, CpuTarget::kArm9, ti);
+    assert(cmpi.value == 255U && ti.registers[0] == 256U);
+    auto subi = executeArmThumbImmediate(0x3801U, CpuTarget::kArm9, ti);
+    assert(subi.value == 255U && ti.registers[0] == 255U);
+    assert(ti.registers[15] == 0x1000U);
+    const ArmCpuState tiSnapshot = ti;
+    auto invalidTi = executeArmThumbImmediate(0x4000U, CpuTarget::kArm11, ti);
+    assert(invalidTi.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(ti.registers == tiSnapshot.registers && ti.cpsr == tiSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
