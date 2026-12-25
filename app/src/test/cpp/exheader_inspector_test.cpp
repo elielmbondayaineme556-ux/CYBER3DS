@@ -11,7 +11,7 @@ public:
     std::uint64_t sizeBytes() const noexcept override { return 0x800U; }
     bool readAt(std::uint64_t offset, std::uint8_t* destination,
                 std::size_t length) const noexcept override {
-        if (offset >= 0x600U || length > 0x600U - offset) return false;
+        if (offset >= 0x5FFU || length > 0x5FFU - offset) return false;
         for (std::size_t i = 0; i < length; ++i)
             destination[i] = 0U;
         return true;
