@@ -21,6 +21,9 @@ int main() {
     cyber3ds::ServiceRegistry<2U, 16U> registry;
     Counter counter;
     assert(registry.size() == 0U);
+    assert(registry.registerService("null", nullptr) ==
+           ServiceDispatchStatus::kInvalidHandler);
+    assert(registry.size() == 0U);
     assert(registry.registerService("fs:USER", accumulate, &counter) ==
            ServiceDispatchStatus::kDispatched);
     assert(registry.registerService("fs:USER", accumulate, &counter) ==
