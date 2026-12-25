@@ -187,6 +187,19 @@ int main() {
     assert(state.registers == blxPcRegistersBefore);
     assert(state.cpsr == blxPcCpsrBefore);
 
+    // BLX immediate is unconditional (cond=0xF) and must bypass B/BL decoding.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    state.registers[kArmProgramCounter] = 0x500U;
+    const auto blxImmediate = executeArmA32UnifiedStep(
+            0xFA000001U, CpuTarget::kArm11, state, memory);
+    assert(blxImmediate.kind == ArmUnifiedStepKind::kBranch);
+    assert(blxImmediate.decodeStatus == ArmDecodeStatus::kDecoded);
+    assert(blxImmediate.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(blxImmediate.value == 0x50CU);
+    assert(state.registers[kArmProgramCounter] == 0x50CU);
+    assert(state.registers[14] == 0x504U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
     // Empty register lists remain unsupported in the bounded LDM/STM subset.
     const auto emptyMultiple = executeArmA32UnifiedStep(0xE8000000U,
             CpuTarget::kArm11, state, memory);
