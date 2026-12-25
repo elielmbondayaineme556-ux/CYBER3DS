@@ -197,8 +197,9 @@ int main() {
     std::array<std::uint8_t, 64> retryArm11Bytes{};
     ArmMemoryBus retryArm9Bus(retryArm9Bytes.data(), retryArm9Bytes.size());
     ArmMemoryBus retryArm11Bus(retryArm11Bytes.data(), retryArm11Bytes.size());
-    assert(retryArm9Bus.write32(0U, 0xE1A0F001U)); // MOV PC,R1 -> invalid PC
-    assert(retryArm9Bus.write32(4U, 0xE1A00000U)); // NOP after caller repair
+    assert(retryArm9Bus.write32(0U, 0xE1A00000U)); // first cycle commits a NOP
+    assert(retryArm9Bus.write32(4U, 0xE1A0F001U)); // second cycle faults: MOV PC,R1
+    assert(retryArm9Bus.write32(8U, 0xE1A00000U)); // NOP after caller repair
     assert(retryArm11Bus.write32(0U, 0xE1A00000U));
     DualCpuState retryState{};
     retryState.arm9.cpsr = 0x1FU;
@@ -215,7 +216,7 @@ int main() {
     assert(failedSlice.stopped && failedSlice.slicesCompleted == 0U);
     assert(failedSlice.arm9Cycles == 1U && failedSlice.arm11Cycles == 0U);
     assert(failedSlice.lastCpu == CpuId::Arm9);
-    retryState.arm9.registers[15] = 4U; // caller repairs the execution state
+    retryState.arm9.registers[15] = 8U; // caller repairs the execution state
     const auto resumedSlice = retryRunner.run(retryState, arm9Module,
             arm11Module, retryArm9Bus, retryArm11Bus, retryInputs, 1U);
     assert(!resumedSlice.stopped && resumedSlice.slicesCompleted == 1U);
