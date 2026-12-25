@@ -38,3 +38,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_rate_adapter_test.cpp -o /tmp/pcm_rate_adapter_test
           /tmp/pcm_rate_adapter_test
+      - name: Compile and run bounded PCM voice test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_voice_test.cpp -o /tmp/pcm_voice_test
+          /tmp/pcm_voice_test
