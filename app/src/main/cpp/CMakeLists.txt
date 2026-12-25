@@ -7,6 +7,7 @@ add_library(cyber3ds_core SHARED
     cyber_core.cpp
     cpu_module.cpp
     cpu_module_execution.cpp
+    cpu_module_mixed.cpp
     arm_decoder.cpp
     arm_condition.cpp
     arm_cpu_state.cpp
