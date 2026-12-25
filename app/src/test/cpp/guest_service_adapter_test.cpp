@@ -11,6 +11,14 @@ static bool handle(const std::uint8_t* p, std::size_t n, void* ctx) noexcept {
     return true;
 }
 static bool reject(const std::uint8_t*, std::size_t, void*) noexcept { return false; }
+struct SnapshotContext { std::uint8_t* guest; unsigned calls = 0; };
+static bool snapshot(const std::uint8_t* p, std::size_t n, void* ctx) noexcept {
+    auto& c = *static_cast<SnapshotContext*>(ctx);
+    ++c.calls;
+    if (n != 3 || p == c.guest) return false;
+    c.guest[0] = 99;
+    return p[0] == 1 && p[1] == 2 && p[2] == 3;
+}
 int main() {
     std::uint8_t ram[32] = {'t','e','s','t',0,1,2,3};
     ArmMemoryBus bus(ram, sizeof(ram));
@@ -75,5 +83,13 @@ int main() {
     assert(bus.write8(24, 0));
     assert(adapter.submit(bus, 24, 32, 1) == ServiceDispatchStatus::kInvalidName);
     assert(counter.calls == 5 && counter.sum == 23);
+    // The handler receives a snapshot, not a pointer into guest memory.
+    PrototypeServiceBridge<1, 8> snapshotBridge;
+    SnapshotContext snapshotContext{ram + 5};
+    assert(snapshotBridge.registry().registerService("test", snapshot, &snapshotContext)
+        == ServiceDispatchStatus::kDispatched);
+    GuestServiceAdapter<1, 8> snapshotAdapter(snapshotBridge);
+    assert(snapshotAdapter.submit(bus, 0, 5, 3) == ServiceDispatchStatus::kDispatched);
+    assert(snapshotContext.calls == 1 && ram[5] == 99);
     return 0;
 }
