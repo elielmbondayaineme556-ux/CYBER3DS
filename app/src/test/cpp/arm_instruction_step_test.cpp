@@ -147,6 +147,27 @@ int main() {
     assert(rejectedBx.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(arm.registers == unaligned.registers && arm.cpsr == unaligned.cpsr);
 
+    // BLX LR must read the old LR before storing the return address.
+    ArmCpuState blx{};
+    blx.registers[15] = 0x1000U;
+    blx.registers[14] = 0x4001U;
+    const auto linked = executeArmA32Instruction(0xE12FFF3EU, CpuTarget::kArm11, blx);
+    assert(linked.execution_status == ArmExecutionStatus::kExecuted);
+    assert(blx.registers[15] == 0x4000U && blx.registers[14] == 0x1004U);
+    assert(readArmInstructionSetState(blx) == ArmInstructionSetState::kThumb);
+
+    ArmCpuState blxSkipped{};
+    blxSkipped.registers[3] = 0x2000U;
+    const ArmCpuState blxSnapshot = blxSkipped;
+    const auto skippedLink = executeArmA32Instruction(0x012FFF33U, CpuTarget::kArm9, blxSkipped);
+    assert(skippedLink.execution_status == ArmExecutionStatus::kConditionFailed);
+    assert(blxSkipped.registers == blxSnapshot.registers && blxSkipped.cpsr == blxSnapshot.cpsr);
+
+    const auto armLink = executeArmA32Instruction(0xE12FFF33U, CpuTarget::kArm9, blxSkipped);
+    assert(armLink.execution_status == ArmExecutionStatus::kExecuted);
+    assert(blxSkipped.registers[15] == 0x2000U && blxSkipped.registers[14] == 4U);
+    assert(readArmInstructionSetState(blxSkipped) == ArmInstructionSetState::kA32);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
