@@ -113,6 +113,8 @@ int main() {
         quiet, 2U, 2U, 0U);
     assert(run.preparation.status == ThreeDsxPrepareStatus::kReady);
     assert(run.session.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(run.session.execution.executedInstructions == 2U);
+    assert(run.session.execution.takenExceptions == 0U);
     assert(cpu.registers[0] == 43U);
     const auto saved = cpu;
     auto rejected = prepareAndRunThreeDsxSession(nullptr, 0U, buffers, bases,
