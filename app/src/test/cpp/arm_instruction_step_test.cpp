@@ -168,6 +168,24 @@ int main() {
     assert(blxSkipped.registers[15] == 0x2000U && blxSkipped.registers[14] == 4U);
     assert(readArmInstructionSetState(blxSkipped) == ArmInstructionSetState::kA32);
 
+    // BLX immediate: H supplies bit 1, and the signed offset may be negative.
+    ArmCpuState immediate{};
+    immediate.registers[15] = 0x1000U;
+    const auto halfword = executeArmA32Instruction(0xFB000001U, CpuTarget::kArm11, immediate);
+    assert(halfword.execution_status == ArmExecutionStatus::kExecuted);
+    assert(immediate.registers[15] == 0x100EU && immediate.registers[14] == 0x1004U);
+    assert(readArmInstructionSetState(immediate) == ArmInstructionSetState::kThumb);
+    const ArmCpuState immediateThumb = immediate;
+    const auto rejectedImmediate = executeArmA32Instruction(0xFA000000U, CpuTarget::kArm11, immediate);
+    assert(rejectedImmediate.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(immediate.registers == immediateThumb.registers && immediate.cpsr == immediateThumb.cpsr);
+    writeArmInstructionSetState(immediate, ArmInstructionSetState::kA32);
+    immediate.registers[15] = 0x2000U;
+    const auto backwards = executeArmA32Instruction(0xFAFFFFFEU, CpuTarget::kArm9, immediate);
+    assert(backwards.execution_status == ArmExecutionStatus::kExecuted);
+    assert(immediate.registers[15] == 0x2000U && immediate.registers[14] == 0x2004U);
+    assert(readArmInstructionSetState(immediate) == ArmInstructionSetState::kThumb);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
