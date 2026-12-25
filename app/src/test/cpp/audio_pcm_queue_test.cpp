@@ -63,4 +63,18 @@ int main() {
     cyber3ds::PcmQueue overflow(static_cast<std::size_t>(-1), 2U);
     assert(!overflow.valid());
 
+
+    // Repeated wrap-around cycles must preserve interleaved frame ordering.
+    cyber3ds::PcmQueue cycling(3U, 2U);
+    std::array<std::int16_t, 4> cycleInput{};
+    std::array<std::int16_t, 4> cycleOutput{};
+    for (std::int16_t frame = 0; frame < 40; frame += 2) {
+        cycleInput = {{frame, static_cast<std::int16_t>(-frame),
+                       static_cast<std::int16_t>(frame + 1),
+                       static_cast<std::int16_t>(-(frame + 1))}};
+        assert(cycling.push(cycleInput.data(), 2U));
+        assert(cycling.pop(cycleOutput.data(), 2U));
+        assert(cycleOutput == cycleInput);
+    }
+
 }
