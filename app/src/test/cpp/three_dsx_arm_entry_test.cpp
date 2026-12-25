@@ -38,7 +38,7 @@ int main() {
 
     assert(initializeThreeDsxArmEntry(
             info, 0xFFFFFFF0U, 0x20U, ArmInstructionSetState::kA32, state) ==
-            ThreeDsxArmEntryStatus::kEntryOutsideCode);
+            ThreeDsxArmEntryStatus::kCodeAddressOverflow);
     assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
 
     // Reject incomplete instructions without changing the CPU state.
