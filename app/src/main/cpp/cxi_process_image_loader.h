@@ -59,13 +59,35 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
     }
 
     std::uint64_t declaredCodeBytes = 0U;
-    for (const auto& segment : plan.segments) {
+    for (std::size_t i = 0U; i < plan.segments.size(); ++i) {
+        const CxiCodeSegment& segment = plan.segments[i];
+        const std::uint64_t expectedReserved =
+            static_cast<std::uint64_t>(segment.pageCount) * 0x1000U;
         if ((segment.byteSize == 0U) != (segment.pageCount == 0U) ||
             segment.byteSize > segment.reservedBytes ||
+            segment.reservedBytes != expectedReserved ||
             (segment.byteSize != 0U &&
              (segment.virtualAddress == 0U ||
-              (segment.virtualAddress & 0xFFFU) != 0U)))
+              (segment.virtualAddress & 0xFFFU) != 0U)) ||
+            (segment.reservedBytes != 0U &&
+             static_cast<std::uint64_t>(segment.virtualAddress) +
+                 segment.reservedBytes > 0x100000000ULL))
             return CxiImageLoadStatus::kInvalidInput;
+
+        if (segment.reservedBytes != 0U) {
+            const std::uint64_t start = segment.virtualAddress;
+            const std::uint64_t end = start + segment.reservedBytes;
+            for (std::size_t j = 0U; j < i; ++j) {
+                const CxiCodeSegment& previous = plan.segments[j];
+                if (previous.reservedBytes == 0U) continue;
+                const std::uint64_t previousStart = previous.virtualAddress;
+                const std::uint64_t previousEnd =
+                    previousStart + previous.reservedBytes;
+                if (start < previousEnd && previousStart < end)
+                    return CxiImageLoadStatus::kInvalidInput;
+            }
+        }
+
         if (declaredCodeBytes > std::numeric_limits<std::uint64_t>::max() -
                                     segment.byteSize)
             return CxiImageLoadStatus::kSizeOverflow;
