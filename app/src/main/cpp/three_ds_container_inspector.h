@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include "bounded_reader.h"
 
 namespace cyber3ds {
 
