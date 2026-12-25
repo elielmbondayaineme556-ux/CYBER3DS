@@ -48,4 +48,28 @@ int main() {
     assert(batch.render(out,2));
     assert(out[0].left==0 && out[0].right==0);
     assert(out[1].left==0 && out[1].right==0);
+
+    // Resampling is wired into the host pipeline and each stream keeps phase.
+    cyber3ds::AudioPipeline<2> resampled;
+    using ResampledFrame = cyber3ds::AudioPipeline<2>::Frame;
+    const ResampledFrame rateFirst[3]{{10, -10}, {20, -20}, {30, -30}};
+    const ResampledFrame rateSecond[3]{{40, -40}, {50, -50}, {60, -60}};
+    ResampledFrame rateOutput[2]{};
+    resampled.configureRateA(3, 2);
+    assert(resampled.enqueueResampledBlockA(rateFirst, 3));
+    assert(resampled.pendingA() == 2);
+    // No room: reject the whole block without advancing conversion phase.
+    assert(!resampled.enqueueResampledBlockA(rateSecond, 3));
+    assert(resampled.render(rateOutput, 2));
+    assert(rateOutput[0].left == 20 && rateOutput[1].left == 30);
+    assert(resampled.enqueueResampledBlockA(rateSecond, 3));
+    assert(resampled.render(rateOutput, 2));
+    assert(rateOutput[0].left == 50 && rateOutput[1].left == 60);
+
+    // The second stream has an independent rate-conversion phase.
+    resampled.configureRateB(2, 4);
+    const ResampledFrame stereoInput[2]{{7, -7}, {9, -9}};
+    assert(resampled.enqueueResampledBlockB(stereoInput, 2));
+    assert(resampled.render(rateOutput, 2));
+    assert(rateOutput[0].left == 7 && rateOutput[1].left == 7);
 }
