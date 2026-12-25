@@ -356,5 +356,14 @@ int main() {
         assert(second.status==ThreeDsxSessionStatus::kSoftwareInterrupt);
         assert(handlePrototypeThreeDsxInterrupt(second,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
         assert(calls==2 && cpu.registers[kArmProgramCounter]==base.code+8);
+        // An invalid resume budget must not advance the CPU or call a service.
+        const auto savedCpu = cpu;
+        const auto savedContext = ctx;
+        auto invalid=resumeThreeDsxSession(info,buf,base,cpu,ctx,lines.data(),1,0,0,nullptr,true);
+        assert(invalid.status==ThreeDsxSessionStatus::kExecutionStopped);
+        assert(invalid.execution.status==ArmInterruptRunStatus::kInvalidArguments);
+        assert(cpu.cpsr==savedCpu.cpsr && cpu.registers==savedCpu.registers);
+        assert(ctx.banks.supervisor.spsr==savedContext.banks.supervisor.spsr);
+        assert(calls==2);
     }
 }
