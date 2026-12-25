@@ -97,6 +97,18 @@ int main() {
     assert(recovered.completedSteps == 1U);
     assert(cpu.registers[0] == 16U);
     assert(cpu.registers[kArmProgramCounter] == 68U);
+    // Switching between supported targets must update the exposed profile.
+    assert(module.initialize({CpuTarget::kArm9}));
+    assert(module.architectureProfile(profile));
+    assert(profile.target == CpuTarget::kArm9);
+    assert(profile.architecture == ArmArchitecture::kArmv5TE);
+    assert(module.initialize({CpuTarget::kArm11}));
+    assert(module.architectureProfile(profile));
+    assert(profile.target == CpuTarget::kArm11);
+    assert(profile.architecture == ArmArchitecture::kArmv6K);
     module.shutdown();
+    assert(!module.architectureProfile(profile));
+    assert(profile.target == CpuTarget::kArm11);
+    assert(profile.architecture == ArmArchitecture::kArmv6K);
     return 0;
 }
