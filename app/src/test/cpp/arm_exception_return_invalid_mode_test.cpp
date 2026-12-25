@@ -33,7 +33,11 @@ int main() {
     assert(cpu.cpsr == 0x3FU && cpu.registers[15] == 0x122U);
     assert(cpu.registers[13] == 0x400U && cpu.registers[14] == 0x500U);
     assert(bank->sp == 0x100U && bank->lr == 0x200U);
-    // User mode uses the same physical R13/R14 bank as System mode.
+    // Return from a privileged exception mode to User. User/System
+    // share the same physical R13/R14 bank.
+    cpu.cpsr = 0x12U; // Resume from IRQ mode, where SPSR_irq is available.
+    cpu.registers[13] = 0x180U;
+    cpu.registers[14] = 0x280U;
     bank->spsr = 0x10U;
     ctx.userSystem.sp = 0x600U;
     ctx.userSystem.lr = 0x700U;
