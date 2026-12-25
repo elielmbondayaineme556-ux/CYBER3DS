@@ -92,7 +92,8 @@ static void testLoadedImageExecution() {
     batch.registers[1] = 20U;
     batch.registers[2] = 3U;
     ArmExceptionContext batchContext{};
-    const auto batched = module.runInterruptAware(batch, bus, batchContext, &quiet, 2U, 2U, 0U);
+    const std::array<ArmInterruptLines, 2> samples{};
+    const auto batched = module.runInterruptAware(batch, bus, batchContext, samples.data(), 2U, 2U, 0U);
     assert(batched.status == ArmInterruptRunStatus::kCycleLimitReached);
     assert(batched.executedInstructions == 2U && batched.takenExceptions == 0U);
     assert(batch.registers[0] == cpu.registers[0]);
