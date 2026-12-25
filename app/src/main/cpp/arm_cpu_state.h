@@ -7,7 +7,19 @@ namespace cyber3ds {
 
 constexpr std::size_t kArmRegisterCount = 16U;
 constexpr std::uint8_t kArmProgramCounter = 15U;
+constexpr std::uint32_t kArmCpsrModeMask = 0x1FU;
 constexpr std::uint32_t kArmCpsrThumbStateMask = 1U << 5U;
+
+// Architectural processor modes shared by the supported ARM9/ARM11 profiles.
+enum class ArmProcessorMode : std::uint8_t {
+    kUser = 0x10U,
+    kFiq = 0x11U,
+    kIrq = 0x12U,
+    kSupervisor = 0x13U,
+    kAbort = 0x17U,
+    kUndefined = 0x1BU,
+    kSystem = 0x1FU
+};
 
 // Architectural storage only: this type does not execute instructions.
 struct ArmCpuState {
@@ -26,6 +38,13 @@ enum class ArmInstructionSetState : std::uint8_t {
     kA32 = 0U,
     kThumb = 1U
 };
+
+bool isValidArmProcessorMode(std::uint32_t mode) noexcept;
+bool readArmProcessorMode(const ArmCpuState& state,
+                          ArmProcessorMode& mode) noexcept;
+bool writeArmProcessorMode(ArmCpuState& state,
+                           ArmProcessorMode mode) noexcept;
+bool isArmProcessorPrivileged(const ArmCpuState& state) noexcept;
 
 bool readArmRegister(const ArmCpuState& state, std::uint8_t index,
                      std::uint32_t& value) noexcept;
