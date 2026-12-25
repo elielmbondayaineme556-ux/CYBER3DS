@@ -60,4 +60,12 @@ ArmInstructionStepResult executeArmThumbAddSubtract(
 ArmInstructionStepResult executeArmThumbHighRegister(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+
+ // Read an aligned little-endian word via the caller's memory bus.
+ // A failed read leaves CPU state unchanged. R15 is the current instruction address.
+using ArmReadWord = bool (*)(void*, std::uint32_t, std::uint32_t&) noexcept;
+ArmInstructionStepResult executeArmThumbLiteralLoad(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadWord read_word, void* context) noexcept;
+
 }  // namespace cyber3ds
