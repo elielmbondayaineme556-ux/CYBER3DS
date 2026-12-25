@@ -140,6 +140,14 @@ int main() {
     cpu.registers[0] = bases.data;
     cpu.registers[1] = bases.data + 2U;
     cpu.registers[2] = 1U;
+    // Invalid guest memory must not dispatch or leave the exception state.
+    const auto beforeRejected = cpu;
+    cpu.registers[0] = 0xFFFFFFFFU;
+    assert(handlePrototypeThreeDsxInterrupt(yielded.session, prepared, buffers, bases,
+           nullptr, cpu, exceptions, adapter) == ServiceDispatchStatus::kInvalidName);
+    assert(calls == 0U && cpu.cpsr == beforeRejected.cpsr);
+    assert(cpu.registers[15] == beforeRejected.registers[15]);
+    cpu = beforeRejected;
     assert(handlePrototypeThreeDsxInterrupt(yielded.session, prepared, buffers, bases,
            nullptr, cpu, exceptions, adapter) == ServiceDispatchStatus::kDispatched);
     assert(calls == 7U);
