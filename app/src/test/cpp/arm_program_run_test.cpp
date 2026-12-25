@@ -277,6 +277,24 @@ int main() {
         assert(readArmRegister(bxState, kArmProgramCounter, value) && value == 20U);
     }
 
+    // BX from A32 enters Thumb; the runner must fetch the next halfword, not a word.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        std::array<std::uint8_t, 64U> armToThumbBytes{};
+        ArmMemoryBus armToThumbMemory(armToThumbBytes.data(), armToThumbBytes.size());
+        ArmCpuState armToThumbState{};
+        assert(armToThumbMemory.write32(8U, 0xE12FFF10U)); // BX R0
+        assert(armToThumbMemory.write16(20U, 0x2409U));     // MOVS R4, #9
+        assert(writeArmRegister(armToThumbState, kArmProgramCounter, 8U));
+        assert(writeArmRegister(armToThumbState, 0U, 21U)); // Thumb target
+        const auto armToThumbRun = runArmInterworkingProgram(
+                target, armToThumbState, armToThumbMemory, 2U);
+        assert(armToThumbRun.status == ArmProgramRunStatus::kStepLimitReached);
+        assert(armToThumbRun.completedSteps == 2U && armToThumbRun.hasLastStep);
+        assert(readArmInstructionSetState(armToThumbState) == ArmInstructionSetState::kThumb);
+        assert(armToThumbState.registers[4] == 9U);
+        assert(readArmRegister(armToThumbState, kArmProgramCounter, value) && value == 22U);
+    }
+
     std::cout << "ARM bounded program runner tests passed\n";
     return 0;
 }
