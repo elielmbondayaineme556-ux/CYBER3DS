@@ -1,6 +1,6 @@
 #pragma once
 #include "arm_raw_program_loader.h"
-#include "arm_mixed_program_run.h"
+#include "arm_interrupt_program_run.h"
 
 namespace cyber3ds {
 
@@ -40,6 +40,40 @@ inline ArmSessionStatus prepareArmSession(
     bus = candidate;
     state = initial;
     return ArmSessionStatus::kReady;
+}
+
+// Prepare a session that also owns the architectural exception-bank context.
+// The legacy preparation API remains unchanged; this overload resets exception
+// state only after the program and memory map have been validated successfully.
+inline ArmSessionStatus prepareArmInterruptSession(
+        const std::uint8_t* program, std::size_t length,
+        std::uint8_t* code, std::size_t codeCapacity, std::uint32_t codeBase,
+        std::uint32_t entry, ArmInstructionSetState instructionSet,
+        std::uint8_t* ram, std::size_t ramSize, std::uint32_t ramBase,
+        ArmMemoryBus& bus, ArmCpuState& state,
+        ArmExceptionContext& exceptions) noexcept {
+    ArmMemoryBus candidateBus;
+    ArmCpuState candidateState{};
+    const auto status = prepareArmSession(program, length, code, codeCapacity,
+            codeBase, entry, instructionSet, ram, ramSize, ramBase,
+            candidateBus, candidateState);
+    if (status != ArmSessionStatus::kReady) return status;
+    bus = candidateBus;
+    state = candidateState;
+    exceptions = ArmExceptionContext{};
+    return ArmSessionStatus::kReady;
+}
+
+// Execute a prepared session with one interrupt-line sample per cycle.
+// Exception entry/return and instruction execution share the same CPU state
+// and bank context for the lifetime of the session.
+inline ArmInterruptRunResult runArmInterruptSession(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& bus,
+        ArmExceptionContext& exceptions, const ArmInterruptLines* lineSamples,
+        std::size_t lineSampleCount, std::uint32_t maxCycles,
+        std::uint32_t vectorBase) noexcept {
+    return runArmWithInterrupts(target, state, bus, exceptions, lineSamples,
+            lineSampleCount, maxCycles, vectorBase);
 }
 
 // Run an already prepared session for a bounded number of instructions.
