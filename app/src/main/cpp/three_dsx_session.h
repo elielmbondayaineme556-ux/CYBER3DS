@@ -24,9 +24,9 @@ inline ThreeDsxSessionResult runThreeDsxSession(
         ArmInstructionSetState instructionSet, ArmCpuState& cpu,
         ArmExceptionContext& exceptions, const ArmInterruptLines* samples,
         std::size_t sampleCount, std::uint32_t cycles,
-        std::uint32_t vectorBase) noexcept {
+        std::uint32_t vectorBase, const ThreeDsxStack* stack = nullptr) noexcept {
     ThreeDsxSessionResult result{ThreeDsxSessionStatus::kInvalidMemory, {}};
-    ThreeDsxArmMemoryView memory(info, buffers, bases);
+    ThreeDsxArmMemoryView memory(info, buffers, bases, stack);
     if (!memory.valid()) return result;
     ArmCpuState initial{};
     if (initializeThreeDsxArmEntry(info, bases.code, entryOffset,
@@ -43,6 +43,8 @@ inline ThreeDsxSessionResult runThreeDsxSession(
         return result;
     }
     initial.cpsr = (initial.cpsr & ~0x1FU) | 0x1FU;
+    if (stack != nullptr)
+        initial.registers[kArmStackPointer] = stack->base + static_cast<std::uint32_t>(stack->size);
     cpu = initial;
     exceptions = ArmExceptionContext{};
     result.execution = runArmWithInterrupts(CpuTarget::kArm11, cpu,
@@ -59,9 +61,9 @@ inline ThreeDsxSessionResult resumeThreeDsxSession(
         const ThreeDsxSegmentBases& bases, ArmCpuState& cpu,
         ArmExceptionContext& exceptions, const ArmInterruptLines* samples,
         std::size_t sampleCount, std::uint32_t cycles,
-        std::uint32_t vectorBase) noexcept {
+        std::uint32_t vectorBase, const ThreeDsxStack* stack = nullptr) noexcept {
     ThreeDsxSessionResult result{ThreeDsxSessionStatus::kInvalidMemory, {}};
-    ThreeDsxArmMemoryView memory(info, buffers, bases);
+    ThreeDsxArmMemoryView memory(info, buffers, bases, stack);
     if (!memory.valid()) return result;
     result.execution = runArmWithInterrupts(CpuTarget::kArm11, cpu,
             memory.bus(), exceptions, samples, sampleCount, cycles, vectorBase);

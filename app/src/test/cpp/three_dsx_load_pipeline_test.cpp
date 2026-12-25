@@ -612,5 +612,32 @@ int main() {
     assert(branchNext.execution.executedInstructions == 2U);
     assert(branchCpu.registers[1] == 34U);
     assert(branchCpu.registers[kArmProgramCounter] == bases.code + 8U);
+    // Optional stack is mapped separately and initialized only on fresh entry.
+    std::array<std::uint8_t, 4096> stackBytes{};
+    const ThreeDsxStack stack{stackBytes.data(), stackBytes.size(), 0x00200000U};
+    ThreeDsxArmMemoryView stackMemory(info, buffers, bases, &stack);
+    assert(stackMemory.valid());
+    assert(stackMemory.bus().write32(stack.base + 4092U, 0x12345678U));
+    std::uint32_t stackWord = 0U;
+    assert(stackMemory.bus().read32(stack.base + 4092U, stackWord) && stackWord == 0x12345678U);
+    assert(!stackMemory.bus().write32(stack.base + 4094U, 0U));
+    const ThreeDsxStack overlapStack{stackBytes.data(), stackBytes.size(), bases.code};
+    const ThreeDsxStack aliasStack{code.data(), 4096U, 0x00200000U};
+    const ThreeDsxStack badStack{stackBytes.data(), 4095U, 0x00200000U};
+    assert(!ThreeDsxArmMemoryView(info, buffers, bases, &overlapStack).valid());
+    assert(!ThreeDsxArmMemoryView(info, buffers, bases, &aliasStack).valid());
+    assert(!ThreeDsxArmMemoryView(info, buffers, bases, &badStack).valid());
+    ArmCpuState stackCpu{};
+    ArmExceptionContext stackContext{};
+    const auto stackRun = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kThumb, stackCpu, stackContext,
+            quiet.data(), quiet.size(), 1U, 0U, &stack);
+    assert(stackRun.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(stackCpu.registers[kArmStackPointer] == stack.base + stack.size);
+    stackCpu.registers[kArmStackPointer] -= 4U;
+    const auto stackResume = resumeThreeDsxSession(info, buffers, bases,
+            stackCpu, stackContext, quiet.data(), quiet.size(), 1U, 0U, &stack);
+    assert(stackResume.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(stackCpu.registers[kArmStackPointer] == stack.base + stack.size - 4U);
     return 0;
 }

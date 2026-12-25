@@ -8,6 +8,12 @@
 
 namespace cyber3ds {
 
+struct ThreeDsxStack {
+    std::uint8_t* data;
+    std::size_t size;
+    std::uint32_t base;
+};
+
 // Non-owning bridge from already-loaded 3DSX segments to the bounded ARM bus.
 // The caller must load segments and apply supported relocations before use.
 // This is a generic test address space, not the official 3DS MMU map.
@@ -15,7 +21,8 @@ class ThreeDsxArmMemoryView final {
 public:
     ThreeDsxArmMemoryView(const ThreeDsxInfo& info,
                           const ThreeDsxSegmentBuffers& buffers,
-                          const ThreeDsxSegmentBases& bases) noexcept
+                          const ThreeDsxSegmentBases& bases,
+                          const ThreeDsxStack* stack = nullptr) noexcept
         : bus_(buffers.code, info.codeSize, nullptr, 0U, bases.code, false) {
         if (info.codeSize == 0U || buffers.code == nullptr ||
             buffers.codeCapacity < info.codeSize ||
@@ -32,6 +39,11 @@ public:
         if (info.dataSize != 0U &&
             !bus_.mapBank(buffers.data, info.dataSize,
                           bases.data, true)) return;
+        if (stack != nullptr) {
+            if (!validStack(info, bases, *stack) ||
+                !bus_.mapBank(stack->data, stack->size, stack->base, true))
+                return;
+        }
         valid_ = true;
     }
 
@@ -40,6 +52,26 @@ public:
     const ArmMemoryBus& bus() const noexcept { return bus_; }
 
 private:
+    static bool validStack(const ThreeDsxInfo& info,
+                           const ThreeDsxSegmentBases& bases,
+                           const ThreeDsxStack& stack) noexcept {
+        if (!stack.data || stack.size == 0U || (stack.base & 0xFFFU) != 0U ||
+            (stack.size & 0xFFFU) != 0U ||
+            stack.size > static_cast<std::uint64_t>(UINT32_MAX) - stack.base)
+            return false;
+        const std::uint64_t end = static_cast<std::uint64_t>(stack.base) + stack.size;
+        const std::uint32_t sizes[3] = {info.codeSize, info.readOnlySize, info.dataSize};
+        const std::uint32_t starts[3] = {bases.code, bases.readOnly, bases.data};
+        for (std::size_t i = 0U; i < 3U; ++i) {
+            if (sizes[i] == 0U) continue;
+            std::uint64_t aligned = 0U;
+            if (!threeDsxAlignPage(sizes[i], aligned)) return false;
+            if (stack.base < static_cast<std::uint64_t>(starts[i]) + aligned &&
+                starts[i] < end) return false;
+        }
+        return true;
+    }
+
     static bool validBackingRanges(const ThreeDsxInfo& info,
                                    const ThreeDsxSegmentBuffers& buffers) noexcept {
         const std::uint8_t* pointers[3] = {

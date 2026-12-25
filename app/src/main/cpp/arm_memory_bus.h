@@ -9,7 +9,7 @@ namespace cyber3ds {
 class ArmMemoryBus final {
 public:
     ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes, const InputPort* inputPort = nullptr, std::uint32_t inputPortBase = 0U, std::uint32_t ramBase = 0U, bool writable = true) noexcept;
-    // Maps up to two additional non-overlapping guest banks. Backing storage
+    // Maps up to three additional non-overlapping guest banks. Backing storage
     // remains caller-owned; all host and guest ranges are checked.
     bool mapBank(std::uint8_t* data, std::size_t sizeBytes,
                  std::uint32_t base, bool writable) noexcept;
@@ -44,6 +44,6 @@ private:
     const InputPort* inputPort_; std::uint32_t inputPortBase_;
     std::uint32_t ramBase_;
     bool writable_;
-    std::array<Bank, 2U> banks_{};
+    std::array<Bank, 3U> banks_{};
 };
 }
