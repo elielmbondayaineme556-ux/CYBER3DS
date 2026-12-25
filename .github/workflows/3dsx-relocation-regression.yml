@@ -54,3 +54,8 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/prototype_service_bridge_test.cpp -o /tmp/service_bridge_test
           /tmp/service_bridge_test
+
+      - name: Verify prepared 3DSX session and relocation
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/three_dsx_relocation_test.cpp app/src/main/cpp/dual_screen_display.cpp app/src/main/cpp/gpu_command_processor.cpp app/src/main/cpp/gpu_rasterizer.cpp app/src/main/cpp/framebuffer.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/prepared_session_test
+          /tmp/prepared_session_test
