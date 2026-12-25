@@ -54,6 +54,7 @@ inline ArmInterruptRunResult runArmWithInterrupts(
         if (interruptEligible && !checkedArmExceptionReturnAddress(
                 cpu.registers[kArmProgramCounter], 4U, interruptReturnAddress)) {
             result.status = ArmInterruptRunStatus::kStoppedOnError;
+            result.lastStepStatus = ArmInterruptStepStatus::kStopped;
             return result;
         }
         const ArmInterruptStepResult step = stepArmWithInterrupts(

@@ -108,6 +108,7 @@ int main() {
                 ctx, &masked, 1U, 1U, 0U);
         assert(rejected.status == ArmInterruptRunStatus::kStoppedOnError);
         assert(rejected.completedCycles == 0U);
+        assert(rejected.lastStepStatus == ArmInterruptStepStatus::kStopped);
         assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
     }
 
