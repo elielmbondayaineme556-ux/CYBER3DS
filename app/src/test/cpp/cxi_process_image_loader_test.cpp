@@ -1,0 +1,70 @@
+#include "cxi_process_image_loader.h"
+
+#include <array>
+#include <cassert>
+#include <cstdint>
+
+using namespace cyber3ds;
+
+class TestSource final : public ByteSource {
+public:
+    explicit TestSource(bool fail = false) : fail_(fail) {}
+    std::uint64_t sizeBytes() const noexcept override { return 4U; }
+    bool readAt(std::uint64_t offset, std::uint8_t* destination,
+                std::size_t length) const noexcept override {
+        if (fail_ || offset > 4U || length > 4U - offset) return false;
+        constexpr std::array<std::uint8_t, 4U> data{{0x11U, 0x22U, 0x33U, 0x44U}};
+        for (std::size_t i = 0U; i < length; ++i)
+            destination[i] = data[static_cast<std::size_t>(offset) + i];
+        return true;
+    }
+private:
+    bool fail_;
+};
+
+int main() {
+    TestSource source;
+    BoundedReader code(source, 0U, 4U);
+    CxiProcessImagePlan plan{};
+    plan.segments[0] = CxiCodeSegment{0x00100000U, 1U, 2U, 0x1000U};
+    plan.segments[1] = CxiCodeSegment{0x00102000U, 1U, 2U, 0x1000U};
+    plan.bssSizeBytes = 4U;
+
+    std::array<std::uint8_t, 8U> scratch{};
+    std::array<std::uint8_t, 8U> destination{};
+    destination.fill(0xAAU);
+    CxiLoadedProcessImage loaded{};
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kLoaded);
+    assert(destination[0] == 0x11U && destination[1] == 0x22U);
+    assert(destination[2] == 0x33U && destination[3] == 0x44U);
+    for (std::size_t i = 4U; i < destination.size(); ++i)
+        assert(destination[i] == 0U);
+    assert(loaded.codeBytes == 4U && loaded.bssOffsetBytes == 4U);
+    assert(loaded.bssBytes == 4U);
+    assert(loaded.segments[0].imageOffsetBytes == 0U);
+    assert(loaded.segments[1].imageOffsetBytes == 2U);
+
+    const auto preserved = loaded.codeBytes;
+    destination.fill(0x5AU);
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), 3U,
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInsufficientScratch);
+    assert(loaded.codeBytes == preserved);
+    for (const auto value : destination) assert(value == 0x5AU);
+
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), 7U, loaded) ==
+           CxiImageLoadStatus::kInsufficientDestination);
+    for (const auto value : destination) assert(value == 0x5AU);
+
+    TestSource failing(true);
+    BoundedReader unreadable(failing, 0U, 4U);
+    assert(loadPlannedCxiImage(plan, unreadable, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kReadFailure);
+    assert(loaded.codeBytes == preserved);
+    for (const auto value : destination) assert(value == 0x5AU);
+    return 0;
+}
