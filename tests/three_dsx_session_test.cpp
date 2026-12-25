@@ -40,6 +40,18 @@ int main() {
             cpu,exceptions,nullptr,0,1,0,&stack);
     assert(invalid.execution.status == ArmInterruptRunStatus::kInvalidArguments);
     assert(cpu.registers == saved.registers && cpu.cpsr == saved.cpsr);
+    // An invalid resume must not advance or reset the existing CPU state.
+    auto invalidResume = resumeThreeDsxSession(info,buffers,bases,cpu,exceptions,
+            nullptr,0,1,0,&stack);
+    assert(invalidResume.execution.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(cpu.registers == saved.registers && cpu.cpsr == saved.cpsr);
+    // Invalid memory mappings must also leave the session untouched.
+    auto overlapping = bases;
+    overlapping.data = overlapping.code;
+    auto invalidMemory = resumeThreeDsxSession(info,buffers,overlapping,cpu,exceptions,
+            samples.data(),samples.size(),1,0,&stack);
+    assert(invalidMemory.status == ThreeDsxSessionStatus::kInvalidMemory);
+    assert(cpu.registers == saved.registers && cpu.cpsr == saved.cpsr);
     auto badEntry = runThreeDsxSession(info,buffers,bases,1,ArmInstructionSetState::kA32,
             cpu,exceptions,samples.data(),samples.size(),1,0,&stack);
     assert(badEntry.status == ThreeDsxSessionStatus::kInvalidEntry);
