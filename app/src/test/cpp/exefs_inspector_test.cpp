@@ -33,6 +33,19 @@ int main() {
     assert(info.files[0].present && info.files[0].sizeBytes == 0x20U);
     assert(info.dataSizeBytes == 0x40U);
 
+    // The bounded-reader path inspects only the 0x200-byte header and keeps
+    // the rest of the ExeFS section out of memory.
+    MemoryByteSource source(image.data(), image.size());
+    BoundedReader section(source, 0U, image.size());
+    ExeFsInfo streamedInfo{};
+    assert(inspectExeFs(section, streamedInfo) == ExeFsStatus::kValid);
+    assert(streamedInfo.fileCount == 1U);
+    assert(streamedInfo.dataSizeBytes == 0x40U);
+
+    BoundedReader truncatedSection(source, 0U, 0x1FFU);
+    assert(inspectExeFs(truncatedSection, streamedInfo) ==
+           ExeFsStatus::kTruncatedHeader);
+
     auto outOfBounds = image;
     put32(outOfBounds, 12U, 0x41U);
     assert(inspectExeFs(outOfBounds.data(), outOfBounds.size(), info) ==
