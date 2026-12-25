@@ -52,7 +52,7 @@ inline ArmSessionStatus prepareArmInterruptSession(
         std::uint8_t* ram, std::size_t ramSize, std::uint32_t ramBase,
         ArmMemoryBus& bus, ArmCpuState& state,
         ArmExceptionContext& exceptions) noexcept {
-    ArmMemoryBus candidateBus;
+    ArmMemoryBus candidateBus(nullptr, 0U);
     ArmCpuState candidateState{};
     const auto status = prepareArmSession(program, length, code, codeCapacity,
             codeBase, entry, instructionSet, ram, ramSize, ramBase,
