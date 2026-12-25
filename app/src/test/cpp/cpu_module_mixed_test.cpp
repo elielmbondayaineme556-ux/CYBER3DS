@@ -114,5 +114,22 @@ int main() {
     assert(!module.architectureProfile(profile));
     assert(profile.target == CpuTarget::kArm11);
     assert(profile.architecture == ArmArchitecture::kArmv6K);
+    // A failed fetch after a valid instruction must preserve progress.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        std::array<std::uint8_t, 16> boundaryBytes{};
+        ArmMemoryBus boundaryMemory(boundaryBytes.data(), boundaryBytes.size());
+        ArmCpuState boundaryCpu{};
+        assert(boundaryMemory.write32(12U, 0xE3A00007U)); // MOV R0, #7
+        boundaryCpu.registers[kArmProgramCounter] = 12U;
+        assert(module.initialize({target}));
+        const auto stopped = module.runMixed(boundaryCpu, boundaryMemory, 2U);
+        assert(stopped.status == ArmMixedProgramRunStatus::kStoppedOnError);
+        assert(stopped.completedSteps == 1U && stopped.hasLastStep);
+        assert(stopped.a32Status == ArmProgramStepStatus::kFetchOutOfRange);
+        assert(stopped.pcBefore == 16U && stopped.pcAfter == 16U);
+        assert(boundaryCpu.registers[0] == 7U);
+        assert(boundaryCpu.registers[kArmProgramCounter] == 16U);
+        module.shutdown();
+    }
     return 0;
 }
