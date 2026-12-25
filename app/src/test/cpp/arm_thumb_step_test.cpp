@@ -423,5 +423,30 @@ int main() {
     assert(state.cpsr == beforeLiteralFault.cpsr);
     for (unsigned i = 0; i < 16U; ++i)
         assert(state.registers[i] == beforeLiteralFault.registers[i]);
+    // SP-relative word transfer at the last valid word.
+    state.registers[13] = 12U;
+    state.registers[0] = 0x89ABCDEFU;
+    assert(memory.write16(0U, 0x9000U)); // STR r0, [sp, #0]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    std::uint32_t stored = 0U;
+    assert(memory.read32(12U, stored) && stored == 0x89ABCDEFU);
+    state.registers[0] = 0U;
+    assert(memory.write16(0U, 0x9800U)); // LDR r0, [sp, #0]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 0x89ABCDEFU && state.registers[13] == 12U);
+    // Misaligned SP-relative accesses are unsupported without mutation.
+    state.registers[13] = 13U;
+    for (const std::uint16_t opcode : {std::uint16_t(0x9000U), std::uint16_t(0x9800U)}) {
+        assert(memory.write16(0U, opcode));
+        const auto beforeMisaligned = state;
+        const auto beforeMisalignedBytes = bytes;
+        result = executeArmThumbFetchedStep(0U, state, memory);
+        assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+        assert(bytes == beforeMisalignedBytes && state.cpsr == beforeMisaligned.cpsr);
+        for (unsigned i = 0; i < 16U; ++i)
+            assert(state.registers[i] == beforeMisaligned.registers[i]);
+    }
     return 0;
 }
