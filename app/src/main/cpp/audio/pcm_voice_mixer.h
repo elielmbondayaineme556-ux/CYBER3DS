@@ -12,7 +12,7 @@ template<std::size_t VoiceCount, std::size_t MaxSamples, std::size_t MaxFrames>
 class PcmVoiceMixer final {
 public:
     using Voice = PcmVoice<MaxSamples>;
-    using Frame = Voice::Frame;
+    using Frame = typename Voice::Frame;
     static_assert(VoiceCount > 0, "at least one voice is required");
     static_assert(MaxFrames > 0, "frame capacity must be positive");
 
