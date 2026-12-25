@@ -187,7 +187,7 @@ int main() {
     put32(svcImage, 60U, 0xEF00002BU);
     auto unknownSvc = prepareAndRunThreeDsxSession(svcImage.data(), svcImage.size(),
         buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
-        quiet, 2U, 2U, 0U, nullptr, true);
+        quiet, 2U, 1U, 0U, nullptr, true);
     assert(unknownSvc.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
     cpu.registers[0] = bases.data;
     cpu.registers[1] = bases.data + 2U;
