@@ -1,0 +1,50 @@
+#include "three_dsx_arm_entry.h"
+
+#include <cassert>
+#include <cstdint>
+
+int main() {
+    using namespace cyber3ds;
+    ThreeDsxInfo info{};
+    info.codeSize = 0x100U;
+    ArmCpuState state{};
+    state.registers[0] = 0xDEADBEEFU;
+    state.cpsr = 0xF0000000U;
+
+    assert(initializeThreeDsxArmEntry(
+            info, 0x00100000U, 0x20U, ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kReady);
+    assert(state.registers[kArmProgramCounter] == 0x00100020U);
+    assert(state.registers[0] == 0U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+    assert(state.cpsr == 0U);
+
+    assert(initializeThreeDsxArmEntry(
+            info, 0x00100000U, 0x22U, ArmInstructionSetState::kThumb, state) ==
+            ThreeDsxArmEntryStatus::kReady);
+    assert(state.registers[kArmProgramCounter] == 0x00100022U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
+    const auto saved = state;
+    assert(initializeThreeDsxArmEntry(
+            info, 0x00100000U, 0x101U, ArmInstructionSetState::kThumb, state) ==
+            ThreeDsxArmEntryStatus::kEntryOutsideCode);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+
+    assert(initializeThreeDsxArmEntry(
+            info, 0x00100000U, 0x21U, ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kMisalignedEntry);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+
+    assert(initializeThreeDsxArmEntry(
+            info, 0xFFFFFFF0U, 0x20U, ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kEntryOutsideCode);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+
+    info.codeSize = 0U;
+    assert(initializeThreeDsxArmEntry(
+            info, 0x00100000U, 0U, ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kInvalidCodeSegment);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+    return 0;
+}
