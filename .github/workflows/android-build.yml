@@ -123,6 +123,21 @@ jobs:
             -o /tmp/cyber3ds-arm-data-processing-test
           /tmp/cyber3ds-arm-data-processing-test
 
+      - name: Test ARM BIC and MVN flag behavior
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/cpu_module.cpp \
+            app/src/main/cpp/arm_decoder.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_alu.cpp \
+            app/src/main/cpp/arm_data_processing.cpp \
+            app/src/test/cpp/arm_bic_mvn_flags_test.cpp \
+            -o /tmp/cyber3ds-arm-bic-mvn-flags-test
+          /tmp/cyber3ds-arm-bic-mvn-flags-test
+
       - name: Test native ARM A32 single-step pipeline
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
