@@ -482,4 +482,44 @@ ArmInstructionStepResult executeArmThumbSignedLoad(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
 }
 
+
+ArmInstructionStepResult executeArmThumbRegisterTransfer(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadWord rw, ArmWriteWord ww, ArmReadByte rb, ArmWriteByte wb,
+        ArmReadHalfword rh, ArmWriteHalfword wh, void* context) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xF000U) != 0x5000U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const unsigned op = (instruction >> 9U) & 7U;
+    const unsigned rm = (instruction >> 6U) & 7U, rn = (instruction >> 3U) & 7U;
+    const unsigned rd = instruction & 7U;
+    if (op == 3U || op == 7U)
+        return executeArmThumbSignedLoad(instruction, target, state, rb, rh, context);
+    const std::uint32_t address = state.registers[rn] + state.registers[rm];
+    std::uint32_t value = state.registers[rd];
+    bool ok = false;
+    switch (op) {
+        case 0: ok = (address & 3U) == 0U && ww && ww(context, address, value); break;
+        case 1: ok = (address & 1U) == 0U && wh && wh(context, address, static_cast<std::uint16_t>(value)); value &= 0xFFFFU; break;
+        case 2: ok = wb && wb(context, address, static_cast<std::uint8_t>(value)); value &= 0xFFU; break;
+        case 4: ok = (address & 3U) == 0U && rw && rw(context, address, value); break;
+        case 5: {
+            std::uint16_t v = 0U;
+            ok = (address & 1U) == 0U && rh && rh(context, address, v);
+            value = v; break;
+        }
+        case 6: {
+            std::uint8_t v = 0U;
+            ok = rb && rb(context, address, v);
+            value = v; break;
+        }
+    }
+    if (!ok) return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    if (op >= 4U) state.registers[rd] = value;
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
