@@ -1,0 +1,85 @@
+name: Parallel compatibility gate
+on:
+  push:
+    branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
+  workflow_dispatch:
+jobs:
+  title-loading:
+    name: Title and container loading foundations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: NCSD, NCCH, bounded readers and executable metadata
+        run: |
+          set -e
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/three_ds_container_inspector_test.cpp -o /tmp/ncsd-ncch
+          /tmp/ncsd-ncch
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/bounded_reader_test.cpp -o /tmp/bounded-reader
+          /tmp/bounded-reader
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/ncch_section_readers_test.cpp -o /tmp/ncch-sections
+          /tmp/ncch-sections
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/exefs_inspector_test.cpp -o /tmp/exefs
+          /tmp/exefs
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/romfs_inspector_test.cpp -o /tmp/romfs
+          /tmp/romfs
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/cxi_executable_inspector_test.cpp -o /tmp/cxi-exe
+          /tmp/cxi-exe
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/cxi_process_image_planner_test.cpp -o /tmp/cxi-plan
+          /tmp/cxi-plan
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/cxi_process_image_loader_test.cpp -o /tmp/cxi-loader
+          /tmp/cxi-loader
+  system-services:
+    name: System service bridge foundations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Service registry and guest adapter
+        run: |
+          set -e
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/service_registry_test.cpp -o /tmp/service-registry
+          /tmp/service-registry
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/guest_service_adapter_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/guest-adapter
+          /tmp/guest-adapter
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/cpu_service_request_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/cpu-service
+          /tmp/cpu-service
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/cpu_service_execution_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/input_port.cpp -o /tmp/cpu-service-execution
+          /tmp/cpu-service-execution
+  graphics:
+    name: Software graphics foundation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Framebuffer, rasterizer and command queue
+        run: |
+          set -e
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/framebuffer.cpp app/src/test/cpp/framebuffer_test.cpp -o /tmp/framebuffer
+          /tmp/framebuffer
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/framebuffer.cpp app/src/main/cpp/gpu_rasterizer.cpp app/src/test/cpp/gpu_rasterizer_test.cpp -o /tmp/rasterizer
+          /tmp/rasterizer
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/framebuffer.cpp app/src/main/cpp/gpu_rasterizer.cpp app/src/main/cpp/gpu_command_processor.cpp app/src/test/cpp/gpu_command_processor_test.cpp -o /tmp/gpu-commands
+          /tmp/gpu-commands
+  android-apk:
+    name: Android APK build after all three gates
+    needs: [title-loading, system-services, graphics]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Assemble debug APK
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cyber3ds-parallel-gate-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
