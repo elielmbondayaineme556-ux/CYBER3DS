@@ -57,7 +57,7 @@ int main() {
     assert(invalidCondition.execution_status == ArmExecutionStatus::kInvalidInstruction);
     for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
     assert(state.cpsr == snapshot.cpsr);
-    const auto unsupportedFormat = executeArmA32Instruction(0xEA000000U, CpuTarget::kArm11, state);
+    const auto unsupportedFormat = executeArmA32Instruction(0xE8000000U, CpuTarget::kArm11, state);
     assert(unsupportedFormat.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
     assert(unsupportedFormat.execution_status == ArmExecutionStatus::kInvalidInstruction);
     for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
@@ -106,6 +106,25 @@ int main() {
     writeArmInstructionSetState(thumb, ArmInstructionSetState::kA32);
     const auto resumed = executeArmA32Instruction(0xE3A00001U, CpuTarget::kArm11, thumb);
     assert(resumed.execution_status == ArmExecutionStatus::kExecuted && thumb.registers[0] == 1U);
+
+    // B/BL use the current instruction address in R15 (architectural PC + 8).
+    ArmCpuState branchState{};
+    branchState.registers[15] = 0x1000U;
+    const auto b = executeArmA32Instruction(0xEA000001U, CpuTarget::kArm11, branchState);
+    assert(b.execution_status == ArmExecutionStatus::kExecuted);
+    assert(branchState.registers[15] == 0x100CU && branchState.registers[14] == 0U);
+    const auto bl = executeArmA32Instruction(0xEBFFFFFEU, CpuTarget::kArm11, branchState);
+    assert(bl.execution_status == ArmExecutionStatus::kExecuted);
+    assert(branchState.registers[15] == 0x100CU && branchState.registers[14] == 0x1010U);
+    const ArmCpuState branchSnapshot = branchState;
+    const auto notTaken = executeArmA32Instruction(0x0B000000U, CpuTarget::kArm11, branchState);
+    assert(notTaken.execution_status == ArmExecutionStatus::kConditionFailed);
+    assert(branchState.registers == branchSnapshot.registers && branchState.cpsr == branchSnapshot.cpsr);
+    writeArmInstructionSetState(branchState, ArmInstructionSetState::kThumb);
+    const ArmCpuState branchThumb = branchState;
+    const auto noThumb = executeArmA32Instruction(0xEA000000U, CpuTarget::kArm11, branchState);
+    assert(noThumb.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(branchState.registers == branchThumb.registers && branchState.cpsr == branchThumb.cpsr);
 
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
