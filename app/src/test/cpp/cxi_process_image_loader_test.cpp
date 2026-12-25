@@ -29,6 +29,8 @@ int main() {
     plan.segments[0] = CxiCodeSegment{0x00100000U, 1U, 2U, 0x1000U};
     plan.segments[2] = CxiCodeSegment{0x00102000U, 1U, 2U, 0x1000U};
     plan.bssSizeBytes = 4U;
+    plan.stackSizeBytes = 0x1000U;
+    plan.totalReservedBytes = 0x3004U;
 
     std::array<std::uint8_t, 8U> scratch{};
     std::array<std::uint8_t, 8U> destination{};
@@ -48,6 +50,11 @@ int main() {
     assert(loaded.segments[2].imageOffsetBytes == 2U);
 
     const auto preserved = loaded.codeBytes;
+    --plan.totalReservedBytes;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    ++plan.totalReservedBytes;
     std::array<std::uint8_t, 8U> aliased{};
     assert(loadPlannedCxiImage(plan, code, aliased.data(), aliased.size(),
                                aliased.data(), aliased.size(), loaded) ==
