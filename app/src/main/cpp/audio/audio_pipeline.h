@@ -1,6 +1,7 @@
 #pragma once
 #include "pcm_render.h"
 #include "pcm_rate_adapter.h"
+#include "pcm_voice_mixer.h"
 #include <array>
 
 namespace cyber3ds {
@@ -31,6 +32,23 @@ public:
     }
     bool enqueueResampledBlockB(const Frame* frames, std::size_t count) noexcept {
         return enqueueResampledBlock(b_, rateB_, frames, count);
+    }
+    // Render bounded PCM voices into a queue only when the full block fits.
+    template<std::size_t Voices, std::size_t Samples, std::size_t Frames>
+    bool renderVoicesToA(PcmVoiceMixer<Voices, Samples, Frames>& mixer,
+                         std::size_t count) noexcept {
+        if (count > availableA() || count > Capacity) return false;
+        std::array<Frame, Capacity> rendered{};
+        if (!mixer.render(rendered.data(), count)) return false;
+        return enqueueBlockA(rendered.data(), count);
+    }
+    template<std::size_t Voices, std::size_t Samples, std::size_t Frames>
+    bool renderVoicesToB(PcmVoiceMixer<Voices, Samples, Frames>& mixer,
+                         std::size_t count) noexcept {
+        if (count > availableB() || count > Capacity) return false;
+        std::array<Frame, Capacity> rendered{};
+        if (!mixer.render(rendered.data(), count)) return false;
+        return enqueueBlockB(rendered.data(), count);
     }
     void setGain(unsigned gain) noexcept { gain_ = std::min(gain, 256u); }
     unsigned gain() const noexcept { return gain_; }
