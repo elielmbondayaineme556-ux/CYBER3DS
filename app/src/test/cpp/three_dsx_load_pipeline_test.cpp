@@ -730,6 +730,11 @@ int main() {
     assert(dispatchedRun.completedCycles == 2U);
     assert(dispatchCpu.registers[0] == 7U);
     assert(dispatchCpu.registers[kArmProgramCounter] == bases.code + 8U);
+    // A rejected SVC still counts as one executed instruction and one exception.
+    assert(rejectedRun.executedInstructions == 1U);
+    assert(rejectedRun.takenExceptions == 1U);
+    assert(rejectedRun.lastDispatch == ServiceDispatchStatus::kInvalidPayload);
+    assert(rejectedRun.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
     // Unknown service names must stop execution without invoking the registered handler.
     code[0] = 0x2AU;
     assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
@@ -747,11 +752,6 @@ int main() {
     assert(unknownRun.lastDispatch == ServiceDispatchStatus::kUnknownService);
     assert(unknownRun.completedCycles == 1U && unknownRun.dispatchedServices == 0U);
     assert(calls == 1U);
-    // A rejected SVC still counts as one executed instruction and one exception.
-    assert(rejectedRun.executedInstructions == 1U);
-    assert(rejectedRun.takenExceptions == 1U);
-    assert(rejectedRun.lastDispatch == ServiceDispatchStatus::kInvalidPayload);
-    assert(rejectedRun.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
     }
     return 0;
 }
