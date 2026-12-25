@@ -363,7 +363,7 @@ int main() {
         assert(invalid.status==ThreeDsxSessionStatus::kExecutionStopped);
         assert(invalid.execution.status==ArmInterruptRunStatus::kInvalidArguments);
         assert(cpu.cpsr==savedCpu.cpsr && cpu.registers==savedCpu.registers);
-        assert(ctx.banks.supervisor.spsr==savedContext.banks.supervisor.spsr);
+        assert(ctx.banks.banks[2].spsr==savedContext.banks.banks[2].spsr);
         assert(calls==2);
     }
 }
