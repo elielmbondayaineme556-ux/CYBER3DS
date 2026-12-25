@@ -33,6 +33,17 @@ int main() {
     assert(registry.dispatch("fs:USER", bytes, sizeof(bytes)) ==
            ServiceDispatchStatus::kDispatched);
     assert(counter.calls == 1U && counter.sum == 6U);
+    // Empty payloads are valid and must still reach the registered handler.
+    assert(registry.dispatch("fs:USER", nullptr, 0U) ==
+           ServiceDispatchStatus::kDispatched);
+    assert(counter.calls == 2U && counter.sum == 6U);
+    // The configured payload boundary is inclusive.
+    const std::uint8_t maxPayload[16U] = {
+        1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U,
+        1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U};
+    assert(registry.dispatch("fs:USER", maxPayload, sizeof(maxPayload)) ==
+           ServiceDispatchStatus::kDispatched);
+    assert(counter.calls == 3U && counter.sum == 22U);
     assert(registry.dispatch("missing", nullptr, 0U) ==
            ServiceDispatchStatus::kUnknownService);
     assert(registry.dispatch("gsp", nullptr, 0U) ==
