@@ -27,6 +27,7 @@ struct CpuModuleStatus {
     const char* message;
 };
 
+struct ArmCpuProfile;
 struct ArmCpuState;
 class ArmMemoryBus;
 struct ArmExceptionContext;
@@ -42,6 +43,8 @@ public:
     bool initialize(const CpuModuleConfig& config) noexcept;
     void shutdown() noexcept;
     CpuModuleStatus status() const noexcept;
+    // Returns the architecture profile selected during initialization.
+    bool architectureProfile(ArmCpuProfile& profile) const noexcept;
 
     ArmInterruptRunResult runInterruptAware(
             ArmCpuState& cpu, ArmMemoryBus& memory,
