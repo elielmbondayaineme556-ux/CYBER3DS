@@ -536,5 +536,34 @@ int main() {
     result = executeArmThumbFetchedStep(0U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(memory.read32(12U, regWord) && regWord == 0x1234EF01U);
+    // Register-offset faults must not change registers or memory.
+    for (const std::uint16_t opcode : {std::uint16_t(0x50C8U), std::uint16_t(0x52C8U),
+             std::uint16_t(0x54C8U), std::uint16_t(0x58CAU), std::uint16_t(0x5ACAU),
+             std::uint16_t(0x5CCAU), std::uint16_t(0x56CAU), std::uint16_t(0x5ECAU)}) {
+        state.registers[1] = 16U;
+        state.registers[3] = 0U;
+        assert(memory.write16(0U, opcode));
+        const auto beforeFault = state;
+        const auto beforeFaultBytes = bytes;
+        result = executeArmThumbFetchedStep(0U, state, memory);
+        assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+        assert(bytes == beforeFaultBytes && state.cpsr == beforeFault.cpsr);
+        for (unsigned i = 0; i < 16U; ++i)
+            assert(state.registers[i] == beforeFault.registers[i]);
+    }
+    // Register-offset address overflow is rejected before touching memory.
+    for (const std::uint16_t opcode : {std::uint16_t(0x50C8U), std::uint16_t(0x58CAU),
+             std::uint16_t(0x54C8U), std::uint16_t(0x56CAU)}) {
+        state.registers[1] = 0xFFFFFFFCU;
+        state.registers[3] = 4U;
+        assert(memory.write16(0U, opcode));
+        const auto beforeOverflow = state;
+        const auto beforeOverflowBytes = bytes;
+        result = executeArmThumbFetchedStep(0U, state, memory);
+        assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+        assert(bytes == beforeOverflowBytes && state.cpsr == beforeOverflow.cpsr);
+        for (unsigned i = 0; i < 16U; ++i)
+            assert(state.registers[i] == beforeOverflow.registers[i]);
+    }
     return 0;
 }
