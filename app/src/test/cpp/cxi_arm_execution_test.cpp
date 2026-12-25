@@ -8,11 +8,11 @@ using namespace cyber3ds;
 // Exercise the actual uncompressed image loader before mapping and execution.
 class SyntheticCode final : public ByteSource {
 public:
-    std::uint64_t sizeBytes() const noexcept override { return 8U; }
+    std::uint64_t sizeBytes() const noexcept override { return 12U; }
     bool readAt(std::uint64_t offset, std::uint8_t* dst,
                 std::size_t length) const noexcept override {
-        constexpr std::array<std::uint8_t, 8> bytes{{0x02, 0x00, 0x81, 0xE0,
-                                                     0x78, 0x56, 0x34, 0x12}};
+        constexpr std::array<std::uint8_t, 12> bytes{{0x02, 0x00, 0x81, 0xE0,
+        0x02, 0x00, 0x80, 0xE0, 0x78, 0x56, 0x34, 0x12}};
         if (!dst || offset > bytes.size() || length > bytes.size() - offset)
             return false;
         for (std::size_t i = 0; i < length; ++i)
@@ -23,15 +23,15 @@ public:
 
 static void testLoadedImageExecution() {
     SyntheticCode source;
-    BoundedReader code(source, 0U, 8U);
+    BoundedReader code(source, 0U, 12U);
     CxiProcessImagePlan plan{};
-    plan.segments[0] = {0x1000U, 1U, 4U, 4096U};
+    plan.segments[0] = {0x1000U, 1U, 8U, 4096U};
     plan.segments[2] = {0x3000U, 1U, 4U, 4096U};
     plan.stackSizeBytes = 4096U;
     plan.bssSizeBytes = 4U;
     plan.totalReservedBytes = 12292U;
-    std::array<std::uint8_t, 8> scratch{};
-    std::array<std::uint8_t, 12> image{};
+    std::array<std::uint8_t, 12> scratch{};
+    std::array<std::uint8_t, 16> image{};
     CxiLoadedProcessImage loaded{};
     assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
         image.data(), image.size(), loaded) == CxiImageLoadStatus::kLoaded);
@@ -80,6 +80,11 @@ static void testLoadedImageExecution() {
     assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
     assert(result.executedInstructions == 1U && result.takenExceptions == 0U);
     assert(cpu.registers[0] == 23U && cpu.registers[15] == 0x1004U);
+    const auto second = module.runInterruptAware(cpu, bus, context, &quiet, 1U, 1U, 0U);
+    assert(second.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(second.executedInstructions == 1U && second.takenExceptions == 0U);
+    assert(cpu.registers[0] == 26U && cpu.registers[15] == 0x1008U);
+    assert(bus.read32(0x3000U, value) && value == 0x12345678U);
 }
 
 int main() {
