@@ -23,13 +23,14 @@ inline bool romFsNameEqualsUtf16(
     bool& equal) noexcept {
     equal = false;
     if ((storedNameLength & 1U) != 0U ||
-        storedNameLength / 2U != requestedCodeUnits ||
         (requestedCodeUnits != 0U && requestedName == nullptr) ||
         !romFsRangeFits(info.level3OffsetBytes, info.level3SizeBytes,
                         section.sizeBytes()) ||
         !romFsRangeFits(storedNameOffset, storedNameLength,
                         info.level3SizeBytes))
         return false;
+    // A different valid name length is an ordinary non-match, not an I/O error.
+    if (storedNameLength / 2U != requestedCodeUnits) return true;
 
     std::size_t done = 0U;
     while (done < requestedCodeUnits) {
