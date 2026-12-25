@@ -35,6 +35,7 @@ jobs:
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
             app/src/main/cpp/arm_program_run.cpp \
+            app/src/main/cpp/arm_mixed_program_run.cpp \
             app/src/main/cpp/arm_thumb_fetch.cpp \
             app/src/main/cpp/arm_thumb_decoder.cpp \
             app/src/main/cpp/arm_thumb_executor.cpp \
