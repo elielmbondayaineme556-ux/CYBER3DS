@@ -19,6 +19,16 @@ int main() {
     plan.newCpsr = 0x10U; // No exception bank
     assert(!enterArmException(cpu, ctx, plan));
     assert(cpu.cpsr == 0x1FU && ctx.userSystem.sp == 0);
+    // Exception entry must preserve the interrupted condition flags and
+    // all CPSR control bits except mode, T, and the required interrupt masks.
+    cpu.cpsr = 0xA000001FU; // N and C set, System mode
+    plan = planArmException(ArmExceptionKind::kIrq, 0U, cpu.cpsr, 0x304U);
+    plan.newCpsr ^= 0x80000000U; // Corrupt N flag in the proposed exception CPSR.
+    const auto beforeCorruptPlan = cpu.registers;
+    assert(!enterArmException(cpu, ctx, plan));
+    assert(cpu.cpsr == 0xA000001FU && cpu.registers == beforeCorruptPlan);
+    assert(ctx.userSystem.sp == 0U);
+
     plan = planArmException(ArmExceptionKind::kIrq, 0, cpu.cpsr, 0x304U);
     cpu.cpsr = 0U; // Invalid outgoing mode
     plan.savedCpsr = 0U;
