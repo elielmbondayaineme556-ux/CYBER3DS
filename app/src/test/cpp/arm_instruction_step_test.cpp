@@ -43,6 +43,25 @@ int main() {
     assert(zeroMul.execution_status == ArmExecutionStatus::kExecuted && zeroMul.value == 0U);
     assert(readArmStatusFlag(multiply, ArmStatusFlag::Zero));
 
+    // MULS negative-result boundary and preservation of the unaffected flags.
+    multiply.registers[1] = 0x80000000U;
+    multiply.registers[2] = 1U;
+    auto negativeMul = executeArmA32Instruction(0xE0100291U, CpuTarget::kArm9, multiply);
+    assert(negativeMul.execution_status == ArmExecutionStatus::kExecuted);
+    assert(negativeMul.value == 0x80000000U);
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(multiply, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Overflow));
+
+    // A failed condition on MLA must preserve the destination and CPSR.
+    writeArmStatusFlag(multiply, ArmStatusFlag::Zero, false);
+    const ArmCpuState conditionMlaSnapshot = multiply;
+    auto skippedMla = executeArmA32Instruction(0x00234291U, CpuTarget::kArm11, multiply);
+    assert(skippedMla.execution_status == ArmExecutionStatus::kConditionFailed);
+    assert(multiply.registers == conditionMlaSnapshot.registers &&
+           multiply.cpsr == conditionMlaSnapshot.cpsr);
+
     // A failed A32 EQ condition must leave multiply state untouched when Z is clear.
     // The preceding zero-result MULS set Z, so explicitly clear it first.
     writeArmStatusFlag(multiply, ArmStatusFlag::Zero, false);
