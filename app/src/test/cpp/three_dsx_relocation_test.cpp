@@ -148,5 +148,27 @@ int main() {
         cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
     assert(resumed.status == PrototypeServiceRunStatus::kBudgetReached);
     assert(resumed.completedCycles == 1U && calls == 7U);
+    // A second SVC is dispatched by the bounded resume loop itself.
+    put32(svcImage, 60U, 0xEF00002AU);
+    auto twice = prepareAndRunThreeDsxSession(svcImage.data(), svcImage.size(),
+        buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
+        quiet, 2U, 2U, 0U, nullptr, true);
+    assert(twice.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
+    data[0] = 'x'; data[1] = 0; data[2] = 3;
+    cpu.registers[0] = bases.data;
+    cpu.registers[1] = bases.data + 2U;
+    cpu.registers[2] = 1U;
+    assert(handlePrototypeThreeDsxInterrupt(twice.session, prepared, buffers, bases,
+           nullptr, cpu, exceptions, adapter) == ServiceDispatchStatus::kDispatched);
+    assert(calls == 10U);
+    auto loop = resumePrototypeThreeDsxWithServices(prepared, buffers, bases, nullptr,
+        cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
+    assert(loop.status == PrototypeServiceRunStatus::kBudgetReached);
+    assert(loop.completedCycles == 1U && loop.dispatchedServices == 1U && calls == 13U);
+    // An invalid request must not invoke the handler.
+    auto invalidRun = resumePrototypeThreeDsxWithServices(prepared, buffers, bases, nullptr,
+        cpu, exceptions, quiet, 1U, 2U, 0U, adapter);
+    assert(invalidRun.status == PrototypeServiceRunStatus::kInvalidArguments);
+    assert(invalidRun.completedCycles == 0U && calls == 13U);
     return 0;
 }
