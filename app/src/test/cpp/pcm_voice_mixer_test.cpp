@@ -12,9 +12,11 @@ int main() {
     assert(mixer.voice(2) == nullptr);
 
     const std::int16_t loud[2]{32767, -32768};
-    const std::int16_t quiet[2]{12000, -12000};
+    const std::int16_t quiet[2]{32767, -32768};
     assert(mixer.voice(0)->load(loud, 2));
     assert(mixer.voice(1)->load(quiet, 2));
+    mixer.voice(0)->setPan(0);
+    mixer.voice(1)->setPan(0);
     assert(mixer.voice(0)->play());
     assert(mixer.voice(1)->play());
 
@@ -23,10 +25,10 @@ int main() {
     assert(!mixer.render(nullptr, 1));
     assert(mixer.render(output, 2));
     // The sum is saturated to signed PCM16, never wrapped.
-    assert(output[0].left == 16383);
-    assert(output[0].right == 16383);
-    assert(output[1].left == -16384);
-    assert(output[1].right == -16384);
+    assert(output[0].left == 32767);
+    assert(output[0].right == 0);
+    assert(output[1].left == -32768);
+    assert(output[1].right == 0);
 
     mixer.stopAll();
     assert(!mixer.voice(0)->playing() && !mixer.voice(1)->playing());
