@@ -167,5 +167,25 @@ int main() {
         assert(cpu.registers[0] == 42U && cpu.cpsr == 0x3FU);
         module.shutdown();
     }
+    // A Thumb store into read-only memory must not alter the backing bytes.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        std::array<std::uint8_t, 32> bytes{};
+        ArmMemoryBus setup(bytes.data(), bytes.size());
+        assert(setup.write16(0U, 0x6008U)); // STR R0, [R1, #0]
+        assert(setup.write32(16U, 0x12345678U));
+        ArmMemoryBus memory(bytes.data(), bytes.size(), nullptr, 0U, 0U, false);
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x3FU;
+        cpu.registers[0] = 0xABCDEF01U;
+        cpu.registers[1] = 16U;
+        assert(module.initialize({target}));
+        const auto stopped = module.runMixed(cpu, memory, 1U);
+        assert(stopped.status == ArmMixedProgramRunStatus::kStoppedOnError);
+        assert(stopped.completedSteps == 0U);
+        assert(cpu.registers[kArmProgramCounter] == 0U);
+        std::uint32_t value = 0U;
+        assert(memory.read32(16U, value) && value == 0x12345678U);
+        module.shutdown();
+    }
     return 0;
 }
