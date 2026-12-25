@@ -32,10 +32,16 @@ int main() {
     ok &= check(!budget.tryReserve(41U), "refus au-delà du budget");
     ok &= check(budget.reservedBytes() == 60U, "refus sans modifier le compteur");
 
-    budget.release(20U);
-    ok &= check(budget.reservedBytes() == 40U, "libération partielle");
+    ok &= check(budget.tryRelease(20U), "libération contrôlée partielle");
+    ok &= check(budget.reservedBytes() == 40U, "compteur après libération contrôlée");
+    ok &= check(budget.availableBytes() == 60U, "disponible après libération contrôlée");
+    ok &= check(!budget.tryRelease(41U), "refus de libération excessive");
+    ok &= check(budget.reservedBytes() == 40U, "refus de libération sans effet");
     budget.release(100U);
     ok &= check(budget.reservedBytes() == 0U, "libération excessive bornée à zéro");
+    ok &= check(budget.availableBytes() == 100U, "budget entièrement disponible après remise à zéro");
+    ok &= check(budget.tryRelease(0U), "libération nulle autorisée");
+    ok &= check(!budget.tryRelease(1U), "libération positive refusée lorsque vide");
 
     cyber3ds::MemoryBudget tiny(1U);
     ok &= check(!tiny.tryReserve(std::numeric_limits<std::size_t>::max()),
