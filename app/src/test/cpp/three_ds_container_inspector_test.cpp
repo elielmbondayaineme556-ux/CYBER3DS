@@ -40,15 +40,15 @@ int main() {
     std::vector<std::uint8_t> content(0x1000U, 0U);
     content[0x100] = 'N'; content[0x101] = 'C'; content[0x102] = 'C'; content[0x103] = 'H';
     put32(content, 0x104U, 8U);
-    put32(content, 0x180U, 0x100U);
-    put32(content, 0x1A0U, 2U);
+    put32(content, 0x180U, 0x400U);
+    put32(content, 0x1A0U, 3U);
     put32(content, 0x1A4U, 2U);
-    put32(content, 0x1B0U, 4U);
+    put32(content, 0x1B0U, 5U);
     put32(content, 0x1B4U, 2U);
     assert(inspectNcch(content.data(), content.size(), ncch) == ThreeDsContainerStatus::kValid);
     assert(ncch.contentSizeBytes == 0x1000U);
-    assert(ncch.exeFsOffsetBytes == 0x400U && ncch.exeFsSizeBytes == 0x400U);
-    assert(ncch.romFsOffsetBytes == 0x800U && ncch.romFsSizeBytes == 0x400U);
+    assert(ncch.exeFsOffsetBytes == 0x600U && ncch.exeFsSizeBytes == 0x400U);
+    assert(ncch.romFsOffsetBytes == 0xA00U && ncch.romFsSizeBytes == 0x400U);
 
     MemoryByteSource ncchSource(content.data(), content.size());
     BoundedReader ncchRegion(ncchSource, 0U, content.size());
