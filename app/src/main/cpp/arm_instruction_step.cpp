@@ -1,6 +1,7 @@
 #include "arm_instruction_step.h"
 
 #include "arm_decoder.h"
+#include "arm_alu.h"
 #include "arm_condition_state.h"
 
 namespace cyber3ds {
@@ -159,6 +160,36 @@ ArmInstructionStepResult executeArmThumbExchange(
     writeArmInstructionSetState(state, thumb ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
     state.registers[kArmProgramCounter] = destination;
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
+}
+
+
+ArmInstructionStepResult executeArmThumbImmediate(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xE000U) != 0x2000U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const unsigned op = (instruction >> 11U) & 3U;
+    const unsigned rd = (instruction >> 8U) & 7U;
+    const std::uint32_t imm = instruction & 0xFFU;
+    ArmAluResult result{};
+    if (op == 0U) {
+        result.value = imm; // MOVS preserves C and V.
+    } else if (op == 2U) {
+        result = armAddWithCarry(state.registers[rd], imm, false);
+    } else {
+        result = armSubtractWithCarry(state.registers[rd], imm, true);
+    }
+    if (op != 1U) state.registers[rd] = result.value; // CMP does not write Rd.
+    writeArmStatusFlag(state, ArmStatusFlag::Negative, (result.value & 0x80000000U) != 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, result.value == 0U);
+    if (op != 0U) {
+        writeArmStatusFlag(state, ArmStatusFlag::Carry, result.carry);
+        writeArmStatusFlag(state, ArmStatusFlag::Overflow, result.overflow);
+    }
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, result.value};
 }
 
 }  // namespace cyber3ds
