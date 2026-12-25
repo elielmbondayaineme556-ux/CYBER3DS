@@ -44,6 +44,18 @@ public:
             std::uint32_t maxSlices) noexcept {
         DualCpuExecutionResult result{0U, 0U, 0U, false, CpuId::Arm9,
                 ArmInterruptRunStatus::kInvalidArguments};
+        // Refuse mismatched or uninitialized CPU modules before the scheduler
+        // consumes a slice. ARM9 and ARM11 have distinct execution profiles;
+        // silently running one target through the other module is invalid.
+        const auto arm9Status = arm9Module.status();
+        const auto arm11Status = arm11Module.status();
+        if (arm9Status.state != CpuModuleState::kReadyForBoundedExecution ||
+            arm9Status.target != CpuTarget::kArm9 ||
+            arm11Status.state != CpuModuleState::kReadyForBoundedExecution ||
+            arm11Status.target != CpuTarget::kArm11) {
+            result.stopped = true;
+            return result;
+        }
         std::uint32_t arm9SampleOffset = 0U;
         std::uint32_t arm11SampleOffset = 0U;
         for (std::uint32_t i = 0U; i < maxSlices; ++i) {
