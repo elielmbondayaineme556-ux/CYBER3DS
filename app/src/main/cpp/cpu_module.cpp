@@ -5,20 +5,6 @@
 
 namespace cyber3ds {
 
-ArmMixedProgramRunResult CpuModule::runMixed(
-        ArmCpuState& cpu, ArmMemoryBus& memory,
-        std::uint32_t maxSteps) const noexcept {
-    if (state_ != CpuModuleState::kReadyForBoundedExecution) {
-        ArmMixedProgramRunResult result{};
-        result.status = ArmMixedProgramRunStatus::kInvalidTarget;
-        result.requestedSteps = maxSteps;
-        return result;
-    }
-    return runArmMixedProgram(target_, cpu, memory, maxSteps);
-}
-
-
-
 CpuModule::CpuModule() noexcept
     : state_(CpuModuleState::kNotInitialized),
       target_(CpuTarget::kUnknown) {}
