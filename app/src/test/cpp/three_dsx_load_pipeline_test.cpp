@@ -1,3 +1,4 @@
+#include "three_dsx_service_session.h"
 #include "gpu_command_processor.h"
 #include "three_dsx_session.h"
 #include "dual_screen_display.h"
@@ -639,5 +640,26 @@ int main() {
             stackCpu, stackContext, quiet.data(), quiet.size(), 1U, 0U, &stack);
     assert(stackResume.status == ThreeDsxSessionStatus::kBudgetReached);
     assert(stackCpu.registers[kArmStackPointer] == stack.base + stack.size - 4U);
+    // Invalid service-run budgets must not execute guest code or dispatch.
+    PrototypeServiceBridge<1U, 8U> bridge;
+    GuestServiceAdapter<1U, 8U> adapter(bridge);
+    ArmCpuState serviceCpu = stackCpu;
+    ArmExceptionContext serviceContext = stackContext;
+    const auto beforeService = serviceCpu;
+    const auto invalidServiceRun = resumePrototypeThreeDsxWithServices(
+            info, buffers, bases, &stack, serviceCpu, serviceContext,
+            quiet.data(), quiet.size(), 0U, 0U, adapter);
+    assert(invalidServiceRun.status == PrototypeServiceRunStatus::kInvalidArguments);
+    assert(invalidServiceRun.completedCycles == 0U);
+    assert(invalidServiceRun.dispatchedServices == 0U);
+    assert(serviceCpu.registers == beforeService.registers);
+    assert(serviceCpu.cpsr == beforeService.cpsr);
+    const auto missingSamples = resumePrototypeThreeDsxWithServices(
+            info, buffers, bases, &stack, serviceCpu, serviceContext,
+            nullptr, 0U, 1U, 0U, adapter);
+    assert(missingSamples.status == PrototypeServiceRunStatus::kInvalidArguments);
+    assert(missingSamples.completedCycles == 0U && missingSamples.dispatchedServices == 0U);
+    assert(serviceCpu.registers == beforeService.registers);
+    assert(serviceCpu.cpsr == beforeService.cpsr);
     return 0;
 }
