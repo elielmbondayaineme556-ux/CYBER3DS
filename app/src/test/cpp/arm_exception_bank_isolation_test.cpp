@@ -40,4 +40,67 @@ int main() {
         // CPSR flags and the Thumb bit must not alter bank selection.
         assert(exceptionBankIndex(mode | 0xF00000E0U) == expected);
     }
+    // Exercise every exception-mode to exception-mode transition.
+    const unsigned transitionModes[] = {
+        0x11U, 0x12U, 0x13U, 0x17U, 0x1BU
+    };
+    for (unsigned sourceIndex = 0; sourceIndex < 5; ++sourceIndex) {
+        for (unsigned targetIndex = 0; targetIndex < 5; ++targetIndex) {
+            const auto sourceMode = transitionModes[sourceIndex];
+            const auto targetMode = transitionModes[targetIndex];
+            ArmCpuState cpu{};
+            ArmExceptionContext context{};
+            cpu.cpsr = 0x1FU; // Start in System mode.
+            cpu.registers[13] = 0x100000U + sourceIndex;
+            cpu.registers[14] = 0x200000U + sourceIndex;
+
+            const auto sourceEntry = planArmException(
+                    ArmExceptionKind::kIrq, 0U, cpu.cpsr, 0x300000U);
+            auto sourcePlan = sourceEntry;
+            sourcePlan.newCpsr = (sourcePlan.newCpsr & ~0x1FU) | sourceMode;
+            assert(enterArmException(cpu, context, sourcePlan));
+
+            const auto activeSp = 0x400000U + sourceIndex;
+            const auto activeLr = 0x500000U + sourceIndex;
+            cpu.registers[13] = activeSp;
+            cpu.registers[14] = activeLr;
+
+            const auto targetSp = 0x600000U + targetIndex;
+            if (sourceMode != targetMode) {
+                auto* targetBank = exceptionBank(context.banks, targetMode);
+                assert(targetBank != nullptr);
+                targetBank->sp = targetSp;
+                targetBank->lr = 0x700000U + targetIndex;
+            }
+
+            const auto transitionReturn = 0x800000U + targetIndex * 4U;
+            const auto targetPlan = planArmException(
+                    targetMode == 0x11U ? ArmExceptionKind::kFiq :
+                    targetMode == 0x12U ? ArmExceptionKind::kIrq :
+                    targetMode == 0x13U ? ArmExceptionKind::kSoftwareInterrupt :
+                    targetMode == 0x17U ? ArmExceptionKind::kDataAbort :
+                                          ArmExceptionKind::kUndefined,
+                    0U, cpu.cpsr, transitionReturn);
+            auto adjustedTargetPlan = targetPlan;
+            adjustedTargetPlan.newCpsr =
+                    (adjustedTargetPlan.newCpsr & ~0x1FU) | targetMode;
+            assert(enterArmException(cpu, context, adjustedTargetPlan));
+
+            const auto* savedSource = exceptionBank(context.banks, sourceMode);
+            assert(savedSource != nullptr);
+            assert(savedSource->sp == activeSp && savedSource->lr == activeLr);
+            if (sourceMode == targetMode) {
+                assert(cpu.registers[13] == activeSp);
+            } else {
+                assert(cpu.registers[13] == targetSp);
+            }
+            assert(cpu.registers[14] == transitionReturn);
+
+            assert(returnFromArmException(cpu, context, 0x900003U));
+            assert((cpu.cpsr & 0x1FU) == sourceMode);
+            assert(cpu.registers[13] == activeSp);
+            assert(cpu.registers[14] == activeLr);
+        }
+    }
+
 }
