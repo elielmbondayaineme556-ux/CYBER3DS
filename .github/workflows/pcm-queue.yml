@@ -25,3 +25,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_volume_test.cpp -o /tmp/pcm_volume_test
           /tmp/pcm_volume_test
+      - name: Compile and run queued render test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_render_test.cpp -o /tmp/pcm_render_test
+          /tmp/pcm_render_test
