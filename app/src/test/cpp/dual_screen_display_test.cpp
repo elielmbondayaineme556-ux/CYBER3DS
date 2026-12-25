@@ -47,5 +47,27 @@ int main() {
             shared.data() + 4U, shared.size() - 4U, bottomStride,
             shared.data(), output.size(), outputStride));
     assert(shared == before);
+    // Padded rows must retain their sentinel bytes, including the last row.
+    constexpr std::size_t paddedTop = topStride + 8U;
+    constexpr std::size_t paddedBottom = bottomStride + 12U;
+    constexpr std::size_t paddedOutput = outputStride + 16U;
+    std::vector<std::uint8_t> pt(paddedTop * 240U, 0x71U);
+    std::vector<std::uint8_t> pb(paddedBottom * 240U, 0x72U);
+    std::vector<std::uint8_t> po(paddedOutput * 480U, 0x73U);
+    cyber3ds::Framebuffer ptFrame, pbFrame, poFrame;
+    assert(ptFrame.bind(pt.data(), pt.size(), 400U, 240U, paddedTop));
+    assert(pbFrame.bind(pb.data(), pb.size(), 320U, 240U, paddedBottom));
+    assert(poFrame.bind(po.data(), po.size(), 400U, 480U, paddedOutput));
+    ptFrame.fillRect(0U, 0U, 400U, 240U, 0x102030FFU);
+    pbFrame.fillRect(0U, 0U, 320U, 240U, 0x405060FFU);
+    assert(cyber3ds::composeDualScreens(pt.data(), pt.size(), paddedTop,
+            pb.data(), pb.size(), paddedBottom, po.data(), po.size(), paddedOutput));
+    assert(poFrame.getPixel(399U, 239U, pixel) && pixel == 0x102030FFU);
+    assert(poFrame.getPixel(40U, 240U, pixel) && pixel == 0x405060FFU);
+    assert(poFrame.getPixel(359U, 479U, pixel) && pixel == 0x405060FFU);
+    assert(poFrame.getPixel(360U, 479U, pixel) && pixel == 0x101820FFU);
+    for (std::size_t y = 0U; y < 480U; ++y)
+        for (std::size_t x = outputStride; x < paddedOutput; ++x)
+            assert(po[y * paddedOutput + x] == 0x73U);
     return 0;
 }
