@@ -20,6 +20,14 @@ static std::vector<std::uint8_t> validImage() {
     return image;
 }
 
+class FailingSource final : public ByteSource {
+public:
+    std::uint64_t sizeBytes() const noexcept override { return 0x400U; }
+    bool readAt(std::uint64_t, std::uint8_t*, std::size_t) const noexcept override {
+        return false;
+    }
+};
+
 int main() {
     ExeFsInfo info{};
     assert(inspectExeFs(nullptr, 0U, info) == ExeFsStatus::kInvalidBuffer);
@@ -45,6 +53,23 @@ int main() {
     BoundedReader truncatedSection(source, 0U, 0x1FFU);
     assert(inspectExeFs(truncatedSection, streamedInfo) ==
            ExeFsStatus::kTruncatedHeader);
+
+    // Invalid readers and short reads must not overwrite previously valid output.
+    ExeFsInfo preservedInfo{};
+    assert(inspectExeFs(image.data(), image.size(), preservedInfo) ==
+           ExeFsStatus::kValid);
+    const auto preservedCount = preservedInfo.fileCount;
+    const auto preservedSize = preservedInfo.dataSizeBytes;
+    BoundedReader emptyReader;
+    assert(inspectExeFs(emptyReader, preservedInfo) == ExeFsStatus::kInvalidBuffer);
+    assert(preservedInfo.fileCount == preservedCount);
+    assert(preservedInfo.dataSizeBytes == preservedSize);
+
+    FailingSource failingSource;
+    BoundedReader failingSection(failingSource, 0U, 0x400U);
+    assert(inspectExeFs(failingSection, preservedInfo) == ExeFsStatus::kInvalidBuffer);
+    assert(preservedInfo.fileCount == preservedCount);
+    assert(preservedInfo.dataSizeBytes == preservedSize);
 
     auto outOfBounds = image;
     put32(outOfBounds, 12U, 0x41U);
