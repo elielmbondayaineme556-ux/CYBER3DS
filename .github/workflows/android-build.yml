@@ -43,6 +43,15 @@ jobs:
             -o /tmp/cyber3ds-memory-test
           /tmp/cyber3ds-memory-test
 
+      - name: Test native bounded PCM audio queue
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/audio_pcm_queue.cpp \
+            app/src/test/cpp/audio_pcm_queue_test.cpp \
+            -o /tmp/cyber3ds-audio-pcm-queue-test
+          /tmp/cyber3ds-audio-pcm-queue-test
+
       - name: Test native CPU module lifecycle
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
