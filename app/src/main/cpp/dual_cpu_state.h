@@ -27,4 +27,46 @@ struct DualCpuState {
         return id == CpuId::Arm9 ? arm9Exceptions : arm11Exceptions;
     }
 };
+
+enum class DualInterruptDispatch {
+    kNoPending,
+    kDelivered,
+    kMasked,
+    kInvalidState
+};
+
+// Dispatch at an instruction boundary. FIQ has priority when unmasked;
+// pending lines are cleared only after successful exception entry.
+inline DualInterruptDispatch dispatchPendingArmInterrupt(
+        DualCpuState& state, CpuId id, std::uint32_t vectorBase,
+        std::uint32_t returnAddress) noexcept {
+    auto& pending = state.pending(id);
+    auto& cpu = state.cpu(id);
+    auto& exceptions = state.exceptions(id);
+
+    if (pending.fiq && (cpu.cpsr & 0x40U) == 0U) {
+        const auto result = deliverArmInterrupt(
+            cpu, exceptions, ArmExceptionKind::kFiq, vectorBase, returnAddress);
+        if (result == ArmInterruptDelivery::kDelivered) {
+            pending.fiq = false;
+            return DualInterruptDispatch::kDelivered;
+        }
+        return DualInterruptDispatch::kInvalidState;
+    }
+
+    if (pending.irq) {
+        const auto result = deliverArmInterrupt(
+            cpu, exceptions, ArmExceptionKind::kIrq, vectorBase, returnAddress);
+        if (result == ArmInterruptDelivery::kDelivered) {
+            pending.irq = false;
+            return DualInterruptDispatch::kDelivered;
+        }
+        if (result == ArmInterruptDelivery::kMasked)
+            return DualInterruptDispatch::kMasked;
+        return DualInterruptDispatch::kInvalidState;
+    }
+
+    if (pending.fiq) return DualInterruptDispatch::kMasked;
+    return DualInterruptDispatch::kNoPending;
+}
 } // namespace cyber3ds
