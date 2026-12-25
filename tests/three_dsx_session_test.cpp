@@ -222,4 +222,22 @@ int main() {
     assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
         &aliasedStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(emptyCalls == 1);
+
+    // A stack may touch a segment's page boundary, but must not occupy
+    // its padding even when the segment itself is only a few bytes long.
+    auto boundaryStack = guestStack;
+    boundaryStack.base = guestBases.code;
+    ThreeDsxArmMemoryView overlappingPage(emptyInfo,emptyBuffers,guestBases,&boundaryStack);
+    assert(!overlappingPage.valid());
+    boundaryStack.base = guestBases.code + 0x1000U;
+    ThreeDsxArmMemoryView adjacentPage(emptyInfo,emptyBuffers,guestBases,&boundaryStack);
+    assert(adjacentPage.valid());
+    boundaryStack.base = guestBases.data;
+    ThreeDsxArmMemoryView overlappingData(emptyInfo,emptyBuffers,guestBases,&boundaryStack);
+    assert(!overlappingData.valid());
+    guestCpu.registers[0] = guestBases.data;
+    guestCpu.registers[2] = 0;
+    assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
+        &boundaryStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(emptyCalls == 1);
 }
