@@ -187,5 +187,22 @@ int main() {
         assert(memory.read32(16U, value) && value == 0x12345678U);
         module.shutdown();
     }
+    // A32 instruction fetch requires word alignment, unlike Thumb.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        std::array<std::uint8_t, 16> bytes{};
+        ArmMemoryBus memory(bytes.data(), bytes.size());
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x1FU;
+        cpu.registers[kArmProgramCounter] = 2U;
+        cpu.registers[0] = 42U;
+        assert(module.initialize({target}));
+        const auto stopped = module.runMixed(cpu, memory, 1U);
+        assert(stopped.status == ArmMixedProgramRunStatus::kStoppedOnError);
+        assert(stopped.completedSteps == 0U && stopped.hasLastStep);
+        assert(stopped.a32Status == ArmProgramStepStatus::kFetchUnaligned);
+        assert(stopped.pcBefore == 2U && stopped.pcAfter == 2U);
+        assert(cpu.registers[0] == 42U && cpu.cpsr == 0x1FU);
+        module.shutdown();
+    }
     return 0;
 }
