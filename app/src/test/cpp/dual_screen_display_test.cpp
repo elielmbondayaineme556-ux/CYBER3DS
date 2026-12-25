@@ -34,5 +34,18 @@ int main() {
     assert(!cyber3ds::composeDualScreens(top.data(), top.size(), topStride,
             bottom.data(), bottom.size(), bottomStride,
             output.data(), output.size() - 1U, outputStride));
+    // Aliased destination must be rejected before the clear operation.
+    const auto original = output;
+    assert(!cyber3ds::composeDualScreens(output.data(), output.size(), topStride,
+            bottom.data(), bottom.size(), bottomStride,
+            output.data(), output.size(), outputStride));
+    assert(output == original);
+    // Partial overlap, with sufficient backing storage for both views.
+    std::vector<std::uint8_t> shared(output.size() + top.size(), 0x5AU);
+    const auto before = shared;
+    assert(!cyber3ds::composeDualScreens(top.data(), top.size(), topStride,
+            shared.data() + 4U, shared.size() - 4U, bottomStride,
+            shared.data(), output.size(), outputStride));
+    assert(shared == before);
     return 0;
 }
