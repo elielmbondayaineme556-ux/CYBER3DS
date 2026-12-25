@@ -298,4 +298,29 @@ ArmInstructionStepResult executeArmThumbShiftImmediate(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
 }
 
+
+ArmInstructionStepResult executeArmThumbAddSubtract(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xF800U) != 0x1800U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const bool immediate = (instruction & 0x0400U) != 0U;
+    const bool subtract = (instruction & 0x0200U) != 0U;
+    const unsigned operand = (instruction >> 6U) & 7U;
+    const unsigned rn = (instruction >> 3U) & 7U, rd = instruction & 7U;
+    const std::uint32_t a = state.registers[rn];
+    const std::uint32_t b = immediate ? operand : state.registers[operand];
+    const ArmAluResult result = subtract ? armSubtractWithCarry(a, b, true)
+                                         : armAddWithCarry(a, b, false);
+    state.registers[rd] = result.value;
+    writeArmStatusFlag(state, ArmStatusFlag::Negative, (result.value & 0x80000000U) != 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, result.value == 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, result.carry);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, result.overflow);
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, result.value};
+}
+
 }  // namespace cyber3ds
