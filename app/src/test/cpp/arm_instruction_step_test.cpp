@@ -370,6 +370,32 @@ int main() {
     auto failed = executeArmThumbLiteralLoad(0x4904U, CpuTarget::kArm11, lit, reader, nullptr);
     assert(failed.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(lit.registers == litSnapshot.registers && lit.cpsr == litSnapshot.cpsr);
+
+    // Thumb immediate word store/load and rejected unaligned access.
+    struct WordBus { std::uint32_t value; } bus{0U};
+    auto wr = [](void* ctx, std::uint32_t addr, std::uint32_t value) noexcept {
+        if (addr != 0x1004U) return false;
+        static_cast<WordBus*>(ctx)->value = value;
+        return true;
+    };
+    auto rd = [](void* ctx, std::uint32_t addr, std::uint32_t& value) noexcept {
+        if (addr != 0x1004U) return false;
+        value = static_cast<WordBus*>(ctx)->value;
+        return true;
+    };
+    ArmCpuState mem{};
+    writeArmInstructionSetState(mem, ArmInstructionSetState::kThumb);
+    mem.registers[1] = 0x1000U;
+    mem.registers[0] = 0xABCDEF01U;
+    auto stored = executeArmThumbWordTransfer(0x6048U, CpuTarget::kArm11, mem, rd, wr, &bus);
+    assert(stored.execution_status == ArmExecutionStatus::kExecuted && bus.value == 0xABCDEF01U);
+    auto fetched = executeArmThumbWordTransfer(0x684AU, CpuTarget::kArm9, mem, rd, wr, &bus);
+    assert(fetched.execution_status == ArmExecutionStatus::kExecuted && mem.registers[2] == bus.value);
+    mem.registers[1] = 0x1001U;
+    const ArmCpuState memSnapshot = mem;
+    auto unaligned = executeArmThumbWordTransfer(0x684AU, CpuTarget::kArm11, mem, rd, wr, &bus);
+    assert(unaligned.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(mem.registers == memSnapshot.registers && mem.cpsr == memSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
