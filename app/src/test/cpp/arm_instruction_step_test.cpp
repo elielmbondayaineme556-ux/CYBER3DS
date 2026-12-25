@@ -48,7 +48,7 @@ int main() {
     writeArmStatusFlag(multiply, ArmStatusFlag::Zero, false);
     multiply.registers[0] = 0xA5A5A5A5U;
     const ArmCpuState conditionSnapshot = multiply;
-    auto skippedMul = executeArmA32Instruction(0x00A00291U, CpuTarget::kArm11, multiply); // MUL(EQ)
+    auto skippedMul = executeArmA32Instruction(0x00000291U, CpuTarget::kArm11, multiply); // MUL(EQ)
     assert(skippedMul.execution_status == ArmExecutionStatus::kConditionFailed);
     assert(multiply.registers == conditionSnapshot.registers && multiply.cpsr == conditionSnapshot.cpsr);
 
