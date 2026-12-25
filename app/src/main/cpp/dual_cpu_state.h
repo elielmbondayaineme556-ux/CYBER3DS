@@ -3,7 +3,9 @@
 #include "dual_cpu_scheduler.h"
 
 namespace cyber3ds {
-// Independent architectural state; memory and timing are not yet connected.
+// Independent ARM9/ARM11 architectural and exception state. Memory buses are
+// supplied to the execution layer; callers may provide shared backing RAM.
+// Hardware address maps, bus arbitration and cycle timing are not modeled.
 struct DualInterruptPending {
     bool irq{false};
     bool fiq{false};
