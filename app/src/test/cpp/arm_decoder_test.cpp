@@ -1,4 +1,5 @@
 #include "arm_decoder.h"
+#include "arm_cpu_profile.h"
 
 #include <iostream>
 
@@ -93,6 +94,18 @@ int main() {
     const auto invalidTarget = decodeArmA32(0xE3A00001U, CpuTarget::kUnknown);
     ok &= check(invalidTarget.status == ArmDecodeStatus::kUnsupportedTarget,
                 "cible inconnue rejetée");
+
+    ArmCpuProfile arm9Profile{};
+    ArmCpuProfile arm11Profile{};
+    ok &= check(armCpuProfileForTarget(CpuTarget::kArm9, &arm9Profile) &&
+                arm9Profile.architecture == ArmArchitecture::kArmv5TE,
+                "profil ARM9 identifié ARMv5TE");
+    ok &= check(armCpuProfileForTarget(CpuTarget::kArm11, &arm11Profile) &&
+                arm11Profile.architecture == ArmArchitecture::kArmv6K,
+                "profil ARM11 identifié ARMv6K");
+    ok &= check(!armCpuProfileForTarget(CpuTarget::kUnknown, &arm9Profile) &&
+                !armCpuProfileForTarget(CpuTarget::kArm9, nullptr),
+                "profil CPU inconnu ou pointeur nul rejeté");
 
     const auto repeat = decodeArmA32(0xE3A00001U, CpuTarget::kArm11);
     ok &= check(repeat.status == mov.status && repeat.operation == mov.operation &&
