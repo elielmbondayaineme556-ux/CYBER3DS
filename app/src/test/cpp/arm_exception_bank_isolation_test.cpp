@@ -111,4 +111,23 @@ int main() {
         }
     }
 
+    // Mode-aware access to active, FIQ, exception, and User/System banks.
+    ArmCpuState bankedCpu{};
+    ArmExceptionContext bankedContext{};
+    bankedCpu.cpsr = 0x13U;
+    bankedCpu.registers[8] = 0x8888U;
+    assert(writeArmBankedRegister(bankedCpu, bankedContext, 0x11U, 8U, 0xF008U));
+    assert(writeArmBankedRegister(bankedCpu, bankedContext, 0x11U, 13U, 0xF013U));
+    assert(writeArmBankedRegister(bankedCpu, bankedContext, 0x12U, 13U, 0x1200U));
+    assert(writeArmBankedRegister(bankedCpu, bankedContext, 0x10U, 14U, 0x100EU));
+    std::uint32_t bankedValue = 0U;
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x13U, 8U, bankedValue) && bankedValue == 0x8888U);
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x11U, 8U, bankedValue) && bankedValue == 0xF008U);
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x11U, 13U, bankedValue) && bankedValue == 0xF013U);
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x12U, 13U, bankedValue) && bankedValue == 0x1200U);
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x10U, 14U, bankedValue) && bankedValue == 0x100EU);
+    assert(!readArmBankedRegister(bankedCpu, bankedContext, 0x16U, 13U, bankedValue));
+    assert(!writeArmBankedRegister(bankedCpu, bankedContext, 0x13U, 15U, 0U));
+    assert(!writeArmBankedRegister(bankedCpu, bankedContext, 0x16U, 13U, 0U));
+
 }
