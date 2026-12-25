@@ -19,4 +19,20 @@ int main() {
     assert(enterArmException(state.cpu(CpuId::Arm11), state.exceptions(CpuId::Arm11), other));
     assert(state.cpu(CpuId::Arm9).registers[14] == 0x104U);
     assert(state.exceptions(CpuId::Arm11).userSystem.sp == 0x200U);
+
+    // Pending interrupt lines are independent: changing one CPU's IRQ/FIQ
+    // state must never leak into the other CPU's interrupt state.
+    state.pending(CpuId::Arm9).irq = true;
+    state.pending(CpuId::Arm9).fiq = false;
+    state.pending(CpuId::Arm11).irq = false;
+    state.pending(CpuId::Arm11).fiq = true;
+    assert(state.pending(CpuId::Arm9).irq);
+    assert(!state.pending(CpuId::Arm9).fiq);
+    assert(!state.pending(CpuId::Arm11).irq);
+    assert(state.pending(CpuId::Arm11).fiq);
+
+    state.pending(CpuId::Arm9).irq = false;
+    state.pending(CpuId::Arm11).fiq = false;
+    assert(!state.pending(CpuId::Arm9).irq);
+    assert(!state.pending(CpuId::Arm11).fiq);
 }
