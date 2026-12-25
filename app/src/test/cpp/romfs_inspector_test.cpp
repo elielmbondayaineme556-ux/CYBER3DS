@@ -86,6 +86,20 @@ int main() {
     assert(inspectRomFs(badTableReader, info) == RomFsStatus::kInvalidTableRange);
     assert(info.level3OffsetBytes == previousOffset);
 
+    auto unsupported = image;
+    put32(unsupported, 4U, 0x20000U);
+    MemoryByteSource unsupportedSource(unsupported.data(), unsupported.size());
+    BoundedReader unsupportedReader(unsupportedSource, 0U, unsupported.size());
+    assert(inspectRomFs(unsupportedReader, info) == RomFsStatus::kUnsupportedVersion);
+    assert(info.level3OffsetBytes == previousOffset);
+
+    auto levelOutOfBounds = image;
+    put64(levelOutOfBounds, 0x3CU, 0x1FF0U);
+    MemoryByteSource levelSource(levelOutOfBounds.data(), levelOutOfBounds.size());
+    BoundedReader levelReader(levelSource, 0U, levelOutOfBounds.size());
+    assert(inspectRomFs(levelReader, info) == RomFsStatus::kInvalidIvfcLevel);
+    assert(info.level3OffsetBytes == previousOffset);
+
     FailingRomFsSource failingSource;
     BoundedReader failingReader(failingSource, 0U, 0x2000U);
     assert(inspectRomFs(failingReader, info) == RomFsStatus::kReadFailure);
