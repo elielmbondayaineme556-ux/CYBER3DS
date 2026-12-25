@@ -1,5 +1,6 @@
 #include "arm_program_run.h"
 #include "arm_thumb_step.h"
+#include "arm_condition.h"
 
 namespace cyber3ds {
 
@@ -73,6 +74,20 @@ InterworkingRunResult runArmInterworkingProgram(
     for (std::uint32_t i = 0U; i < maxSteps; ++i) {
         if (readArmInstructionSetState(state) == ArmInstructionSetState::kThumb) {
             const std::uint32_t pc = state.registers[kArmProgramCounter];
+            std::uint16_t instruction = 0U;
+            const bool fetchedForCondition = memory.read16(pc, instruction);
+            bool thumbConditionFailed = false;
+            if (fetchedForCondition && (instruction & 0xF000U) == 0xD000U) {
+                const std::uint8_t condition = static_cast<std::uint8_t>(
+                        (instruction >> 8U) & 0x0FU);
+                const ArmConditionFlags flags{
+                    readArmStatusFlag(state, ArmStatusFlag::Negative),
+                    readArmStatusFlag(state, ArmStatusFlag::Zero),
+                    readArmStatusFlag(state, ArmStatusFlag::Carry),
+                    readArmStatusFlag(state, ArmStatusFlag::Overflow)};
+                thumbConditionFailed = condition < 0x0EU &&
+                        !evaluateArmCondition(condition, flags);
+            }
             const ArmThumbStepResult step = executeArmThumbFetchedStep(pc, state, memory);
             if (step.fetchStatus != ArmThumbFetchStatus::kReady) {
                 result.lastStep = step.fetchStatus == ArmThumbFetchStatus::kUnalignedAddress
@@ -81,7 +96,9 @@ InterworkingRunResult runArmInterworkingProgram(
                         ? ArmProgramStepStatus::kFetchOutOfRange
                         : ArmProgramStepStatus::kUnsupportedInstruction;
             } else if (step.executeStatus == ArmThumbExecuteStatus::kExecuted) {
-                result.lastStep = ArmProgramStepStatus::kExecuted;
+                result.lastStep = thumbConditionFailed
+                        ? ArmProgramStepStatus::kConditionFailed
+                        : ArmProgramStepStatus::kExecuted;
             } else if (step.executeStatus == ArmThumbExecuteStatus::kDataAbort) {
                 result.lastStep = ArmProgramStepStatus::kDataAbort;
             } else {
