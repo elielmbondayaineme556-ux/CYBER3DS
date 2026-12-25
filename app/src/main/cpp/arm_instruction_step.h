@@ -45,4 +45,9 @@ ArmInstructionStepResult executeArmThumbImmediate(
 ArmInstructionStepResult executeArmThumbAlu(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+
+ // Thumb-1 immediate LSL/LSR/ASR; R15 is not advanced.
+ArmInstructionStepResult executeArmThumbShiftImmediate(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
