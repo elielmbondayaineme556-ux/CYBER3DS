@@ -200,6 +200,26 @@ int main() {
     assert(state.registers[14] == 0x505U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
+    // BLX immediate H bit contributes bit 1 to the Thumb destination.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    state.registers[kArmProgramCounter] = 0x700U;
+    const auto blxImmediateHalfword = executeArmA32UnifiedStep(
+            0xFB000000U, CpuTarget::kArm9, state, memory);
+    assert(blxImmediateHalfword.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(blxImmediateHalfword.value == 0x70AU);
+    assert(state.registers[14] == 0x705U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
+    // A negative BLX immediate displacement is sign-extended correctly.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
+    state.registers[kArmProgramCounter] = 0x800U;
+    const auto blxImmediateNegative = executeArmA32UnifiedStep(
+            0xFAFFFFFFU, CpuTarget::kArm11, state, memory);
+    assert(blxImmediateNegative.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(blxImmediateNegative.value == 0x804U);
+    assert(state.registers[14] == 0x805U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
     // Empty register lists remain unsupported in the bounded LDM/STM subset.
     const auto emptyMultiple = executeArmA32UnifiedStep(0xE8000000U,
             CpuTarget::kArm11, state, memory);
