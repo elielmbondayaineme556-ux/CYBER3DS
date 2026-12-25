@@ -290,9 +290,9 @@ int main() {
     CpuModule cpu;
     assert(cpu.initialize({CpuTarget::kArm11}));
     ArmExceptionContext context{};
-    const ArmInterruptLines quiet{};
+    const std::array<ArmInterruptLines, 2> quiet{};
     const auto result = cpu.runInterruptAware(running, memory.bus(), context,
-                                               &quiet, 2U, 2U, 0U);
+                                               quiet.data(), quiet.size(), 2U, 0U);
     assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
     assert(result.executedInstructions == 2U && result.takenExceptions == 0U);
     assert(running.registers[0] == 26U && running.registers[15] == bases.code + 8U);
