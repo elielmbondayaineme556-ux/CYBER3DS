@@ -8,9 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile and run NCCH and ExHeader tests
+      - name: Compile and run NCCH container regression
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
             app/src/test/cpp/three_ds_container_inspector_test.cpp \
-            -o /tmp/ncch_exheader_test
-          /tmp/ncch_exheader_test
+            -o /tmp/ncch_container_test
+          /tmp/ncch_container_test
+      - name: Compile and run bounded reader regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/bounded_reader_test.cpp \
+            -o /tmp/bounded_reader_test
+          /tmp/bounded_reader_test
+      - name: Compile and run ExHeader regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/exheader_inspector_test.cpp \
+            -o /tmp/exheader_inspector_test
+          /tmp/exheader_inspector_test
