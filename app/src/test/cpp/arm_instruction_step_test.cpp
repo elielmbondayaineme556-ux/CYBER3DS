@@ -43,6 +43,13 @@ int main() {
     assert(zeroMul.execution_status == ArmExecutionStatus::kExecuted && zeroMul.value == 0U);
     assert(readArmStatusFlag(multiply, ArmStatusFlag::Zero));
 
+    // A failed A32 EQ condition must leave multiply state untouched when Z is clear.
+    multiply.registers[0] = 0xA5A5A5A5U;
+    const ArmCpuState conditionSnapshot = multiply;
+    auto skippedMul = executeArmA32Instruction(0x00A00291U, CpuTarget::kArm11, multiply); // MUL(EQ)
+    assert(skippedMul.execution_status == ArmExecutionStatus::kConditionFailed);
+    assert(multiply.registers == conditionSnapshot.registers && multiply.cpsr == conditionSnapshot.cpsr);
+
     // Invalid multiply register combinations are rejected without mutation.
     const ArmCpuState multiplySnapshot = multiply;
     auto badMul = executeArmA32Instruction(0xE00F0291U, CpuTarget::kArm11, multiply); // Rd=PC
