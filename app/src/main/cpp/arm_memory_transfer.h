@@ -15,11 +15,16 @@ struct ArmMemoryTransferResult {
     std::uint32_t value;
     bool load;
 };
-// Executes a bounded A32 LDR/STR subset: word or byte transfers, pre-indexed
-// or post-indexed addressing, immediate/register offsets, and immediate shifts
-// (LSL, LSR, ASR, ROR and RRX). Supports pre-indexed writeback; rejects
-// unprivileged transfers, base/destination overlap when updating the base,
-// register-specified shifts, PC access, and full MMU.
+// Executes bounded A32 memory-transfer subsets:
+// - LDR/STR word and byte transfers, with immediate/register offsets and
+//   immediate shifts (LSL, LSR, ASR, ROR, RRX).
+// - LDRH/STRH, LDRSB and LDRSH extra transfers, with immediate/register
+//   offsets and pre/post-index addressing.
+// - LDM/STM multiple transfers (bounded register-list subset).
+// Unprivileged forms, PC operands, register-specified shifts, unsupported
+// encodings, and full MMU translation are intentionally not implemented.
+// Address checks are bounded to the mapped memory bus; this is not yet a
+// complete ARM9/ARM11 memory system or hardware-accurate bus model.
 ArmMemoryTransferResult executeArmA32MemoryTransfer(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
