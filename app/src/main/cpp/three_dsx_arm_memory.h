@@ -41,6 +41,7 @@ public:
                           bases.data, true)) return;
         if (stack != nullptr) {
             if (!validStack(info, bases, *stack) ||
+                !validStackBacking(info, buffers, *stack) ||
                 !bus_.mapBank(stack->data, stack->size, stack->base, true))
                 return;
         }
@@ -68,6 +69,23 @@ private:
             if (!threeDsxAlignPage(sizes[i], aligned)) return false;
             if (stack.base < static_cast<std::uint64_t>(starts[i]) + aligned &&
                 starts[i] < end) return false;
+        }
+        return true;
+    }
+
+    static bool validStackBacking(const ThreeDsxInfo& info,
+                                  const ThreeDsxSegmentBuffers& buffers,
+                                  const ThreeDsxStack& stack) noexcept {
+        const auto begin = reinterpret_cast<std::uintptr_t>(stack.data);
+        if (stack.size > UINTPTR_MAX - begin) return false;
+        const auto end = begin + stack.size;
+        const std::uint8_t* pointers[3] = {buffers.code, buffers.readOnly, buffers.data};
+        const std::size_t sizes[3] = {info.codeSize, info.readOnlySize, info.dataSize};
+        for (std::size_t i = 0; i < 3; ++i) {
+            if (sizes[i] == 0U) continue;
+            const auto other = reinterpret_cast<std::uintptr_t>(pointers[i]);
+            if (sizes[i] > UINTPTR_MAX - other) return false;
+            if (begin < other + sizes[i] && other < end) return false;
         }
         return true;
     }

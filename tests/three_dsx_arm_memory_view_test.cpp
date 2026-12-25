@@ -27,4 +27,12 @@ int main() {
     b.data = code;
     cyber3ds::ThreeDsxArmMemoryView alias(info,b,bases);
     assert(!alias.valid());
+    b.data = data;
+    std::uint8_t stackStorage[4096]{};
+    cyber3ds::ThreeDsxStack stack{stackStorage, sizeof stackStorage, 0x200000};
+    cyber3ds::ThreeDsxArmMemoryView separate(info,b,bases,&stack);
+    assert(separate.valid());
+    b.data = stackStorage + 16;
+    cyber3ds::ThreeDsxArmMemoryView stackAlias(info,b,bases,&stack);
+    assert(!stackAlias.valid());
 }

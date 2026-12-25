@@ -1,0 +1,11 @@
+name: 3DSX stack backing regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_arm_memory_view_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/stack_test
+          /tmp/stack_test
