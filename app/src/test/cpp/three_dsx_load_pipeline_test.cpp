@@ -20,24 +20,26 @@ static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) 
 static std::vector<std::uint8_t> makeHomebrewImage() {
     // Header + three relocation headers + code(8) + rodata(4) + data(4)
     // + one absolute and one relative relocation entry for the code segment.
-    std::vector<std::uint8_t> file(32U + 24U + 16U + 8U, 0U);
+    std::vector<std::uint8_t> file(32U + 24U + 20U + 8U, 0U);
     file[0] = '3'; file[1] = 'D'; file[2] = 'S'; file[3] = 'X';
     put16(file, 4U, 32U);
     put16(file, 6U, 8U);
     put32(file, 16U, 8U);
     put32(file, 20U, 4U);
-    put32(file, 24U, 4U);
+    put32(file, 24U, 8U);
+    put32(file, 28U, 4U);
 
     // Segment payload starts at 56. These two code words reference
     // ROData (image offset 0x1000) and Data (image offset 0x2000).
     put32(file, 56U, 0x00001000U);
     put32(file, 60U, 0x10002000U);
+    put32(file, 68U, 0xAABBCCDDU); // initialized data; final four bytes are BSS
 
     // Code relocation header: one absolute table entry, one relative.
     put32(file, 32U, 1U);
     put32(file, 36U, 1U);
-    put16(file, 72U, 0U); put16(file, 74U, 1U);
-    put16(file, 76U, 1U); put16(file, 78U, 1U);
+    put16(file, 76U, 0U); put16(file, 78U, 1U);
+    put16(file, 80U, 1U); put16(file, 82U, 1U);
     return file;
 }
 
@@ -57,6 +59,8 @@ int main() {
            ThreeDsxLoadStatus::kLoaded);
     assert(readLe32(code.data()) == 0x00001000U);
     assert(readLe32(code.data() + 4U) == 0x10002000U);
+    assert(readLe32(data.data()) == 0xAABBCCDDU);
+    assert(readLe32(data.data() + 4U) == 0U); // BSS must be zero-filled
 
     const ThreeDsxSegmentBases bases{0x00100000U, 0x00101000U, 0x00102000U};
     assert(applyThreeDsxRelocations(file.data(), file.size(), buffers, bases) ==
@@ -109,7 +113,7 @@ int main() {
     // A malformed relocation table must be rejected without partially
     // patching the destination code segment.
     auto malformed = file;
-    put16(malformed, 72U, 2U); // skip beyond the last code word
+    put16(malformed, 76U, 2U); // skip beyond the last code word
     std::array<std::uint8_t, 8> rejectedCode{};
     std::array<std::uint8_t, 4> rejectedReadOnly{};
     std::array<std::uint8_t, 4> rejectedData{};
@@ -166,7 +170,7 @@ int main() {
     // Absolute and relative tables must not patch the same word.
     // Rejection must leave every segment unchanged.
     auto overlapping = file;
-    put16(overlapping, 76U, 0U); // relative patch starts at code word zero
+    put16(overlapping, 80U, 0U); // relative patch starts at code word zero
     assert(applyThreeDsxRelocations(overlapping.data(), overlapping.size(),
                                     rejectedBuffers, bases) ==
            ThreeDsxRelocationStatus::kOverlappingRelocations);
