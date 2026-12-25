@@ -41,6 +41,21 @@ int main() {
             ThreeDsxArmEntryStatus::kEntryOutsideCode);
     assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
 
+    // Reject incomplete instructions without changing the CPU state.
+    info.codeSize = 0x23U;
+    assert(initializeThreeDsxArmEntry(info, 0x00100000U, 0x20U,
+            ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kTruncatedInstruction);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+    info.codeSize = 0x21U;
+    assert(initializeThreeDsxArmEntry(info, 0x00100000U, 0x20U,
+            ArmInstructionSetState::kThumb, state) ==
+            ThreeDsxArmEntryStatus::kTruncatedInstruction);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+    assert(initializeThreeDsxArmEntry(info, 0x00100000U, 0U,
+            static_cast<ArmInstructionSetState>(255U), state) ==
+            ThreeDsxArmEntryStatus::kInvalidInstructionSet);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
     info.codeSize = 0U;
     assert(initializeThreeDsxArmEntry(
             info, 0x00100000U, 0U, ArmInstructionSetState::kA32, state) ==
