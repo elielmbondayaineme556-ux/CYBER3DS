@@ -1,14 +1,19 @@
 #include "dual_cpu_runner.h"
 #include <cassert>
 using namespace cyber3ds;
-// Verify that each slice receives the matching CPU and exception context.
+// Verify that each slice receives the matching CPU and exception context,
+// including retry of a declined slice after the runner stops.
 int main() {
     DualCpuState state{};
     DualCpuRunner runner(4);
     unsigned calls = 0;
     auto execute = [&](CpuSlice slice, auto& cpu, auto& exceptions) {
         assert(slice.ticks == 4U);
-        assert(slice.cpu == (calls % 2U == 0U ? CpuId::Arm9 : CpuId::Arm11));
+        const CpuId expected[] = {
+            CpuId::Arm9, CpuId::Arm11, CpuId::Arm9, CpuId::Arm9
+        };
+        assert(calls < 4U);
+        assert(slice.cpu == expected[calls]);
         assert(&cpu == &state.cpu(slice.cpu));
         assert(&exceptions == &state.exceptions(slice.cpu));
         ++calls;
@@ -20,7 +25,7 @@ int main() {
     assert(stop.stopped && stop.slicesCompleted == 0U);
     assert(stop.lastCpu == CpuId::Arm9 && calls == 3U);
     auto resume = runner.run(state, 1, execute);
-    assert(!resume.stopped && resume.lastCpu == CpuId::Arm11);
+    assert(!resume.stopped && resume.lastCpu == CpuId::Arm9 && calls == 4U);
     runner.reset();
     calls = 0;
     auto reset = runner.run(state, 1, execute);
