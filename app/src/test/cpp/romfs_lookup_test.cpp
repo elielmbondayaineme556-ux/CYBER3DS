@@ -71,6 +71,11 @@ int main() {
     assert(findRomFsFileInDirectory(section, info, 0U, wanted, 4U, found) ==
            RomFsLookupStatus::kFound);
     assert(found.dataSizeBytes == 4U);
+    const RomFsPathComponent rootFilePath[] = {{wanted, 4U}};
+    RomFsFileRecord pathFound{};
+    assert(resolveRomFsFilePath(section, info, 0U, rootFilePath, 1U,
+                                pathFound) == RomFsLookupStatus::kFound);
+    assert(pathFound.dataSizeBytes == 4U);
     BoundedReader payload;
     assert(createRomFsFileReader(section, info, found, payload) ==
            RomFsAccessStatus::kValid);
