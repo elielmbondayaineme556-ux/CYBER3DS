@@ -130,5 +130,18 @@ int main() {
     assert(!readArmBankedRegister(bankedCpu, bankedContext, 0x16U, 13U, bankedValue));
     assert(!writeArmBankedRegister(bankedCpu, bankedContext, 0x13U, 15U, 0U));
     assert(!writeArmBankedRegister(bankedCpu, bankedContext, 0x16U, 13U, 0U));
+    // User and System modes share their R13/R14 bank in both directions.
+    bankedCpu.cpsr = 0x1FU;
+    bankedCpu.registers[13] = 0x5151U;
+    bankedCpu.registers[14] = 0x6161U;
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x10U, 13U, bankedValue) && bankedValue == 0x5151U);
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x10U, 14U, bankedValue) && bankedValue == 0x6161U);
+    assert(writeArmBankedRegister(bankedCpu, bankedContext, 0x10U, 13U, 0x7171U));
+    assert(bankedCpu.registers[13] == 0x7171U);
+    bankedCpu.cpsr = 0x10U;
+    assert(readArmBankedRegister(bankedCpu, bankedContext, 0x1FU, 13U, bankedValue) && bankedValue == 0x7171U);
+    assert(writeArmBankedRegister(bankedCpu, bankedContext, 0x1FU, 14U, 0x8181U));
+    assert(bankedCpu.registers[14] == 0x8181U);
+
 
 }
