@@ -422,6 +422,7 @@ int main() {
     const auto maskedResult = cpu.runInterruptAware(maskedCpu, memory.bus(),
             maskedContext, &irq, 1U, 1U, 0U);
     assert(maskedResult.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(maskedResult.lastStepStatus == ArmInterruptStepStatus::kInstructionExecuted);
     assert(maskedResult.completedCycles == 1U && maskedResult.executedInstructions == 1U &&
            maskedResult.takenExceptions == 0U);
     assert(maskedCpu.registers[kArmProgramCounter] == beforeRejected.registers[kArmProgramCounter] + 4U);
