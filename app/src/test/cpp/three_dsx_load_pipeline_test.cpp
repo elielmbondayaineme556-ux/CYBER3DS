@@ -356,5 +356,14 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(rejected.registers[i] == beforeRejected.registers[i]);
     assert(rejected.cpsr == beforeRejected.cpsr);
+    // Missing samples with an empty buffer must also be rejected.
+    const auto emptySamples = cpu.runInterruptAware(rejected, memory.bus(), rejectedContext,
+                                                     nullptr, 0U, 1U, 0U);
+    assert(emptySamples.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(emptySamples.requestedCycles == 1U && emptySamples.completedCycles == 0U &&
+           emptySamples.executedInstructions == 0U && emptySamples.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(rejected.registers[i] == beforeRejected.registers[i]);
+    assert(rejected.cpsr == beforeRejected.cpsr);
     return 0;
 }
