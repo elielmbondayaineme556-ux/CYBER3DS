@@ -1,3 +1,4 @@
+#include "gpu_command_processor.h"
 #include "three_dsx_arm_memory.h"
 #include "three_dsx_arm_entry.h"
 #include "cpu_module.h"
@@ -442,5 +443,30 @@ int main() {
     assert(maskedCpu.registers[kArmProgramCounter] == beforeRejected.registers[kArmProgramCounter] + 4U);
     assert(maskedCpu.registers[0] == 23U);
     assert((maskedCpu.cpsr & 0x80U) != 0U);
+    // Synthetic bridge: an ARM store supplies a color to the software renderer.
+    // This is a test harness, not a PICA200 command or a 3DS system service.
+    code[0] = 0x00U; code[1] = 0x20U; code[2] = 0x81U; code[3] = 0xE5U; // STR R2,[R1]
+    ArmCpuState colorCpu{};
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+           ArmInstructionSetState::kA32, colorCpu) == ThreeDsxArmEntryStatus::kReady);
+    colorCpu.cpsr = 0x1FU;
+    colorCpu.registers[1] = bases.data;
+    colorCpu.registers[2] = 0x2468ACFFU;
+    ArmExceptionContext colorContext{};
+    const auto colorRun = cpu.runInterruptAware(colorCpu, memory.bus(), colorContext,
+                                                quiet.data(), 1U, 1U, 0U);
+    assert(colorRun.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(colorRun.executedInstructions == 1U && colorRun.takenExceptions == 0U);
+    std::uint32_t color = 0U;
+    assert(memory.bus().read32(bases.data, color) && color == 0x2468ACFFU);
+    std::array<std::uint8_t, 16> pixels{};
+    std::array<float, 4> depth{};
+    Framebuffer frame;
+    assert(frame.bind(pixels.data(), pixels.size(), 2U, 2U, 8U));
+    GpuCommandProcessor gpu;
+    assert(gpu.enqueueClear(color));
+    assert(gpu.execute(frame, 2U, 2U, depth.data(), depth.size()));
+    std::uint32_t pixel = 0U;
+    assert(frame.getPixel(1U, 1U, pixel) && pixel == color);
     return 0;
 }
