@@ -1,4 +1,5 @@
 #include "gpu_command_processor.h"
+#include "three_dsx_session.h"
 #include "dual_screen_display.h"
 #include "three_dsx_arm_memory.h"
 #include "three_dsx_arm_entry.h"
@@ -493,5 +494,24 @@ int main() {
     const auto bottomPixel = pixelAt(40U, 240U);
     assert(output[bottomPixel] == 0x11U && output[bottomPixel + 1U] == 0x22U &&
            output[bottomPixel + 2U] == 0x33U && output[bottomPixel + 3U] == 0xFFU);
+    // Fresh session: execute a synthetic MOV through the integrated bridge.
+    code[0] = 0x2AU; code[1] = 0x00U; code[2] = 0xA0U; code[3] = 0xE3U;
+    ArmCpuState sessionCpu{};
+    ArmExceptionContext sessionExceptions{};
+    const auto session = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, sessionCpu, sessionExceptions,
+            quiet.data(), quiet.size(), 1U, 0U);
+    assert(session.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(session.execution.executedInstructions == 1U);
+    assert(sessionCpu.registers[0] == 42U);
+    assert(sessionCpu.registers[kArmProgramCounter] == bases.code + 4U);
+    const auto savedSession = sessionCpu;
+    const auto badSession = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, sessionCpu, sessionExceptions,
+            nullptr, 0U, 1U, 0U);
+    assert(badSession.status == ThreeDsxSessionStatus::kExecutionStopped);
+    assert(badSession.execution.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(sessionCpu.registers[0] == savedSession.registers[0]);
+    assert(sessionCpu.registers[kArmProgramCounter] == savedSession.registers[kArmProgramCounter]);
     return 0;
 }
