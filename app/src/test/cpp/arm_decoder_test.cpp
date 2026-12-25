@@ -117,6 +117,17 @@ int main() {
                 arm9Common.rm == arm11Common.rm,
                 "instruction A32 commune décodée de façon cohérente sur ARM9 et ARM11");
 
+    const auto profiledArm9 = decodeArmA32(0xE3A00001U, arm9Profile);
+    const auto profiledArm11 = decodeArmA32(0xE3A00001U, arm11Profile);
+    ok &= check(profiledArm9.status == ArmDecodeStatus::kDecoded &&
+                profiledArm11.status == ArmDecodeStatus::kDecoded,
+                "décodage A32 via profils ARM9 et ARM11 validés");
+    ArmCpuProfile mismatchedProfile = arm9Profile;
+    mismatchedProfile.architecture = ArmArchitecture::kArmv6K;
+    ok &= check(decodeArmA32(0xE3A00001U, mismatchedProfile).status ==
+                        ArmDecodeStatus::kUnsupportedTarget,
+                "profil dont l'architecture contredit la cible rejeté");
+
     const auto repeat = decodeArmA32(0xE3A00001U, CpuTarget::kArm11);
     ok &= check(repeat.status == mov.status && repeat.operation == mov.operation &&
                 repeat.rd == mov.rd && repeat.immediate == mov.immediate,
