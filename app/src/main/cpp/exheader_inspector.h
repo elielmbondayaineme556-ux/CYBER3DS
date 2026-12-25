@@ -35,10 +35,10 @@ inline ExHeaderStatus inspectExHeader(const BoundedReader& partition,
                           partition.sizeBytes()))
         return ExHeaderStatus::kInvalidDeclaredSize;
 
-    BoundedReader system(partition.source(),
+    BoundedReader system(*partition.source(),
                          partition.baseOffset() + 0x200U,
                          kSystemControlSize);
-    BoundedReader access(partition.source(),
+    BoundedReader access(*partition.source(),
                          partition.baseOffset() + 0x200U + kSystemControlSize,
                          kAccessControlSize);
     if (!system.valid() || !access.valid())
