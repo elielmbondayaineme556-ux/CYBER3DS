@@ -33,6 +33,7 @@ class ArmMemoryBus;
 struct ArmExceptionContext;
 struct ArmInterruptLines;
 struct ArmInterruptRunResult;
+struct ArmMixedProgramRunResult;
 
 // The module selects a CPU target and exposes a bounded execution adapter.
 // CPU state, memory and exception banks remain caller-owned.
@@ -45,6 +46,11 @@ public:
     CpuModuleStatus status() const noexcept;
     // Returns the architecture profile selected during initialization.
     bool architectureProfile(ArmCpuProfile& profile) const noexcept;
+
+    // Execute a bounded mixed A32/Thumb program using the selected target.
+    ArmMixedProgramRunResult runMixed(
+            ArmCpuState& cpu, ArmMemoryBus& memory,
+            std::uint32_t maxSteps) const noexcept;
 
     ArmInterruptRunResult runInterruptAware(
             ArmCpuState& cpu, ArmMemoryBus& memory,
