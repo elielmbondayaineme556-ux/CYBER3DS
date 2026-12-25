@@ -380,7 +380,7 @@ int main() {
     }
     // Thumb synthetic SVC must return to Thumb, with halfword PC alignment.
     {
-        std::array<std::uint8_t,4> code{{0x2A,0xDF,0x00,0xBF}};
+        std::array<std::uint8_t,4> code{{0x2A,0xDF,0x07,0x21}};
         std::array<std::uint8_t,4> name{{'t','e','s',0}};
         ThreeDsxInfo info{}; info.codeSize=4; info.dataSize=4;
         ThreeDsxSegmentBuffers buf{code.data(),4,nullptr,0,name.data(),4};
@@ -397,6 +397,10 @@ int main() {
         assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
         assert(calls==1 && (cpu.cpsr & 0x20U)!=0);
         assert(cpu.registers[kArmProgramCounter]==base.code+2);
+        auto resumed=resumeThreeDsxSession(info,buf,base,cpu,ctx,lines.data(),1,1,0,nullptr,true);
+        assert(resumed.status==ThreeDsxSessionStatus::kBudgetReached);
+        assert(cpu.registers[1]==7 && cpu.registers[kArmProgramCounter]==base.code+4);
+        assert((cpu.cpsr & 0x20U)!=0 && calls==1);
     }
 
 }
