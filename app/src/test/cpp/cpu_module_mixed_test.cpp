@@ -21,6 +21,16 @@ int main() {
     assert(before.status == ArmMixedProgramRunStatus::kInvalidTarget);
     assert(cpu.registers[kArmProgramCounter] == 64U);
     assert(module.initialize({CpuTarget::kArm11}));
+    // Invalid limits must not execute or mutate the CPU state.
+    for (const auto limit : {0U, kArmMaximumMixedProgramSteps + 1U}) {
+        const auto invalid = module.runMixed(cpu, memory, limit);
+        assert(invalid.status == ArmMixedProgramRunStatus::kInvalidStepLimit);
+        assert(invalid.requestedSteps == limit);
+        assert(invalid.completedSteps == 0U);
+        assert(!invalid.hasLastStep);
+        assert(cpu.registers[kArmProgramCounter] == 64U);
+        assert(cpu.registers[0] == 0U);
+    }
     const auto result = module.runMixed(cpu, memory, 1U);
     assert(result.status == ArmMixedProgramRunStatus::kStepLimitReached);
     assert(result.completedSteps == 1U);
