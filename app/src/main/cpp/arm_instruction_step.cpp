@@ -547,4 +547,30 @@ ArmInstructionStepResult executeArmThumbSpTransfer(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
 }
 
+ArmInstructionStepResult executeArmThumbAddressGenerate(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    const bool address = (instruction & 0xF000U) == 0xA000U;
+    const bool adjust = (instruction & 0xFF00U) == 0xB000U;
+    if (!address && !adjust)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    std::uint32_t value;
+    if (address) {
+        const unsigned rd = (instruction >> 8U) & 7U;
+        const std::uint32_t base = (instruction & 0x0800U)
+            ? state.registers[13] : ((state.registers[15] + 4U) & ~3U);
+        value = base + ((instruction & 255U) << 2U);
+        state.registers[rd] = value;
+    } else {
+        const std::uint32_t offset = (instruction & 127U) << 2U;
+        value = (instruction & 0x0080U) ? state.registers[13] - offset
+                                         : state.registers[13] + offset;
+        state.registers[13] = value;
+    }
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
