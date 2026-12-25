@@ -70,13 +70,8 @@ final class AndroidPcmAudioOutput {
     }
 
     synchronized void stop() {
+        // Let the audio worker own AudioTrack teardown. Releasing it here could
+        // race with a blocking write() on the worker thread.
         running = false;
-        if (track != null) {
-            try { track.pause(); track.flush(); track.stop(); }
-            catch (IllegalStateException ignored) { }
-            track.release();
-            track = null;
-        }
-        worker = null;
     }
 }
