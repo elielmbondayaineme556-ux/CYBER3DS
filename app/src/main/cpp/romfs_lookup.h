@@ -52,6 +52,47 @@ inline bool romFsNameEqualsUtf16(
     return true;
 }
 
+// Resolves a direct child directory by exact UTF-16 code-unit name.
+inline RomFsLookupStatus findRomFsDirectoryInDirectory(
+    const BoundedReader& section, const RomFsInfo& info,
+    std::uint32_t directoryRecordOffset,
+    const char16_t* requestedName, std::size_t requestedCodeUnits,
+    RomFsDirectoryRecord& out) noexcept {
+    constexpr std::uint32_t kNoEntry = 0xFFFFFFFFU;
+    if (!section.valid()) return RomFsLookupStatus::kInvalidReader;
+    if ((requestedCodeUnits != 0U && requestedName == nullptr) ||
+        !romFsRangeFits(info.level3OffsetBytes, info.level3SizeBytes,
+                        section.sizeBytes()))
+        return RomFsLookupStatus::kInvalidMetadata;
+
+    RomFsDirectoryRecord parent{};
+    if (!readRomFsDirectoryRecord(section, info, directoryRecordOffset, parent))
+        return RomFsLookupStatus::kInvalidMetadata;
+
+    std::uint32_t current = parent.firstChildDirectoryOffset;
+    const std::uint64_t maxEntries = info.tables[1U].sizeBytes / 0x18U + 1U;
+    std::uint64_t visited = 0U;
+    while (current != kNoEntry) {
+        if (visited++ >= maxEntries) return RomFsLookupStatus::kTraversalLimit;
+        RomFsDirectoryRecord child{};
+        if (!readRomFsDirectoryRecord(section, info, current, child))
+            return RomFsLookupStatus::kInvalidMetadata;
+        if (child.parentOffset != directoryRecordOffset)
+            return RomFsLookupStatus::kInvalidMetadata;
+        bool equal = false;
+        if (!romFsNameEqualsUtf16(section, info, child.nameOffsetInLevel3,
+                                  child.nameLengthBytes, requestedName,
+                                  requestedCodeUnits, equal))
+            return RomFsLookupStatus::kReadFailure;
+        if (equal) {
+            out = child;
+            return RomFsLookupStatus::kFound;
+        }
+        current = child.siblingOffset;
+    }
+    return RomFsLookupStatus::kNotFound;
+}
+
 // Resolves a direct child file by exact UTF-16 code-unit name. The bounded
 // traversal count prevents malformed sibling cycles from looping forever.
 inline RomFsLookupStatus findRomFsFileInDirectory(
