@@ -54,6 +54,11 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                 : result.status == ArmBranchStatus::kConditionFailed
                 ? ArmExecutionStatus::kConditionFailed
                 : ArmExecutionStatus::kInvalidInstruction;
+        // The unified step is an execution boundary: commit the branch target
+        // to R15 here. The lower-level branch helper only calculates the target
+        // so program-step callers can control their own PC advancement.
+        if (result.status == ArmBranchStatus::kExecuted)
+            state.registers[kArmProgramCounter] = result.targetAddress;
         return {ArmUnifiedStepKind::kBranch,
                 result.status == ArmBranchStatus::kInvalidEncoding
                         ? ArmDecodeStatus::kUnsupportedEncoding
