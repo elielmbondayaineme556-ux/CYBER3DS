@@ -110,6 +110,14 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
 
     candidate.stackSizeBytes = readCxiPlanLe32(sci.data() + 0x1CU);
     candidate.bssSizeBytes = readCxiPlanLe32(sci.data() + 0x3CU);
+    // Match the loader: BSS follows initialized data within reserved pages.
+    const auto& data = candidate.segments[2U];
+    if (candidate.bssSizeBytes != 0U &&
+        (data.byteSize == 0U || data.byteSize > data.reservedBytes ||
+         candidate.bssSizeBytes > data.reservedBytes - data.byteSize ||
+         static_cast<std::uint64_t>(data.virtualAddress) + data.byteSize >
+             std::numeric_limits<std::uint32_t>::max()))
+        return CxiProcessPlanStatus::kInvalidSegment;
     if (candidate.stackSizeBytes == 0U ||
         (candidate.stackSizeBytes & 0x0FU) != 0U)
         return CxiProcessPlanStatus::kInvalidStack;
