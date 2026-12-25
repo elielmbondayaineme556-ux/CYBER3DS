@@ -584,5 +584,22 @@ int main() {
     result = executeArmThumbFetchedStep(0U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(memory.read32(12U, regWord) && regWord == 8U);
+    // BLX pc is not supported: reject without changing LR, PC or flags.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    assert(memory.write16(0U, 0x47F8U)); // BLX pc
+    const auto beforeBlxPc = state;
+    const auto beforeBlxPcBytes = bytes;
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+    assert(state.cpsr == beforeBlxPc.cpsr && bytes == beforeBlxPcBytes);
+    for (unsigned i = 0; i < 16U; ++i)
+        assert(state.registers[i] == beforeBlxPc.registers[i]);
+    // BX pc uses the instruction address plus four, not the stored PC.
+    state.registers[15] = 0x12345678U;
+    assert(memory.write16(2U, 0x4778U)); // BX pc
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[15] == 4U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
     return 0;
 }
