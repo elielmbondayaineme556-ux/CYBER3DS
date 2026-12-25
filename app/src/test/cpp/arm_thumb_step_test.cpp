@@ -322,5 +322,26 @@ int main() {
     result = executeArmThumbFetchedStep(0U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[0] == 0x7FFFU);
+    // STMIA crossing the memory boundary must not partially write.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[2] = 12U;
+    state.registers[0] = 0x11223344U;
+    state.registers[1] = 0x55667788U;
+    assert(memory.write16(0U, 0xC203U)); // STMIA r2!, {r0,r1}
+    const auto beforeStm = state;
+    const auto beforeBytes = bytes;
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(bytes == beforeBytes && state.cpsr == beforeStm.cpsr);
+    for (unsigned i = 0; i < 16U; ++i)
+        assert(state.registers[i] == beforeStm.registers[i]);
+    // LDMIA crossing the boundary must not partially update registers.
+    assert(memory.write16(0U, 0xCA03U)); // LDMIA r2!, {r0,r1}
+    const auto beforeLdm = state;
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(state.cpsr == beforeLdm.cpsr);
+    for (unsigned i = 0; i < 16U; ++i)
+        assert(state.registers[i] == beforeLdm.registers[i]);
     return 0;
 }
