@@ -90,7 +90,12 @@ ArmInstructionStepResult executeArmA32Instruction(
         return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
     }
 
-    const DecodedArmInstruction decoded = decodeArmA32(instruction_word, target);
+    ArmCpuProfile profile{};
+    if (!armCpuProfileForTarget(target, &profile)) {
+        return {ArmDecodeStatus::kUnsupportedTarget,
+                ArmExecutionStatus::kInvalidInstruction, 0U};
+    }
+    const DecodedArmInstruction decoded = decodeArmA32(instruction_word, profile);
     if (decoded.status != ArmDecodeStatus::kDecoded) {
         return {
             decoded.status,
