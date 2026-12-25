@@ -66,7 +66,7 @@ int main() {
     assert(cpu.registers[kArmProgramCounter] == 68U);
     assert(cpu.registers[0] == 16U);
     module.shutdown();
-    assert(module.status().state == CpuModuleState::kUnsupported);
+    assert(module.status().state == CpuModuleState::kNotInitialized);
     assert(module.status().target == CpuTarget::kUnknown);
     // Recovery after a rejected target must permit a fresh valid execution.
     assert(module.initialize({CpuTarget::kArm11}));
