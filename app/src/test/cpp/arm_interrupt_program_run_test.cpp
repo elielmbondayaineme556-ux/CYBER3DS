@@ -51,7 +51,7 @@ int main() {
                 code.data(), code.size(), 0U, 64U, ArmInstructionSetState::kA32,
                 ram.data(), ram.size(), 0x1000U, sessionBus, sessionCpu,
                 sessionExceptions) == ArmSessionStatus::kReady);
-        sessionCpu.cpsr = 0x1FU; // Start in privileged System mode.
+        assert((sessionCpu.cpsr & 0x1FU) == 0x1FU);
         sessionCpu.registers[1] = 7U;
         sessionCpu.registers[2] = 9U;
         const std::array<ArmInterruptLines, 3> sessionLines{{
