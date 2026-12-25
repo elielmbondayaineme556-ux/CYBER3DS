@@ -42,5 +42,15 @@ int main() {
     cpu.registers[2] = 2;
     assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(calls == 1);
+    // Failed requests must leave the architectural CPU state untouched.
+    const auto failedRegisters = cpu.registers;
+    cpu.cpsr = 0x30U;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(cpu.registers == failedRegisters && cpu.cpsr == 0x30U);
+    // A rejected request must not prevent a later valid dispatch.
+    cpu.registers[1] = 4; cpu.registers[2] = 2;
+    const auto validRegisters = cpu.registers;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kDispatched);
+    assert(calls == 2 && cpu.registers == validRegisters && cpu.cpsr == 0x30U);
     return 0;
 }
