@@ -54,7 +54,12 @@ int main() {
     BoundedReader ncchRegion(ncchSource, 0U, content.size());
     NcchInfo streamedNcch{};
     assert(inspectNcch(ncchRegion, streamedNcch) == ThreeDsContainerStatus::kValid);
-    assert(streamedNcch.exeFsOffsetBytes == 0x600U);\n    ExHeaderViews exHeader{};\n    assert(inspectExHeader(ncchRegion, streamedNcch, exHeader) == ExHeaderStatus::kValid);\n    assert(exHeader.totalSizeBytes == 0x400U);\n    assert(exHeader.systemControlInfo.sizeBytes() == 0x200U);\n    assert(exHeader.accessControlInfo.sizeBytes() == 0x200U);
+    assert(streamedNcch.exeFsOffsetBytes == 0x600U);
+    ExHeaderViews exHeader{};
+    assert(inspectExHeader(ncchRegion, streamedNcch, exHeader) == ExHeaderStatus::kValid);
+    assert(exHeader.totalSizeBytes == 0x400U);
+    assert(exHeader.systemControlInfo.sizeBytes() == 0x200U);
+    assert(exHeader.accessControlInfo.sizeBytes() == 0x200U);
     BoundedReader exeFsView(ncchSource, 0U, 0U);
     assert(makeNcchExeFsReader(ncchRegion, streamedNcch, exeFsView));
     assert(exeFsView.sizeBytes() == 0x400U && exeFsView.baseOffset() == 0x600U);
