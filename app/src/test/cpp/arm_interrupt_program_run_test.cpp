@@ -149,4 +149,24 @@ int main() {
         assert(cpu.registers[15] == 8U);
     }
 
+    // With yielding disabled, execution continues at the SVC vector.
+    {
+        std::array<std::uint8_t, 256> bytes{};
+        ArmMemoryBus bus(bytes.data(), bytes.size());
+        ArmCpuState cpu{};
+        ArmExceptionContext ctx{};
+        cpu.cpsr = 0x1FU;
+        cpu.registers[15] = 64U;
+        assert(bus.write32(64U, 0xEF000042U)); // SVC
+        assert(bus.write32(8U, 0xE3A00007U)); // MOV R0, #7
+        const std::array<ArmInterruptLines, 2> lines{{{false, false}, {false, false}}};
+        const auto result = runArmInterruptSession(CpuTarget::kArm11, cpu, bus,
+                ctx, lines.data(), lines.size(), 2U, 0U, false);
+        assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
+        assert(result.completedCycles == 2U && result.takenExceptions == 1U);
+        assert(result.executedInstructions == 1U);
+        assert(cpu.registers[0] == 7U && cpu.registers[15] == 12U);
+        assert((cpu.cpsr & 0x1FU) == 0x13U);
+    }
+
 }
