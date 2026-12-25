@@ -3,7 +3,8 @@
 namespace cyber3ds {
 
 bool isValidArmProcessorMode(std::uint32_t mode) noexcept {
-    switch (mode & kArmCpsrModeMask) {
+    if (mode != (mode & kArmCpsrModeMask)) return false;
+    switch (mode) {
         case static_cast<std::uint32_t>(ArmProcessorMode::kUser):
         case static_cast<std::uint32_t>(ArmProcessorMode::kFiq):
         case static_cast<std::uint32_t>(ArmProcessorMode::kIrq):
