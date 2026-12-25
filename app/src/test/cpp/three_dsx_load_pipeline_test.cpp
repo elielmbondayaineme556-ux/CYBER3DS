@@ -752,6 +752,23 @@ int main() {
     assert(unknownRun.lastDispatch == ServiceDispatchStatus::kUnknownService);
     assert(unknownRun.completedCycles == 1U && unknownRun.dispatchedServices == 0U);
     assert(calls == 1U);
+    // A known service with a rejected payload must not resume guest execution.
+    data[0] = 't'; data[1] = 'e'; data[2] = 's'; data[3] = 't'; data[4] = 0U;
+    data[5] = 0U;
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+            ArmInstructionSetState::kA32, runnerCpu) == ThreeDsxArmEntryStatus::kReady);
+    runnerCpu.cpsr = (runnerCpu.cpsr & ~0x1FU) | 0x1FU;
+    runnerContext = ArmExceptionContext{};
+    runnerCpu.registers[0] = bases.data;
+    runnerCpu.registers[1] = bases.data + 5U;
+    runnerCpu.registers[2] = 1U;
+    const auto deniedRun = resumePrototypeThreeDsxWithServices(info, buffers,
+            bases, &stack, runnerCpu, runnerContext, quiet.data(), quiet.size(),
+            2U, 0U, adapter);
+    assert(deniedRun.status == PrototypeServiceRunStatus::kServiceRejected);
+    assert(deniedRun.lastDispatch == ServiceDispatchStatus::kHandlerRejected);
+    assert(deniedRun.completedCycles == 1U && deniedRun.dispatchedServices == 0U);
+    assert(calls == 1U);
     }
     return 0;
 }
