@@ -24,6 +24,22 @@ int main() {
     plan.savedCpsr = 0U;
     assert(!enterArmException(cpu, ctx, plan));
     assert(cpu.cpsr == 0U && cpu.registers[15] == 0x300U);
+    // Masked IRQ delivery must leave CPU state and exception banks untouched.
+    cpu.cpsr = 0x9FU; // System mode, IRQ and FIQ masked.
+    cpu.registers[13] = 0x444U;
+    cpu.registers[14] = 0x555U;
+    cpu.registers[15] = 0x666U;
+    const auto beforeRegisters = cpu.registers;
+    const auto beforeCpsr = cpu.cpsr;
+    const auto maskedIrq = deliverArmInterrupt(
+            cpu, ctx, ArmExceptionKind::kIrq, 0U, 0x668U);
+    assert(maskedIrq == ArmInterruptDelivery::kMasked);
+    assert(cpu.registers == beforeRegisters && cpu.cpsr == beforeCpsr);
+    const auto maskedFiq = deliverArmInterrupt(
+            cpu, ctx, ArmExceptionKind::kFiq, 0U, 0x668U);
+    assert(maskedFiq == ArmInterruptDelivery::kMasked);
+    assert(cpu.registers == beforeRegisters && cpu.cpsr == beforeCpsr);
+
     auto* bank = exceptionBank(ctx.banks, 0x12U);
     assert(bank && bank->lr == 0U && bank->spsr == 0U);
 }
