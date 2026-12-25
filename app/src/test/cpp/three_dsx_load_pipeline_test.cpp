@@ -837,7 +837,7 @@ int main() {
     code[0] = 0x04U;
     const auto unhandledSvc = runPrototypeThreeDsxWithServices(info, buffers, bases,
             &stack, 0U, ArmInstructionSetState::kA32, processCpu, processExceptions,
-            processSamples.data(), processSamples.size(), 2U, 0U, adapter);
+            processSamples.data(), processSamples.size(), 2U, 0U, processAdapter);
     assert(unhandledSvc.status == PrototypeServiceRunStatus::kUnhandledSvc);
     assert(unhandledSvc.completedCycles == 1U && unhandledSvc.dispatchedServices == 0U);
     assert(processCpu.registers[0] == 0U);
