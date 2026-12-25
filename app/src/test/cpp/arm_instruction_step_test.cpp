@@ -186,6 +186,24 @@ int main() {
     assert(immediate.registers[15] == 0x2000U && immediate.registers[14] == 0x2004U);
     assert(readArmInstructionSetState(immediate) == ArmInstructionSetState::kThumb);
 
+    // Thumb B: forward, backward, wrong mode and unsupported encoding.
+    ArmCpuState tb{};
+    writeArmInstructionSetState(tb, ArmInstructionSetState::kThumb);
+    tb.registers[15] = 0x1000U;
+    auto tf = executeArmThumbBranch(0xE001U, CpuTarget::kArm11, tb);
+    assert(tf.execution_status == ArmExecutionStatus::kExecuted && tb.registers[15] == 0x1006U);
+    auto tr = executeArmThumbBranch(0xE7FDU, CpuTarget::kArm9, tb);
+    assert(tr.execution_status == ArmExecutionStatus::kExecuted && tb.registers[15] == 0x1004U);
+    const ArmCpuState ts = tb;
+    auto invalidThumb = executeArmThumbBranch(0xD000U, CpuTarget::kArm11, tb);
+    assert(invalidThumb.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(tb.registers == ts.registers && tb.cpsr == ts.cpsr);
+    writeArmInstructionSetState(tb, ArmInstructionSetState::kA32);
+    const ArmCpuState as = tb;
+    auto wrongMode = executeArmThumbBranch(0xE000U, CpuTarget::kArm11, tb);
+    assert(wrongMode.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(tb.registers == as.registers && tb.cpsr == as.cpsr);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
