@@ -90,8 +90,10 @@ ArmBranchResult executeArmA32BranchLinkExchange(
         return {ArmBranchStatus::kLinkAddressOutOfRange, 0U};
 
     const unsigned rm = word & 0x0FU;
-    const std::uint32_t targetValue = rm == kArmProgramCounter
-            ? instructionAddress + 8U : state.registers[rm];
+    // R15 is architecturally unpredictable as BLX register operand.
+    if (rm == kArmProgramCounter)
+        return {ArmBranchStatus::kInvalidEncoding, 0U};
+    const std::uint32_t targetValue = state.registers[rm];
     const bool targetThumb = (targetValue & 1U) != 0U;
     const std::uint32_t alignedTarget = targetThumb
             ? (targetValue & ~1U) : (targetValue & ~3U);
