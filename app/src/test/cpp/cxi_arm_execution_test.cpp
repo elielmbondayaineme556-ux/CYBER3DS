@@ -1,10 +1,69 @@
 #include "cxi_segment_mapping.h"
+#include "cxi_process_image_loader.h"
 #include "cpu_module.h"
 #include "arm_interrupt_program_run.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
+// Exercise the actual uncompressed image loader before mapping and execution.
+class SyntheticCode final : public ByteSource {
+public:
+    std::uint64_t sizeBytes() const noexcept override { return 8U; }
+    bool readAt(std::uint64_t offset, std::uint8_t* dst,
+                std::size_t length) const noexcept override {
+        constexpr std::array<std::uint8_t, 8> bytes{{0x02, 0x00, 0x81, 0xE0,
+                                                     0x78, 0x56, 0x34, 0x12}};
+        if (!dst || offset > bytes.size() || length > bytes.size() - offset)
+            return false;
+        for (std::size_t i = 0; i < length; ++i)
+            dst[i] = bytes[static_cast<std::size_t>(offset) + i];
+        return true;
+    }
+};
+
+static void testLoadedImageExecution() {
+    SyntheticCode source;
+    BoundedReader code(source, 0U, 8U);
+    CxiProcessImagePlan plan{};
+    plan.segments[0] = {0x1000U, 1U, 4U, 4096U};
+    plan.segments[2] = {0x3000U, 1U, 4U, 4096U};
+    plan.stackSizeBytes = 4096U;
+    plan.bssSizeBytes = 4U;
+    plan.totalReservedBytes = 12292U;
+    std::array<std::uint8_t, 8> scratch{};
+    std::array<std::uint8_t, 12> image{};
+    CxiLoadedProcessImage loaded{};
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+        image.data(), image.size(), loaded) == CxiImageLoadStatus::kLoaded);
+    std::array<std::uint8_t, 4096> text{}, data{};
+    for (std::size_t i = 0; i < loaded.segments[0].byteSize; ++i)
+        text[i] = image[loaded.segments[0].imageOffsetBytes + i];
+    for (std::size_t i = 0; i < loaded.segments[2].byteSize; ++i)
+        data[i] = image[loaded.segments[2].imageOffsetBytes + i];
+    std::array<CxiSegmentBacking, 3> backing{{{text.data(), text.size()},
+        {nullptr, 0U}, {data.data(), data.size()}}};
+    ArmMemoryBus bus(nullptr, 0);
+    assert(mapCxiSegments(plan, backing, bus));
+    std::uint32_t value = 0U;
+    assert(bus.read32(0x3000U, value) && value == 0x12345678U);
+    assert(bus.read32(0x3004U, value) && value == 0U);
+    CpuModule module;
+    assert(module.initialize({CpuTarget::kArm11}));
+    ArmCpuState cpu{};
+    cpu.cpsr = 0x1FU;
+    cpu.registers[15] = plan.segments[0].virtualAddress;
+    cpu.registers[1] = 20U;
+    cpu.registers[2] = 3U;
+    ArmExceptionContext context{};
+    const ArmInterruptLines quiet{};
+    const auto result = module.runInterruptAware(cpu, bus, context, &quiet, 1U, 1U, 0U);
+    assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(result.executedInstructions == 1U && result.takenExceptions == 0U);
+    assert(cpu.registers[0] == 23U && cpu.registers[15] == 0x1004U);
+}
+
 int main() {
+    testLoadedImageExecution();
     std::array<std::uint8_t, 4096> text{}, ro{}, data{};
     // Synthetic ARM instruction: ADD R0,R1,R2 (little endian).
     text[0] = 0x02; text[1] = 0x00; text[2] = 0x81; text[3] = 0xE0;
