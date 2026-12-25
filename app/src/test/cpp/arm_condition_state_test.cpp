@@ -37,6 +37,27 @@ int main() {
     assert(state.cpsr == savedCpsr);
     assert(state.registers[0] == savedR0);
 
+    // Verify the CPSR bridge for every NZCV combination and condition.
+    for (unsigned bits = 0; bits < 16U; ++bits) {
+        ArmCpuState sample{};
+        cyber3ds::writeArmStatusFlag(sample, ArmStatusFlag::Negative, (bits & 8U) != 0);
+        cyber3ds::writeArmStatusFlag(sample, ArmStatusFlag::Zero, (bits & 4U) != 0);
+        cyber3ds::writeArmStatusFlag(sample, ArmStatusFlag::Carry, (bits & 2U) != 0);
+        cyber3ds::writeArmStatusFlag(sample, ArmStatusFlag::Overflow, (bits & 1U) != 0);
+        const auto before = sample.cpsr;
+        const auto flags = cyber3ds::readArmConditionFlags(sample);
+        assert(flags.negative == ((bits & 8U) != 0));
+        assert(flags.zero == ((bits & 4U) != 0));
+        assert(flags.carry == ((bits & 2U) != 0));
+        assert(flags.overflow == ((bits & 1U) != 0));
+        for (unsigned cond = 0; cond < 256U; ++cond) {
+            const auto code = static_cast<std::uint8_t>(cond);
+            assert(cyber3ds::evaluateArmConditionForState(code, sample) ==
+                   cyber3ds::evaluateArmCondition(code, flags));
+            assert(sample.cpsr == before);
+        }
+    }
+
     std::cout << "ARM CPSR condition bridge tests passed\n";
     return 0;
 }
