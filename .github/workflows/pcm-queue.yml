@@ -42,3 +42,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_voice_test.cpp -o /tmp/pcm_voice_test
           /tmp/pcm_voice_test
+      - name: Compile and run PCM voice mixer test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_voice_mixer_test.cpp -o /tmp/pcm_voice_mixer_test
+          /tmp/pcm_voice_mixer_test
