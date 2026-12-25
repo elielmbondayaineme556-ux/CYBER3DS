@@ -137,4 +137,28 @@ ArmInstructionStepResult executeArmThumbConditionalBranch(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
 }
 
+
+ // Thumb-1 BX/BLX register. R15 is the current instruction address.
+ArmInstructionStepResult executeArmThumbExchange(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xFF07U) != 0x4700U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    const auto rm = static_cast<std::uint8_t>((instruction >> 3U) & 0x0FU);
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb ||
+        rm == kArmProgramCounter)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const std::uint32_t address = state.registers[rm];
+    const bool thumb = (address & 1U) != 0U;
+    if (!thumb && (address & 2U) != 0U)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const std::uint32_t destination = address & (thumb ? ~1U : ~3U);
+    if ((instruction & 0x0080U) != 0U)
+        state.registers[14] = (state.registers[kArmProgramCounter] + 2U) | 1U;
+    writeArmInstructionSetState(state, thumb ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
+    state.registers[kArmProgramCounter] = destination;
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
+}
+
 }  // namespace cyber3ds
