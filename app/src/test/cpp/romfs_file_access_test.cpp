@@ -27,18 +27,18 @@ int main() {
     put32(bytes, 0x1000U, 0x28U);
     // Empty directory/hash tables; file metadata begins at 0x28.
     put32(bytes, 0x1000U + 0x1CU, 0x28U);
-    put32(bytes, 0x1000U + 0x20U, 0x20U);
-    put32(bytes, 0x1000U + 0x24U, 0x48U);
+    put32(bytes, 0x1000U + 0x20U, 0x28U);
+    put32(bytes, 0x1000U + 0x24U, 0x50U);
     const std::size_t fileRecord = 0x1000U + 0x28U;
     put64(bytes, fileRecord + 8U, 0U);
     put64(bytes, fileRecord + 0x10U, 4U);
     put32(bytes, fileRecord + 0x1CU, 4U);
     bytes[fileRecord + 0x20U] = 't'; bytes[fileRecord + 0x21U] = 0U;
     bytes[fileRecord + 0x22U] = 'e'; bytes[fileRecord + 0x23U] = 0U;
-    bytes[0x1000U + 0x48U] = 0x11U;
-    bytes[0x1000U + 0x49U] = 0x22U;
-    bytes[0x1000U + 0x4AU] = 0x33U;
-    bytes[0x1000U + 0x4BU] = 0x44U;
+    bytes[0x1000U + 0x50U] = 0x11U;
+    bytes[0x1000U + 0x51U] = 0x22U;
+    bytes[0x1000U + 0x52U] = 0x33U;
+    bytes[0x1000U + 0x53U] = 0x44U;
 
     MemoryByteSource source(bytes.data(), bytes.size());
     BoundedReader section(source, 0U, bytes.size());
