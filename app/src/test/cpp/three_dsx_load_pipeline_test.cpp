@@ -392,5 +392,18 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(badVector.registers[i] == beforeBadVector.registers[i]);
     assert(badVector.cpsr == beforeBadVector.cpsr);
+    // An eligible IRQ consumes one cycle, but no instruction.
+    ArmCpuState irqCpu = beforeRejected;
+    const auto irqPc = irqCpu.registers[kArmProgramCounter];
+    ArmExceptionContext irqContext{};
+    const auto irqResult = cpu.runInterruptAware(irqCpu, memory.bus(),
+            irqContext, &irq, 1U, 1U, 0U);
+    assert(irqResult.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(irqResult.completedCycles == 1U && irqResult.executedInstructions == 0U &&
+           irqResult.takenExceptions == 1U);
+    assert((irqCpu.cpsr & 0x1FU) == 0x12U);
+    assert((irqCpu.cpsr & 0x80U) != 0U);
+    assert(irqCpu.registers[kArmProgramCounter] == 0x18U);
+    assert(irqCpu.registers[14] == irqPc + 4U);
     return 0;
 }
