@@ -1,4 +1,5 @@
 #include "three_dsx_service_session.h"
+#include "three_dsx_process_session.h"
 #include "gpu_command_processor.h"
 #include "three_dsx_session.h"
 #include "dual_screen_display.h"
@@ -787,5 +788,23 @@ int main() {
     assert(deniedRun.completedCycles == 1U && deniedRun.dispatchedServices == 0U);
     assert(calls == 1U);
     }
+    // ExitProcess stops at the SVC; unknown SVCs must not be treated as exit.
+    std::array<ArmInterruptLines, 2> processSamples{};
+    ArmCpuState processCpu{};
+    ArmExceptionContext processExceptions{};
+    code[0] = 0x03U; code[1] = 0U; code[2] = 0U; code[3] = 0xEFU;
+    code[4] = 0x07U; code[5] = 0U; code[6] = 0xA0U; code[7] = 0xE3U;
+    auto exited = runThreeDsxProcessUntilSvc(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, processCpu, processExceptions,
+            processSamples.data(), processSamples.size(), 2U, 0U);
+    assert(exited.status == ThreeDsProcessStatus::kExited);
+    assert(exited.session.execution.completedCycles == 1U);
+    assert(processCpu.registers[0] == 0U);
+    code[0] = 0x04U;
+    auto unknown = runThreeDsxProcessUntilSvc(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, processCpu, processExceptions,
+            processSamples.data(), processSamples.size(), 2U, 0U);
+    assert(unknown.status == ThreeDsProcessStatus::kUnhandledSvc);
+    assert(processCpu.registers[0] == 0U);
     return 0;
 }
