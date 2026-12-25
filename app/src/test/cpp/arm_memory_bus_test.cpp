@@ -163,6 +163,12 @@ int main() {
     auto* nearHostLimit = reinterpret_cast<std::uint8_t*>(UINTPTR_MAX - 3U);
     assert(!aliasGuard.mapBank(nearHostLimit, 8U, 0x5000U, true));
 
+    // The primary backing range must receive the same host-overflow guard.
+    ArmMemoryBus invalidPrimary(nearHostLimit, 8U);
+    assert(invalidPrimary.sizeBytes() == 0U);
+    assert(!invalidPrimary.read8(0U, v8));
+    assert(!invalidPrimary.write8(0U, 1U));
+
     // Adjacent, non-overlapping host storage remains a valid second bank.
     assert(aliasGuard.mapBank(aliasBacking.data() + 8U, 8U, 0x4000U, false));
     assert(aliasGuard.write32(0U, 0xCAFEBABEU));
