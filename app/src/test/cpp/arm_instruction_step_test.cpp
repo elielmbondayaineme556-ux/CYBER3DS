@@ -353,6 +353,23 @@ int main() {
     hi.registers[0] = 0x2001U;
     auto hp = executeArmThumbHighRegister(0x4687U, CpuTarget::kArm11, hi);
     assert(hp.value == 0x2000U && hi.registers[15] == 0x2000U);
+
+    // Thumb PC-relative literal load, aligned PC and failed bus read.
+    ArmCpuState lit{};
+    writeArmInstructionSetState(lit, ArmInstructionSetState::kThumb);
+    lit.registers[15] = 0x1002U;
+    auto reader = [](void*, std::uint32_t address, std::uint32_t& value) noexcept {
+        if (address != 0x1010U) return false;
+        value = 0x12345678U;
+        return true;
+    };
+    auto loaded = executeArmThumbLiteralLoad(0x4903U, CpuTarget::kArm11, lit, reader, nullptr);
+    assert(loaded.execution_status == ArmExecutionStatus::kExecuted);
+    assert(lit.registers[1] == 0x12345678U && lit.registers[15] == 0x1002U);
+    const ArmCpuState litSnapshot = lit;
+    auto failed = executeArmThumbLiteralLoad(0x4904U, CpuTarget::kArm11, lit, reader, nullptr);
+    assert(failed.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(lit.registers == litSnapshot.registers && lit.cpsr == litSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
