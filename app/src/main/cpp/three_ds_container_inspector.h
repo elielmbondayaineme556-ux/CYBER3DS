@@ -96,10 +96,11 @@ inline ThreeDsContainerStatus inspectNcsd(const std::uint8_t* bytes,
 
 // Metadata-only NCCH parser for a partition buffer. Section offsets and sizes
 // are expressed in 0x200-byte media units relative to the NCCH header.
-inline ThreeDsContainerStatus inspectNcch(const std::uint8_t* bytes,
-        std::size_t length, NcchInfo& out) noexcept {
+inline ThreeDsContainerStatus inspectNcchHeader(const std::uint8_t* bytes,
+        std::size_t headerLength, std::uint64_t availableContentLength,
+        NcchInfo& out) noexcept {
     if (bytes == nullptr) return ThreeDsContainerStatus::kInvalidBuffer;
-    if (length < 0x200U) return ThreeDsContainerStatus::kTruncatedHeader;
+    if (headerLength < 0x200U) return ThreeDsContainerStatus::kTruncatedHeader;
     if (bytes[0x100] != 'N' || bytes[0x101] != 'C' ||
         bytes[0x102] != 'C' || bytes[0x103] != 'H')
         return ThreeDsContainerStatus::kBadMagic;
@@ -111,7 +112,7 @@ inline ThreeDsContainerStatus inspectNcch(const std::uint8_t* bytes,
         std::numeric_limits<std::uint64_t>::max() / kMediaUnit)
         return ThreeDsContainerStatus::kInvalidContentSize;
     info.contentSizeBytes = contentUnits * kMediaUnit;
-    if (info.contentSizeBytes > length)
+    if (info.contentSizeBytes > availableContentLength)
         return ThreeDsContainerStatus::kPartitionOutOfBounds;
 
     info.exHeaderSizeBytes = readThreeDsLe32(bytes + 0x180U);
@@ -169,6 +170,13 @@ inline ThreeDsContainerStatus inspectNcch(const std::uint8_t* bytes,
 
     out = info;
     return ThreeDsContainerStatus::kValid;
+}
+
+// Full-buffer compatibility entry point.
+inline ThreeDsContainerStatus inspectNcch(const std::uint8_t* bytes,
+        std::size_t length, NcchInfo& out) noexcept {
+    return inspectNcchHeader(bytes, length,
+        static_cast<std::uint64_t>(length), out);
 }
 
 } // namespace cyber3ds
