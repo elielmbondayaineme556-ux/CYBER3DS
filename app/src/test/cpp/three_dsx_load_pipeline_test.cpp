@@ -20,7 +20,7 @@ static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) 
 static std::vector<std::uint8_t> makeHomebrewImage() {
     // Header + three relocation headers + code(8) + rodata(4) + data(4)
     // + one absolute and one relative relocation entry for the code segment.
-    std::vector<std::uint8_t> file(32U + 24U + 20U + 8U, 0U);
+    std::vector<std::uint8_t> file(32U + 24U + 20U + 4U + 8U, 0U);
     file[0] = '3'; file[1] = 'D'; file[2] = 'S'; file[3] = 'X';
     put16(file, 4U, 32U);
     put16(file, 6U, 8U);
@@ -38,8 +38,8 @@ static std::vector<std::uint8_t> makeHomebrewImage() {
     // Code relocation header: one absolute table entry, one relative.
     put32(file, 32U, 1U);
     put32(file, 36U, 1U);
-    put16(file, 76U, 0U); put16(file, 78U, 1U);
-    put16(file, 80U, 1U); put16(file, 82U, 1U);
+    put16(file, 72U, 0U); put16(file, 74U, 1U);
+    put16(file, 76U, 1U); put16(file, 78U, 1U);
     return file;
 }
 
@@ -113,7 +113,7 @@ int main() {
     // A malformed relocation table must be rejected without partially
     // patching the destination code segment.
     auto malformed = file;
-    put16(malformed, 76U, 2U); // skip beyond the last code word
+    put16(malformed, 72U, 2U); // skip beyond the last code word
     std::array<std::uint8_t, 8> rejectedCode{};
     std::array<std::uint8_t, 4> rejectedReadOnly{};
     std::array<std::uint8_t, 8> rejectedData{};
@@ -170,7 +170,7 @@ int main() {
     // Absolute and relative tables must not patch the same word.
     // Rejection must leave every segment unchanged.
     auto overlapping = file;
-    put16(overlapping, 80U, 0U); // relative patch starts at code word zero
+    put16(overlapping, 76U, 0U); // relative patch starts at code word zero
     assert(applyThreeDsxRelocations(overlapping.data(), overlapping.size(),
                                     rejectedBuffers, bases) ==
            ThreeDsxRelocationStatus::kOverlappingRelocations);
