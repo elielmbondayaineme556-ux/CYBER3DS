@@ -493,5 +493,26 @@ int main() {
         for (unsigned i = 0; i < 16U; ++i)
             assert(state.registers[i] == beforeHalf.registers[i]);
     }
+    // Register-offset signed loads sign-extend, unlike unsigned loads.
+    state.registers[1] = 8U;
+    state.registers[3] = 2U;
+    assert(memory.write16(10U, 0x80EFU));
+    assert(memory.write16(0U, 0x56CAU)); // LDRSB r2, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0xFFFFFFEFU);
+    assert(memory.write16(0U, 0x5ECAU)); // LDRSH r2, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0xFFFF80EFU);
+    assert(memory.write16(0U, 0x5ACAU)); // LDRH r2, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0x80EFU);
+    assert(memory.write16(10U, 0x7F01U));
+    assert(memory.write16(0U, 0x5ECAU)); // positive signed halfword
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0x7F01U);
     return 0;
 }
