@@ -40,5 +40,13 @@ int main() {
     assert(bus.write8(8, 0x20));
     assert(adapter.submit(bus, 8, 0, 0) == ServiceDispatchStatus::kInvalidName);
     assert(counter.calls == 3);
+    // Read-only guest banks may supply requests; unmapped bytes must fail.
+    std::uint8_t bank[] = {'t','e','s','t',0,4,5};
+    assert(bus.mapBank(bank, sizeof bank, 64, false));
+    assert(adapter.submit(bus, 64, 69, 2) == ServiceDispatchStatus::kDispatched);
+    assert(counter.calls == 4 && counter.sum == 15);
+    assert(adapter.submit(bus, 64, 70, 2) == ServiceDispatchStatus::kInvalidPayload);
+    assert(!bus.write8(69, 0));
+    assert(counter.calls == 4 && counter.sum == 15);
     return 0;
 }
