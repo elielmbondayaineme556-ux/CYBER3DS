@@ -33,4 +33,28 @@ int main() {
     assert(returnFromArmException(cpu, ctx, 100U));
     assert(cpu.cpsr == 0x1FU && cpu.registers[13] == 456U && cpu.registers[14] == 789U);
     assert(ctx.fiqR8R12 == (std::array<std::uint32_t, 5>{99U, 98U, 97U, 96U, 95U}));
+
+    // A corrupt SPSR mode must be rejected before exception-return state changes.
+    ArmCpuState invalidCpu{};
+    ArmExceptionContext invalidCtx{};
+    invalidCpu.cpsr = 0x12U; // IRQ mode
+    invalidCpu.registers[8] = 0xA8U;
+    invalidCpu.registers[13] = 0xD00DU;
+    invalidCpu.registers[14] = 0xE00EU;
+    auto* irqBank = exceptionBank(invalidCtx.banks, 0x12U);
+    assert(irqBank != nullptr);
+    irqBank->sp = 0x1111U;
+    irqBank->lr = 0x2222U;
+    irqBank->spsr = 0x00U; // Invalid processor mode.
+    const auto invalidCpsrBefore = invalidCpu.cpsr;
+    const auto invalidR8Before = invalidCpu.registers[8];
+    const auto invalidSpBefore = invalidCpu.registers[13];
+    const auto invalidLrBefore = invalidCpu.registers[14];
+    assert(!returnFromArmException(invalidCpu, invalidCtx, 0x3456U));
+    assert(invalidCpu.cpsr == invalidCpsrBefore);
+    assert(invalidCpu.registers[8] == invalidR8Before);
+    assert(invalidCpu.registers[13] == invalidSpBefore);
+    assert(invalidCpu.registers[14] == invalidLrBefore);
+    assert(irqBank->sp == 0x1111U && irqBank->lr == 0x2222U);
+}
 }
