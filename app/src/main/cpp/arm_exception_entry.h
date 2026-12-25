@@ -55,6 +55,11 @@ inline bool readArmBankedRegister(const ArmCpuState& cpu,
     if (index < 8U || index > 14U || !isSupportedArmRegisterMode(mode)) return false;
     if ((cpu.cpsr & 0x1FU) == mode) { value = cpu.registers[index]; return true; }
     if (index <= 12U) {
+        const bool activeFiq = (cpu.cpsr & 0x1FU) == 0x11U;
+        if (mode != 0x11U && !activeFiq) {
+            value = cpu.registers[index]; // All non-FIQ modes share R8-R12.
+            return true;
+        }
         const auto& bank = mode == 0x11U ? context.fiqR8R12 : context.sharedR8R12;
         value = bank[index - 8U]; return true;
     }
@@ -68,6 +73,11 @@ inline bool writeArmBankedRegister(ArmCpuState& cpu,
     if (index < 8U || index > 14U || !isSupportedArmRegisterMode(mode)) return false;
     if ((cpu.cpsr & 0x1FU) == mode) { cpu.registers[index] = value; return true; }
     if (index <= 12U) {
+        const bool activeFiq = (cpu.cpsr & 0x1FU) == 0x11U;
+        if (mode != 0x11U && !activeFiq) {
+            cpu.registers[index] = value; // All non-FIQ modes share R8-R12.
+            return true;
+        }
         auto& bank = mode == 0x11U ? context.fiqR8R12 : context.sharedR8R12;
         bank[index - 8U] = value; return true;
     }
