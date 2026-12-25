@@ -15,7 +15,9 @@ enum class ThreeDsxArmEntryStatus : std::uint8_t {
     kReady,
     kInvalidCodeSegment,
     kEntryOutsideCode,
-    kMisalignedEntry
+    kMisalignedEntry,
+    kInvalidInstructionSet,
+    kTruncatedInstruction
 };
 
 inline ThreeDsxArmEntryStatus initializeThreeDsxArmEntry(
@@ -26,11 +28,18 @@ inline ThreeDsxArmEntryStatus initializeThreeDsxArmEntry(
     if (entryOffset >= info.codeSize ||
         codeBase > std::numeric_limits<std::uint32_t>::max() - entryOffset)
         return ThreeDsxArmEntryStatus::kEntryOutsideCode;
+    if (instructionSet != ArmInstructionSetState::kA32 &&
+        instructionSet != ArmInstructionSetState::kThumb)
+        return ThreeDsxArmEntryStatus::kInvalidInstructionSet;
     const std::uint32_t alignment =
             instructionSet == ArmInstructionSetState::kA32 ? 4U : 2U;
     const std::uint32_t entryAddress = codeBase + entryOffset;
     if ((entryAddress & (alignment - 1U)) != 0U)
         return ThreeDsxArmEntryStatus::kMisalignedEntry;
+
+    // The first instruction must fit entirely inside the code segment.
+    if (info.codeSize - entryOffset < alignment)
+        return ThreeDsxArmEntryStatus::kTruncatedInstruction;
 
     ArmCpuState initial{};
     initial.registers[kArmProgramCounter] = entryAddress;
