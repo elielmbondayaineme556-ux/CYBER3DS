@@ -1,0 +1,22 @@
+#include "../../main/cpp/audio/audio_pipeline.h"
+#include <cassert>
+int main() {
+    cyber3ds::AudioPipeline<1> p;
+    cyber3ds::AudioPipeline<1>::Frame out[2]{};
+    assert(p.enqueueA({1000,-1000}));
+    assert(!p.enqueueA({1,1}));
+    assert(p.enqueueB({2000,-2000}));
+    p.setGain(128);
+    assert(p.render(out,2));
+    assert(out[0].left==1500 && out[0].right==-1500);
+    assert(out[1].left==0 && out[1].right==0);
+    p.setGain(999);
+    assert(p.gain()==256);
+    assert(p.enqueueA({20,20}));
+    p.reset();
+    assert(p.render(out,1));
+    assert(out[0].left==0 && p.gain()==256);
+    assert(p.enqueueB({10,10}));
+    assert(!p.render(nullptr,1));
+    assert(p.render(out,1) && out[0].left==10);
+}
