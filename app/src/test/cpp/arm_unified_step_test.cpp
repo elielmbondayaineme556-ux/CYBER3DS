@@ -35,6 +35,18 @@ int main() {
     assert(load.memoryStatus == ArmMemoryTransferStatus::kExecuted);
     assert(readArmRegister(state, 3U, value) && value == 0x12345678U);
 
+    // Extra load/store instructions are routed through the unified A32 step.
+    assert(writeArmRegister(state, 1U, 24U));
+    assert(writeArmRegister(state, 2U, 0xBEEFU));
+    const auto strh = executeArmA32UnifiedStep(0xE1C120B0U,
+            CpuTarget::kArm11, state, memory);
+    assert(strh.kind == ArmUnifiedStepKind::kMemoryTransfer);
+    assert(strh.memoryStatus == ArmMemoryTransferStatus::kExecuted);
+    const auto ldrh = executeArmA32UnifiedStep(0xE1D130B0U,
+            CpuTarget::kArm11, state, memory);
+    assert(ldrh.kind == ArmUnifiedStepKind::kMemoryTransfer);
+    assert(ldrh.memoryStatus == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(state, 3U, value) && value == 0xBEEFU);
     const auto branch = executeArmA32UnifiedStep(0xEA000002U,
             CpuTarget::kArm11, state, memory);
     assert(branch.kind == ArmUnifiedStepKind::kBranch);
