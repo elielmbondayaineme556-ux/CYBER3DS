@@ -1,0 +1,13 @@
+name: Guest service adapter regression
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run adapter tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/guest_service_adapter_test.cpp app/src/main/cpp/arm_memory_bus.cpp -o /tmp/guest_service_adapter_test
+          /tmp/guest_service_adapter_test
