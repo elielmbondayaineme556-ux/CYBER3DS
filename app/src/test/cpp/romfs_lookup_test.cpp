@@ -98,6 +98,21 @@ static void testNestedRomFsPath() {
     assert(payload.read(0U, actual, sizeof(actual)));
     assert(actual[0] == 0x11U && actual[3] == 0x44U);
 
+    // Name reads must reset their output count on failure and report the
+    // exact number of UTF-16 code units on success.
+    char16_t decodedName[8]{};
+    std::size_t decodedCount = 99U;
+    assert(readRomFsNameUtf16(section, info, resolved.nameOffsetInLevel3,
+        resolved.nameLengthBytes, decodedName, 8U, decodedCount) ==
+        RomFsAccessStatus::kValid);
+    assert(decodedCount == 8U && decodedName[0] == u'd' &&
+           decodedName[7] == u'n');
+    decodedCount = 99U;
+    assert(readRomFsNameUtf16(section, info, resolved.nameOffsetInLevel3,
+        resolved.nameLengthBytes, decodedName, 2U, decodedCount) ==
+        RomFsAccessStatus::kBufferTooSmall);
+    assert(decodedCount == 0U);
+
     // A malformed payload range must be rejected without replacing the
     // caller's previously valid bounded reader.
     RomFsFileRecord invalidPayload = resolved;
