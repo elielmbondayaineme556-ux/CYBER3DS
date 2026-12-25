@@ -14,3 +14,10 @@ jobs:
             app/src/test/cpp/romfs_inspector_test.cpp \
             -o /tmp/romfs_inspector_test
           /tmp/romfs_inspector_test
+
+      - name: Compile and run RomFS file access tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iapp/src/main/cpp \
+            app/src/test/cpp/romfs_file_access_test.cpp \
+            -o /tmp/romfs_file_access_test
+          /tmp/romfs_file_access_test
