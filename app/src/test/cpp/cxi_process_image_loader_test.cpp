@@ -48,6 +48,10 @@ int main() {
     assert(loaded.segments[2].imageOffsetBytes == 2U);
 
     const auto preserved = loaded.codeBytes;
+    std::array<std::uint8_t, 8U> aliased{};
+    assert(loadPlannedCxiImage(plan, code, aliased.data(), aliased.size(),
+                               aliased.data(), aliased.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
     plan.segments[2].reservedBytes = 4U;
     assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
                                destination.data(), destination.size(), loaded) ==
