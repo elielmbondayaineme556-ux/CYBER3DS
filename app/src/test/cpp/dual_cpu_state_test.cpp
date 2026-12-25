@@ -57,4 +57,14 @@ int main() {
     assert((delivery.cpu(CpuId::Arm11).cpsr & 0x1FU) == 0x11U);
     assert(delivery.cpu(CpuId::Arm9).registers[15] == 0x18U);
     assert((delivery.cpu(CpuId::Arm9).cpsr & 0x1FU) == 0x12U);
+
+    // A masked IRQ is deferred without changing that CPU's registers.
+    DualCpuState masked{};
+    masked.cpu(CpuId::Arm9).cpsr = 0x90U; // IRQ mask set.
+    masked.cpu(CpuId::Arm9).registers[15] = 0x3000U;
+    assert(deliverArmInterrupt(masked.cpu(CpuId::Arm9),
+        masked.exceptions(CpuId::Arm9), ArmExceptionKind::kIrq,
+        0U, 0x3004U) == ArmInterruptDelivery::kMasked);
+    assert(masked.cpu(CpuId::Arm9).registers[15] == 0x3000U);
+    assert(masked.cpu(CpuId::Arm9).cpsr == 0x90U);
 }
