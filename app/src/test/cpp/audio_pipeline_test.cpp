@@ -28,10 +28,13 @@ int main() {
     assert(batch.enqueueBlockA(frames,2));
     assert(!batch.enqueueBlockA(frames,1));
     assert(batch.pendingA()==2);
+    assert(batch.availableA()==0 && batch.availableB()==2);
     assert(batch.enqueueBlockB(frames,1));
     assert(!batch.enqueueBlockB(frames,2));
     assert(batch.pendingB()==1);
+    assert(batch.availableB()==1);
     assert(batch.render(out,2));
     assert(out[0].left==22 && out[0].right==-22);
     assert(out[1].left==22 && out[1].right==-22);
+    assert(batch.availableA()==2 && batch.availableB()==2);
 }
