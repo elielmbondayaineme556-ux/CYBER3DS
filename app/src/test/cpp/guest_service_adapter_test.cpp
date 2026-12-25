@@ -48,5 +48,11 @@ int main() {
     assert(adapter.submit(bus, 64, 70, 2) == ServiceDispatchStatus::kInvalidPayload);
     assert(!bus.write8(69, 0));
     assert(counter.calls == 4 && counter.sum == 15);
+    // Exact payload limit is accepted; one byte beyond is rejected.
+    for (unsigned i = 0; i < 8; ++i) assert(bus.write8(16+i, 1));
+    assert(adapter.submit(bus, 0, 16, 8) == ServiceDispatchStatus::kDispatched);
+    assert(counter.calls == 5 && counter.sum == 23);
+    assert(adapter.submit(bus, 0, 16, 9) == ServiceDispatchStatus::kInvalidPayload);
+    assert(counter.calls == 5 && counter.sum == 23);
     return 0;
 }
