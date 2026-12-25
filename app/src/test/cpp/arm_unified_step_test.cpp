@@ -147,7 +147,7 @@ int main() {
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     state.registers[kArmProgramCounter] = 0x100U;
     state.registers[4] = 0x00000031U;
-    const auto blxThumb = executeArmA32UnifiedStep(0xFF2FFF34U,
+    const auto blxThumb = executeArmA32UnifiedStep(0xF12FFF34U,
             CpuTarget::kArm11, state, memory);
     assert(blxThumb.kind == ArmUnifiedStepKind::kBranch);
     assert(blxThumb.decodeStatus == ArmDecodeStatus::kDecoded);
@@ -161,7 +161,7 @@ int main() {
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     state.registers[kArmProgramCounter] = 0x200U;
     state.registers[4] = 0x00000044U;
-    const auto blxArm = executeArmA32UnifiedStep(0xFF2FFF34U,
+    const auto blxArm = executeArmA32UnifiedStep(0xF12FFF34U,
             CpuTarget::kArm9, state, memory);
     assert(blxArm.executionStatus == ArmExecutionStatus::kExecuted);
     assert(blxArm.value == 0x44U);
@@ -171,7 +171,7 @@ int main() {
     // BLX is rejected for an unknown CPU target without changing CPU state.
     const auto blxBeforeRegisters = state.registers;
     const auto blxBeforeCpsr = state.cpsr;
-    const auto blxUnknown = executeArmA32UnifiedStep(0xFF2FFF34U,
+    const auto blxUnknown = executeArmA32UnifiedStep(0xF12FFF34U,
             CpuTarget::kUnknown, state, memory);
     assert(blxUnknown.decodeStatus == ArmDecodeStatus::kUnsupportedTarget);
     assert(state.registers == blxBeforeRegisters);
@@ -181,7 +181,7 @@ int main() {
     state.registers[kArmProgramCounter] = 0x300U;
     const auto blxPcRegistersBefore = state.registers;
     const auto blxPcCpsrBefore = state.cpsr;
-    const auto blxPc = executeArmA32UnifiedStep(0xFF2FFF3FU,
+    const auto blxPc = executeArmA32UnifiedStep(0xF12FFF3FU,
             CpuTarget::kArm11, state, memory);
     assert(blxPc.executionStatus == ArmExecutionStatus::kInvalidInstruction);
     assert(state.registers == blxPcRegistersBefore);
