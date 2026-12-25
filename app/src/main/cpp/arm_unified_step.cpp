@@ -57,6 +57,22 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                 0U, result.targetAddress};
     }
 
+    // Extra load/store encodings share the data-processing major class.
+    if ((word & 0x0E000090U) == 0x00000090U && ((word >> 5U) & 3U) != 0U) {
+        const ArmMemoryTransferResult result =
+                executeArmA32MemoryTransfer(word, target, state, memory);
+        const bool completed = result.status == ArmMemoryTransferStatus::kExecuted ||
+                result.status == ArmMemoryTransferStatus::kConditionFailed;
+        const ArmDecodeStatus decodeStatus = result.status == ArmMemoryTransferStatus::kUnsupportedTarget
+                ? ArmDecodeStatus::kUnsupportedTarget
+                : completed ? ArmDecodeStatus::kDecoded : ArmDecodeStatus::kUnsupportedEncoding;
+        const ArmExecutionStatus executionStatus = result.status == ArmMemoryTransferStatus::kExecuted
+                ? ArmExecutionStatus::kExecuted
+                : result.status == ArmMemoryTransferStatus::kConditionFailed
+                ? ArmExecutionStatus::kConditionFailed : ArmExecutionStatus::kInvalidInstruction;
+        return {ArmUnifiedStepKind::kMemoryTransfer, decodeStatus, executionStatus,
+                result.status, result.address, result.value};
+    }
     const std::uint32_t instructionClass = (word >> 26U) & 0x03U;
     if (instructionClass == 0x00U) {
         const ArmInstructionStepResult result =
