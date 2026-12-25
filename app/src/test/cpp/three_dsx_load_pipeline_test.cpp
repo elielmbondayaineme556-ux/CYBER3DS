@@ -296,5 +296,24 @@ int main() {
     assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
     assert(result.executedInstructions == 2U && result.takenExceptions == 0U);
     assert(running.registers[0] == 26U && running.registers[15] == bases.code + 8U);
+    // A single-instruction budget must stop between the two loaded instructions.
+    ArmCpuState stepped{};
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+           ArmInstructionSetState::kA32, stepped) == ThreeDsxArmEntryStatus::kReady);
+    stepped.cpsr = 0x1FU;
+    stepped.registers[1] = 20U;
+    stepped.registers[2] = 3U;
+    ArmExceptionContext steppedContext{};
+    const auto first = cpu.runInterruptAware(stepped, memory.bus(), steppedContext,
+                                             quiet.data(), 1U, 1U, 0U);
+    assert(first.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(first.executedInstructions == 1U && first.takenExceptions == 0U);
+    assert(stepped.registers[0] == 23U && stepped.registers[15] == bases.code + 4U);
+    const auto second = cpu.runInterruptAware(stepped, memory.bus(), steppedContext,
+                                              quiet.data(), 1U, 1U, 0U);
+    assert(second.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(second.executedInstructions == 1U && second.takenExceptions == 0U);
+    assert(stepped.registers[0] == running.registers[0] &&
+           stepped.registers[15] == running.registers[15]);
     return 0;
 }
