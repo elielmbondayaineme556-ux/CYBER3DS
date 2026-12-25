@@ -24,8 +24,9 @@ int main() {
     assert(inspectCia(shortFile.data(), shortFile.size(), info) ==
            CiaStatus::kTruncatedHeader);
 
-    // Header ends at 0x2020; the next section starts at the next 0x40 boundary.
-    std::vector<std::uint8_t> cia(0x20C1U, 0U);
+    // CIA section boundaries are aligned to 0x40-byte boundaries.
+    // The fixed header (including the content index) occupies 0x2020 bytes.
+    std::vector<std::uint8_t> cia(0x2141U, 0U);
     put32(cia, 0U, 0x2020U);
     put32(cia, 8U, 1U);
     put32(cia, 0xCU, 1U);
@@ -36,11 +37,11 @@ int main() {
     assert(inspectCia(cia.data(), cia.size(), info) == CiaStatus::kValid);
     assert(info.presentContentCount == 1U);
     assert(info.certificateOffsetBytes == 0x2040U);
-    assert(info.ticketOffsetBytes == 0x2060U);
-    assert(info.tmdOffsetBytes == 0x2080U);
-    assert(info.contentOffsetBytes == 0x20A0U);
-    assert(info.metaOffsetBytes == 0x20C0U);
-    assert(info.minimumFileSizeBytes == 0x20C1U);
+    assert(info.ticketOffsetBytes == 0x2080U);
+    assert(info.tmdOffsetBytes == 0x20C0U);
+    assert(info.contentOffsetBytes == 0x2100U);
+    assert(info.metaOffsetBytes == 0x2140U);
+    assert(info.minimumFileSizeBytes == 0x2141U);
 
     auto missingIndex = cia;
     missingIndex[0x20U] = 0U;
@@ -48,7 +49,7 @@ int main() {
            CiaStatus::kInvalidContentIndex);
 
     auto truncated = cia;
-    truncated.resize(0x20C0U);
+    truncated.resize(0x2140U);
     assert(inspectCia(truncated.data(), truncated.size(), info) ==
            CiaStatus::kTruncatedSection);
 
