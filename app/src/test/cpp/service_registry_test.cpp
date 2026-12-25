@@ -57,6 +57,13 @@ int main() {
            ServiceDispatchStatus::kInvalidPayload);
     assert(registry.dispatch("bad name", bytes, sizeof(bytes)) ==
            ServiceDispatchStatus::kInvalidName);
+    assert(registry.dispatch(nullptr, bytes, sizeof(bytes)) ==
+           ServiceDispatchStatus::kInvalidName);
+    assert(registry.registerService(nullptr, accumulate, &counter) ==
+           ServiceDispatchStatus::kInvalidName);
+    const char controlName[] = {'x', '\\x01', '\\0'};
+    assert(registry.registerService(controlName, accumulate, &counter) ==
+           ServiceDispatchStatus::kInvalidName);
     assert(registry.registerService("123456789", accumulate, &counter) ==
            ServiceDispatchStatus::kInvalidName);
     assert(registry.registerService("", accumulate, &counter) ==
