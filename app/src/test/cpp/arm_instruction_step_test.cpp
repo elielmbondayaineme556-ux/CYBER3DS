@@ -16,6 +16,39 @@ int main() {
     assert(add.decode_status == ArmDecodeStatus::kDecoded);
     assert(add.execution_status == ArmExecutionStatus::kExecuted);
     assert(add.value == 12U);
+    // A32 MUL and MLA, including flag-setting and preservation semantics.
+    ArmCpuState multiply{};
+    multiply.registers[1] = 7U;
+    multiply.registers[2] = 6U;
+    writeArmStatusFlag(multiply, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(multiply, ArmStatusFlag::Overflow, true);
+    auto mul = executeArmA32Instruction(0xE0000291U, CpuTarget::kArm9, multiply); // MUL r0,r1,r2
+    assert(mul.decode_status == ArmDecodeStatus::kDecoded);
+    assert(mul.execution_status == ArmExecutionStatus::kExecuted);
+    assert(mul.value == 42U && multiply.registers[0] == 42U);
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Overflow));
+    multiply.registers[4] = 5U;
+    auto mla = executeArmA32Instruction(0xE0234291U, CpuTarget::kArm11, multiply); // MLA r3,r1,r2,r4
+    assert(mla.execution_status == ArmExecutionStatus::kExecuted);
+    assert(mla.value == 47U && multiply.registers[3] == 47U);
+    auto muls = executeArmA32Instruction(0xE0100291U, CpuTarget::kArm11, multiply); // MULS r0,r1,r2
+    assert(muls.execution_status == ArmExecutionStatus::kExecuted && muls.value == 42U);
+    assert(!readArmStatusFlag(multiply, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(multiply, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Overflow));
+    multiply.registers[1] = 0U;
+    auto zeroMul = executeArmA32Instruction(0xE0100291U, CpuTarget::kArm9, multiply);
+    assert(zeroMul.execution_status == ArmExecutionStatus::kExecuted && zeroMul.value == 0U);
+    assert(readArmStatusFlag(multiply, ArmStatusFlag::Zero));
+
+    // Invalid multiply register combinations are rejected without mutation.
+    const ArmCpuState multiplySnapshot = multiply;
+    auto badMul = executeArmA32Instruction(0xE00F0291U, CpuTarget::kArm11, multiply); // Rd=PC
+    assert(badMul.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(multiply.registers == multiplySnapshot.registers && multiply.cpsr == multiplySnapshot.cpsr);
+
     std::uint32_t value = 0U;
     assert(readArmRegister(state, 0U, value) && value == 12U);
 
