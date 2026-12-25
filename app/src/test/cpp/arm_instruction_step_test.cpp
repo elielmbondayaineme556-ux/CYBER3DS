@@ -95,6 +95,18 @@ int main() {
     assert(readArmStatusFlag(chain, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(chain, ArmStatusFlag::Zero));
 
+    // A32 instructions must not execute while CPSR selects Thumb.
+    ArmCpuState thumb{};
+    writeArmInstructionSetState(thumb, ArmInstructionSetState::kThumb);
+    const ArmCpuState thumbSnapshot = thumb;
+    const auto thumbRejected = executeArmA32Instruction(0xE3A00001U, CpuTarget::kArm11, thumb);
+    assert(thumbRejected.decode_status == ArmDecodeStatus::kDecoded);
+    assert(thumbRejected.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(thumb.registers == thumbSnapshot.registers && thumb.cpsr == thumbSnapshot.cpsr);
+    writeArmInstructionSetState(thumb, ArmInstructionSetState::kA32);
+    const auto resumed = executeArmA32Instruction(0xE3A00001U, CpuTarget::kArm11, thumb);
+    assert(resumed.execution_status == ArmExecutionStatus::kExecuted && thumb.registers[0] == 1U);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
