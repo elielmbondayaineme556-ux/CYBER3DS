@@ -58,3 +58,12 @@ jobs:
             app/src/main/cpp/arm_memory_bus.cpp \
             -o /tmp/cxi_segment_mapping_test
           /tmp/cxi_segment_mapping_test
+      - name: Compile and run synthetic CXI ARM execution regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/cxi_arm_execution_test.cpp \
+            app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp \
+            app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_state.cpp \
+            -o /tmp/cxi_arm_execution_test
+          /tmp/cxi_arm_execution_test
