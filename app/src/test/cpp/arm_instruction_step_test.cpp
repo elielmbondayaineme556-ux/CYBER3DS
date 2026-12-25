@@ -19,6 +19,16 @@ int main() {
     std::uint32_t value = 0U;
     assert(readArmRegister(state, 0U, value) && value == 12U);
 
+    // Both processor profiles route through the validated profile-aware decoder.
+    ArmCpuState arm9State{};
+    writeArmRegister(arm9State, 1U, 7U);
+    writeArmRegister(arm9State, 2U, 5U);
+    const auto arm9Add = executeArmA32Instruction(
+            0xE0810002U, CpuTarget::kArm9, arm9State);
+    assert(arm9Add.decode_status == ArmDecodeStatus::kDecoded);
+    assert(arm9Add.execution_status == ArmExecutionStatus::kExecuted);
+    assert(arm9Add.value == 12U && arm9State.registers[0] == 12U);
+
     const ArmInstructionStepResult compare =
             executeArmA32Instruction(0xE350000CU, CpuTarget::kArm11, state);
     assert(compare.decode_status == ArmDecodeStatus::kDecoded);
