@@ -55,30 +55,39 @@ public:
                 result.stopped = true;
                 return result;
             }
-            // Merge each processor's own pending controller lines with its
-            // sampled external lines. ARM9 pending state never reaches ARM11.
-            std::array<ArmInterruptLines, kArmMaximumInterruptRunCycles> merged{};
-            const auto& pending = state.pending(slice.cpu);
+            // Sample one boundary at a time so a latched request can be
+            // consumed immediately when that exact interrupt is accepted.
+            // This avoids replaying an already-accepted pending IRQ/FIQ on
+            // every later boundary in the same scheduler quantum.
             for (std::uint32_t cycle = 0U; cycle < slice.ticks; ++cycle) {
-                merged[cycle] = samples[cycle];
-                merged[cycle].irq = merged[cycle].irq || pending.irq;
-                merged[cycle].fiq = merged[cycle].fiq || pending.fiq;
+                ArmInterruptLines merged = samples[cycle];
+                const auto& pending = state.pending(slice.cpu);
+                merged.irq = merged.irq || pending.irq;
+                merged.fiq = merged.fiq || pending.fiq;
+                const auto& cpu = state.cpu(slice.cpu);
+                const bool takeFiq = merged.fiq && !(cpu.cpsr & 0x40U);
+                const bool takeIrq = !takeFiq && merged.irq &&
+                        !(cpu.cpsr & 0x80U);
+                const auto runResult = (isArm9 ? arm9Module : arm11Module)
+                        .runInterruptAware(
+                                state.cpu(slice.cpu),
+                                isArm9 ? arm9Memory : arm11Memory,
+                                state.exceptions(slice.cpu), &merged, 1U, 1U,
+                                isArm9 ? inputs.arm9VectorBase : inputs.arm11VectorBase);
+                result.lastStatus = runResult.status;
+                if (runResult.status != ArmInterruptRunStatus::kCycleLimitReached ||
+                    runResult.completedCycles != 1U) {
+                    result.stopped = true;
+                    return result;
+                }
+                if (runResult.lastStepStatus == ArmInterruptStepStatus::kInterruptTaken) {
+                    auto& latched = state.pending(slice.cpu);
+                    if (takeFiq && latched.fiq) latched.fiq = false;
+                    else if (takeIrq && latched.irq) latched.irq = false;
+                }
+                if (isArm9) ++result.arm9Cycles;
+                else ++result.arm11Cycles;
             }
-            const auto runResult = (isArm9 ? arm9Module : arm11Module)
-                    .runInterruptAware(
-                            state.cpu(slice.cpu),
-                            isArm9 ? arm9Memory : arm11Memory,
-                            state.exceptions(slice.cpu), merged.data(), slice.ticks,
-                            slice.ticks,
-                            isArm9 ? inputs.arm9VectorBase : inputs.arm11VectorBase);
-            result.lastStatus = runResult.status;
-            if (runResult.status != ArmInterruptRunStatus::kCycleLimitReached ||
-                runResult.completedCycles != slice.ticks) {
-                result.stopped = true;
-                return result;
-            }
-            if (isArm9) result.arm9Cycles += runResult.completedCycles;
-            else result.arm11Cycles += runResult.completedCycles;
             ++result.slicesCompleted;
         }
         return result;
