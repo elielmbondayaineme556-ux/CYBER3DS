@@ -206,4 +206,20 @@ int main() {
     assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
         &guestStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(emptyCalls == 1);
+
+    // Reject aliased host buffers even when guest addresses are distinct.
+    auto aliasedBuffers = emptyBuffers;
+    aliasedBuffers.data = guestCode.data();
+    aliasedBuffers.dataCapacity = guestCode.size();
+    guestCpu.registers[0] = guestBases.data;
+    guestCpu.registers[2] = 0;
+    assert(submitThreeDsxServiceRequest(emptyInfo,aliasedBuffers,guestBases,
+        &guestStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(emptyCalls == 1);
+    // A stack must not alias the guest's writable data either.
+    auto aliasedStack = guestStack;
+    aliasedStack.data = emptyName.data();
+    assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
+        &aliasedStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(emptyCalls == 1);
 }
