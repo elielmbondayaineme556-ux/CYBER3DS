@@ -227,6 +227,32 @@ int main() {
     assert(unknown.decode_status == ArmDecodeStatus::kUnsupportedTarget);
     assert(cb.registers == reservedSnapshot.registers && cb.cpsr == reservedSnapshot.cpsr);
 
+
+    // Thumb BX and BLX register: switch state and preserve the old LR target.
+    ArmCpuState exchange{};
+    writeArmInstructionSetState(exchange, ArmInstructionSetState::kThumb);
+    exchange.registers[15] = 0x1000U;
+    exchange.registers[3] = 0x2000U;
+    auto bxThumb = executeArmThumbExchange(0x4718U, CpuTarget::kArm9, exchange);
+    assert(bxThumb.execution_status == ArmExecutionStatus::kExecuted);
+    assert(exchange.registers[15] == 0x2000U && exchange.registers[14] == 0U);
+    assert(readArmInstructionSetState(exchange) == ArmInstructionSetState::kA32);
+    writeArmInstructionSetState(exchange, ArmInstructionSetState::kThumb);
+    exchange.registers[15] = 0x1000U;
+    exchange.registers[14] = 0x3001U;
+    auto blxThumb = executeArmThumbExchange(0x47F0U, CpuTarget::kArm11, exchange);
+    assert(blxThumb.execution_status == ArmExecutionStatus::kExecuted);
+    assert(exchange.registers[15] == 0x3000U && exchange.registers[14] == 0x1003U);
+    assert(readArmInstructionSetState(exchange) == ArmInstructionSetState::kThumb);
+    exchange.registers[3] = 0x4002U;
+    const ArmCpuState exchangeSnapshot = exchange;
+    auto badExchange = executeArmThumbExchange(0x4718U, CpuTarget::kArm11, exchange);
+    assert(badExchange.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(exchange.registers == exchangeSnapshot.registers && exchange.cpsr == exchangeSnapshot.cpsr);
+    auto reservedExchange = executeArmThumbExchange(0x4719U, CpuTarget::kArm11, exchange);
+    assert(reservedExchange.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(exchange.registers == exchangeSnapshot.registers && exchange.cpsr == exchangeSnapshot.cpsr);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
