@@ -568,5 +568,15 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(irqFull.registers[i] == irqSplit.registers[i]);
     assert(irqFull.cpsr == irqSplit.cpsr);
+    // Reject an oversized resume budget without changing the CPU.
+    const auto beforeOversized = sessionCpu;
+    const auto oversized = resumeThreeDsxSession(info, buffers, bases,
+            sessionCpu, sessionExceptions, quiet.data(), quiet.size(),
+            kArmMaximumInterruptRunCycles + 1U, 0U);
+    assert(oversized.execution.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(oversized.execution.completedCycles == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(sessionCpu.registers[i] == beforeOversized.registers[i]);
+    assert(sessionCpu.cpsr == beforeOversized.cpsr);
     return 0;
 }
