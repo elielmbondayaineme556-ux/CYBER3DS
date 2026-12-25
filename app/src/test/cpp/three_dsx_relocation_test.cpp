@@ -173,11 +173,13 @@ int main() {
         cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
     assert(loop.status == PrototypeServiceRunStatus::kBudgetReached);
     assert(loop.completedCycles == 1U && loop.dispatchedServices == 1U && calls == 13U);
+    assert(loop.executedInstructions == 0U && loop.takenExceptions == 1U);
     // An invalid request must not invoke the handler.
     auto invalidRun = resumePrototypeThreeDsxWithServices(prepared, buffers, bases, nullptr,
         cpu, exceptions, quiet, 1U, 2U, 0U, adapter);
     assert(invalidRun.status == PrototypeServiceRunStatus::kInvalidArguments);
     assert(invalidRun.completedCycles == 0U && calls == 13U);
+    assert(invalidRun.executedInstructions == 0U && invalidRun.takenExceptions == 0U);
     // An unrecognized SVC must stop the loop without invoking a handler.
     put32(svcImage, 56U, 0xEF00002AU);
     put32(svcImage, 60U, 0xEF00002BU);

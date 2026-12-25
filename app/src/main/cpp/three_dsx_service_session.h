@@ -54,6 +54,9 @@ struct PrototypeServiceRunResult {
     std::uint32_t dispatchedServices;
     ThreeDsxSessionResult lastSession;
     ServiceDispatchStatus lastDispatch;
+    // Totals across all resumptions, including the final stopped session.
+    std::uint32_t executedInstructions = 0U;
+    std::uint32_t takenExceptions = 0U;
 };
 template <std::size_t Capacity, std::size_t MaxPayloadBytes>
 PrototypeServiceRunResult resumePrototypeThreeDsxWithServices(
@@ -71,6 +74,8 @@ PrototypeServiceRunResult resumePrototypeThreeDsxWithServices(
         out.lastSession = resumeThreeDsxSession(info, buffers, bases, cpu, exceptions,
             samples + out.completedCycles, sampleCount - out.completedCycles, remaining, vectorBase, stack, true);
         out.completedCycles += out.lastSession.execution.completedCycles;
+        out.executedInstructions += out.lastSession.execution.executedInstructions;
+        out.takenExceptions += out.lastSession.execution.takenExceptions;
         // A yielded session must consume budget before another iteration.
         // Never dispatch a potentially stateful service on a zero-progress yield.
         if (out.lastSession.status == ThreeDsxSessionStatus::kSoftwareInterrupt &&
