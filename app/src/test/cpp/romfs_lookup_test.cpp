@@ -99,7 +99,8 @@ static void testNestedRomFsPath() {
     assert(actual[0] == 0x11U && actual[3] == 0x44U);
 }
 
-int main() {\n    testNestedRomFsPath();
+int main() {
+    testNestedRomFsPath();
     std::vector<std::uint8_t> bytes(0x2000U, 0U);
     bytes[0]='I'; bytes[1]='V'; bytes[2]='F'; bytes[3]='C';
     put32(bytes, 4U, 0x10000U);
