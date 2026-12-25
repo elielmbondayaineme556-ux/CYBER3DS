@@ -21,3 +21,10 @@ jobs:
             app/src/test/cpp/romfs_file_access_test.cpp \
             -o /tmp/romfs_file_access_test
           /tmp/romfs_file_access_test
+
+      - name: Compile and run RomFS lookup tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iapp/src/main/cpp \
+            app/src/test/cpp/romfs_lookup_test.cpp \
+            -o /tmp/romfs_lookup_test
+          /tmp/romfs_lookup_test
