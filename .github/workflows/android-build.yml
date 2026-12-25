@@ -1603,6 +1603,10 @@ jobs:
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
             app/src/main/cpp/input_port.cpp \
+            app/src/main/cpp/dual_screen_display.cpp \
+            app/src/main/cpp/gpu_command_processor.cpp \
+            app/src/main/cpp/gpu_rasterizer.cpp \
+            app/src/main/cpp/framebuffer.cpp \
             app/src/test/cpp/three_dsx_load_pipeline_test.cpp \
             -o /tmp/cyber3ds-3dsx-load-pipeline-test
           /tmp/cyber3ds-3dsx-load-pipeline-test
