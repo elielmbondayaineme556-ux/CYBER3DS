@@ -831,5 +831,14 @@ int main() {
     assert(serviceExit.completedCycles == 1U && serviceExit.dispatchedServices == 0U);
     assert(processCpu.registers[0] == 0U);
     assert(serviceExit.lastSession.execution.lastSoftwareInterruptImmediate == 0x03U);
+    // Unknown SVCs are distinct from rejected synthetic service requests.
+    code[0] = 0x04U;
+    const auto unhandledSvc = runPrototypeThreeDsxWithServices(info, buffers, bases,
+            &stack, 0U, ArmInstructionSetState::kA32, processCpu, processExceptions,
+            processSamples.data(), processSamples.size(), 2U, 0U, adapter);
+    assert(unhandledSvc.status == PrototypeServiceRunStatus::kUnhandledSvc);
+    assert(unhandledSvc.completedCycles == 1U && unhandledSvc.dispatchedServices == 0U);
+    assert(processCpu.registers[0] == 0U);
+    assert(unhandledSvc.lastSession.execution.lastSoftwareInterruptImmediate == 0x04U);
     return 0;
 }

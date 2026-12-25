@@ -49,7 +49,7 @@ ServiceDispatchStatus handlePrototypeThreeDsxInterrupt(
     return status;
 }
 // Resume an initialized prototype with one shared cycle budget.
-enum class PrototypeServiceRunStatus { kBudgetReached, kSessionStopped, kServiceRejected, kInvalidArguments, kProcessExited };
+enum class PrototypeServiceRunStatus { kBudgetReached, kSessionStopped, kServiceRejected, kInvalidArguments, kProcessExited, kUnhandledSvc };
 struct PrototypeServiceRunResult {
     PrototypeServiceRunStatus status;
     std::uint32_t completedCycles;
@@ -97,6 +97,10 @@ PrototypeServiceRunResult resumePrototypeThreeDsxWithServices(
             out.lastSession.execution.lastStepStatus == ArmInterruptStepStatus::kSoftwareInterruptTaken &&
             (cpu.cpsr & 0x1FU) == 0x13U) {
             out.status = PrototypeServiceRunStatus::kProcessExited;
+            return out;
+        }
+        if (out.lastSession.execution.lastSoftwareInterruptImmediate != kPrototypeServiceImmediate) {
+            out.status = PrototypeServiceRunStatus::kUnhandledSvc;
             return out;
         }
         out.lastDispatch = handlePrototypeThreeDsxInterrupt(out.lastSession,
