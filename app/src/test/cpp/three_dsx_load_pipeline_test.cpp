@@ -671,10 +671,10 @@ int main() {
             quiet.data(), quiet.size(), 1U, 0U, &stack, true);
     assert(yielded.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
     assert(yielded.execution.lastSoftwareInterruptImmediate == 0x2BU);
+    const auto rejectedState = rejectedCpu;
     const auto rejected = handlePrototypeThreeDsxInterrupt(yielded, info, buffers,
             bases, &stack, rejectedCpu, rejectedContext, adapter);
     assert(rejected == ServiceDispatchStatus::kInvalidPayload);
-    const auto rejectedState = rejectedCpu;
     assert(rejectedCpu.registers == rejectedState.registers);
     assert(rejectedCpu.cpsr == rejectedState.cpsr);
     // Exercise the runner itself with a fresh session at the unknown SVC.
