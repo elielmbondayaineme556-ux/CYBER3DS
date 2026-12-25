@@ -92,10 +92,13 @@ int main() {
 
             const auto* savedSource = exceptionBank(context.banks, sourceMode);
             assert(savedSource != nullptr);
-            assert(savedSource->sp == activeSp && savedSource->lr == activeLr);
+            assert(savedSource->sp == activeSp);
             if (sourceMode == targetMode) {
+                // Same-mode entry reuses the active banked LR, as hardware does.
+                assert(savedSource->lr == transitionReturn);
                 assert(cpu.registers[13] == activeSp);
             } else {
+                assert(savedSource->lr == activeLr);
                 assert(cpu.registers[13] == targetSp);
             }
             assert(cpu.registers[14] == transitionReturn);
@@ -103,7 +106,8 @@ int main() {
             assert(returnFromArmException(cpu, context, 0x900003U));
             assert((cpu.cpsr & 0x1FU) == sourceMode);
             assert(cpu.registers[13] == activeSp);
-            assert(cpu.registers[14] == activeLr);
+            assert(cpu.registers[14] ==
+                    (sourceMode == targetMode ? transitionReturn : activeLr));
         }
     }
 
