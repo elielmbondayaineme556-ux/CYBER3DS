@@ -42,4 +42,25 @@ int main() {
     assert(priority.status == ArmInterruptStepStatus::kInterruptTaken);
     assert(!priorityState.pending(CpuId::Arm9).fiq);
     assert(priorityState.pending(CpuId::Arm9).irq);
+
+    // A masked pending FIQ must not block an eligible IRQ; only IRQ is consumed.
+    DualCpuState maskedState{};
+    maskedState.arm9.cpsr = 0x5FU; // User mode, FIQ masked, IRQ unmasked.
+    maskedState.arm9.registers[15] = 32U;
+    maskedState.pending(CpuId::Arm9).irq = true;
+    maskedState.pending(CpuId::Arm9).fiq = true;
+    auto masked = stepDualCpu(CpuId::Arm9, maskedState, memory, {});
+    assert(masked.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(!maskedState.pending(CpuId::Arm9).irq);
+    assert(maskedState.pending(CpuId::Arm9).fiq);
+
+    // If exception entry is rejected, the latched request must not be lost.
+    DualCpuState invalidState{};
+    invalidState.arm9.cpsr = 0U; // Invalid processor mode.
+    invalidState.arm9.registers[15] = 32U;
+    invalidState.pending(CpuId::Arm9).irq = true;
+    auto invalid = stepDualCpu(CpuId::Arm9, invalidState, memory, {});
+    assert(invalid.status == ArmInterruptStepStatus::kStopped);
+    assert(invalidState.pending(CpuId::Arm9).irq);
+    assert(invalidState.arm9.registers[15] == 32U);
 }
