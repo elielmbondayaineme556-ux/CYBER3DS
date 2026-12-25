@@ -15,6 +15,77 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
     const std::uint8_t condition = static_cast<std::uint8_t>((word >> 28U) & 0x0FU);
     if (condition == 0x0FU)
         return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+    // Bounded A32 extra load/store subset: LDRH/STRH/LDRSB/LDRSH.
+    if ((word & 0x0E000090U) == 0x00000090U) {
+        const bool pre = (word & (1U << 24U)) != 0U;
+        const bool up = (word & (1U << 23U)) != 0U;
+        const bool immediate = (word & (1U << 22U)) != 0U;
+        const bool writeBack = (word & (1U << 21U)) != 0U;
+        const bool load = (word & (1U << 20U)) != 0U;
+        const unsigned kind = (word >> 5U) & 3U;
+        const auto rn = static_cast<std::uint8_t>((word >> 16U) & 15U);
+        const auto rd = static_cast<std::uint8_t>((word >> 12U) & 15U);
+        if ((!pre && writeBack) || kind == 0U || rn == kArmProgramCounter ||
+            rd == kArmProgramCounter || (!load && kind != 1U))
+            return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+        if (!evaluateArmConditionForState(condition, state))
+            return rejected(ArmMemoryTransferStatus::kConditionFailed);
+        std::uint32_t base = 0U;
+        if (!readArmRegister(state, rn, base))
+            return rejected(ArmMemoryTransferStatus::kInvalidRegister);
+        std::uint32_t offset = 0U;
+        if (immediate) {
+            offset = ((word >> 4U) & 0xF0U) | (word & 0x0FU);
+        } else {
+            if ((word & 0x0F00U) != 0U)
+                return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+            const auto rm = static_cast<std::uint8_t>(word & 15U);
+            if (rm == kArmProgramCounter || !readArmRegister(state, rm, offset))
+                return rejected(ArmMemoryTransferStatus::kInvalidRegister);
+        }
+        const bool updateBase = !pre || writeBack;
+        if (updateBase && rn == rd)
+            return rejected(ArmMemoryTransferStatus::kUnsupportedEncoding);
+        std::uint32_t adjusted = 0U;
+        if (up) {
+            if (base > std::numeric_limits<std::uint32_t>::max() - offset)
+                return rejected(ArmMemoryTransferStatus::kAddressOverflow);
+            adjusted = base + offset;
+        } else {
+            if (base < offset)
+                return rejected(ArmMemoryTransferStatus::kAddressOverflow);
+            adjusted = base - offset;
+        }
+        const std::uint32_t address = pre ? adjusted : base;
+        const bool halfword = kind == 1U || kind == 3U;
+        if (halfword && (address & 1U) != 0U)
+            return {ArmMemoryTransferStatus::kUnalignedAddress, address, 0U, load};
+        std::uint32_t value = 0U;
+        if (load) {
+            if (kind == 2U) {
+                std::uint8_t byte = 0U;
+                if (!memory.read8(address, byte))
+                    return {ArmMemoryTransferStatus::kMemoryOutOfRange, address, 0U, true};
+                value = (byte & 0x80U) ? (0xFFFFFF00U | byte) : byte;
+            } else {
+                std::uint16_t half = 0U;
+                if (!memory.read16(address, half))
+                    return {ArmMemoryTransferStatus::kMemoryOutOfRange, address, 0U, true};
+                value = kind == 3U && (half & 0x8000U)
+                        ? (0xFFFF0000U | half) : half;
+            }
+            if (!writeArmRegister(state, rd, value))
+                return {ArmMemoryTransferStatus::kInvalidRegister, address, 0U, true};
+        } else {
+            if (!readArmRegister(state, rd, value))
+                return {ArmMemoryTransferStatus::kInvalidRegister, address, 0U, false};
+            if (!memory.write16(address, static_cast<std::uint16_t>(value)))
+                return {ArmMemoryTransferStatus::kMemoryOutOfRange, address, value, false};
+        }
+        if (updateBase && !writeArmRegister(state, rn, adjusted))
+            return {ArmMemoryTransferStatus::kInvalidRegister, address, value, load};
+        return {ArmMemoryTransferStatus::kExecuted, address, value, load};
+    }
     // Bounded LDM/STM subset: ascending register order, no PC, no user bank.
     if (((word >> 25U) & 7U) == 4U) {
         const bool loadMultiple = (word & (1U << 20U)) != 0U;
