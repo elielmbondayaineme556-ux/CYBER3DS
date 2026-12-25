@@ -1,5 +1,6 @@
 #include "three_ds_container_inspector.h"
 #include "exheader_inspector.h"
+#include "ncch_section_readers.h"
 
 #include <cassert>
 #include <cstddef>
@@ -54,6 +55,28 @@ int main() {
     assert(ncch.contentSizeBytes == 0x1000U);
     assert(ncch.exeFsOffsetBytes == 0x600U && ncch.exeFsSizeBytes == 0x400U);
     assert(ncch.romFsOffsetBytes == 0xA00U && ncch.romFsSizeBytes == 0x400U);
+
+    // ExeFS and RomFS are exposed as bounded zero-copy views of the partition.
+    content[0x600U] = 0xA5U;
+    content[0xA00U] = 0x5AU;
+    MemoryByteSource sectionSource(content.data(), content.size());
+    BoundedReader wholePartition(sectionSource, 0U, content.size());
+    NcchSectionReaders sectionReaders{};
+    assert(createNcchSectionReaders(wholePartition, ncch, sectionReaders) ==
+           NcchSectionReaderStatus::kValid);
+    assert(sectionReaders.hasExeFs && sectionReaders.hasRomFs);
+    assert(sectionReaders.exefs.sizeBytes() == 0x400U);
+    assert(sectionReaders.romfs.sizeBytes() == 0x400U);
+    std::uint8_t sectionByte = 0U;
+    assert(sectionReaders.exefs.read(0U, &sectionByte, 1U) && sectionByte == 0xA5U);
+    assert(sectionReaders.romfs.read(0U, &sectionByte, 1U) && sectionByte == 0x5AU);
+
+    const auto savedExeSize = sectionReaders.exefs.sizeBytes();
+    auto invalidNcchInfo = ncch;
+    invalidNcchInfo.romFsOffsetBytes = invalidNcchInfo.contentSizeBytes;
+    assert(createNcchSectionReaders(wholePartition, invalidNcchInfo, sectionReaders) ==
+           NcchSectionReaderStatus::kInvalidMetadata);
+    assert(sectionReaders.exefs.sizeBytes() == savedExeSize);
 
     MemoryByteSource ncchSource(content.data(), content.size());
     BoundedReader ncchRegion(ncchSource, 0U, content.size());
