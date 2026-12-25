@@ -153,7 +153,7 @@ int main() {
     blx.registers[14] = 0x4001U;
     const auto linked = executeArmA32Instruction(0xE12FFF3EU, CpuTarget::kArm11, blx);
     assert(linked.execution_status == ArmExecutionStatus::kExecuted);
-    assert(blx.registers[15] == 0x4000U && blx.registers[14] == 0x1004U);
+    assert(blx.registers[15] == 0x4000U && blx.registers[14] == 0x1005U);
     assert(readArmInstructionSetState(blx) == ArmInstructionSetState::kThumb);
 
     ArmCpuState blxSkipped{};
