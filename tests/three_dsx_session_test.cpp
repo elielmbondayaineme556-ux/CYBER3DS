@@ -240,4 +240,18 @@ int main() {
     assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
         &boundaryStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(emptyCalls == 1);
+
+    // Invalid service names must not invoke the handler.
+    guestCpu.registers[0] = guestBases.data;
+    guestCpu.registers[1] = 0xFFFFFFFFU;
+    guestCpu.registers[2] = 0;
+    const auto savedNameByte = emptyName[0];
+    for (const std::uint8_t invalid : {std::uint8_t(0), std::uint8_t(0x20),
+                                      std::uint8_t(0x7F), std::uint8_t(0xFF)}) {
+        emptyName[0] = invalid;
+        assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
+            &guestStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidName);
+        assert(emptyCalls == 1);
+    }
+    emptyName[0] = savedNameByte;
 }
