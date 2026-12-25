@@ -197,7 +197,7 @@ int main() {
     assert(calls == 16U);
     auto stopped = resumePrototypeThreeDsxWithServices(prepared, buffers, bases, nullptr,
         cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
-    assert(stopped.status == PrototypeServiceRunStatus::kServiceRejected);
+    assert(stopped.status == PrototypeServiceRunStatus::kUnhandledSvc);
     assert(stopped.completedCycles == 1U && stopped.dispatchedServices == 0U);
     assert(stopped.executedInstructions == 0U && stopped.takenExceptions == 1U);
     assert(stopped.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
