@@ -100,4 +100,21 @@ int main() {
     assert(submitCpuServiceRequest(requestCpu,requestMemory.bus(),adapter)
         == ServiceDispatchStatus::kDispatched);
     assert(calls == 1 && requestCpu.registers == requestRegisters);
+    // Rejected guest requests must not invoke the registered handler.
+    requestData[4] = 0;
+    assert(submitCpuServiceRequest(requestCpu,requestMemory.bus(),adapter)
+        == ServiceDispatchStatus::kHandlerRejected);
+    assert(calls == 1 && requestCpu.registers == requestRegisters);
+    requestData[4] = 7;
+    requestData[0] = 'x';
+    assert(submitCpuServiceRequest(requestCpu,requestMemory.bus(),adapter)
+        == ServiceDispatchStatus::kUnknownService);
+    assert(calls == 1 && requestCpu.registers == requestRegisters);
+    requestData[0] = 's';
+    requestCpu.registers[2] = 9; // exceeds adapter's eight-byte limit
+    assert(submitCpuServiceRequest(requestCpu,requestMemory.bus(),adapter)
+        == ServiceDispatchStatus::kInvalidPayload);
+    assert(calls == 1);
+    requestCpu.registers[2] = 2;
+    assert(requestCpu.registers == requestRegisters);
 }
