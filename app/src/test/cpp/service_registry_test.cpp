@@ -61,7 +61,7 @@ int main() {
            ServiceDispatchStatus::kInvalidName);
     assert(registry.registerService(nullptr, accumulate, &counter) ==
            ServiceDispatchStatus::kInvalidName);
-    const char controlName[] = {'x', '\\x01', '\\0'};
+    const char controlName[] = {'x', 1, 0};
     assert(registry.registerService(controlName, accumulate, &counter) ==
            ServiceDispatchStatus::kInvalidName);
     assert(registry.registerService("123456789", accumulate, &counter) ==
