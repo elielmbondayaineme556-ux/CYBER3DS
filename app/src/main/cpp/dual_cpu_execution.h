@@ -28,8 +28,10 @@ struct DualCpuExecutionResult {
 };
 
 // Connects the abstract dual-CPU scheduler to the two bounded CPU modules.
-// Each CPU keeps independent registers, exception banks and memory bus.
-// Slice ticks remain scheduler quanta, not hardware-accurate 3DS cycles.
+// Each CPU keeps independent registers, exception banks and a bus view.
+// Callers may back both views with shared RAM; hardware bus arbitration,
+// address maps and cycle timing are not modeled. Slice ticks are scheduler
+// quanta, not hardware-accurate 3DS cycles.
 class DualCpuExecution final {
 public:
     explicit DualCpuExecution(std::uint32_t quantum) noexcept
