@@ -60,7 +60,7 @@ int main() {
     // BLX Rm (ARMv5T+) enters Thumb and stores a Thumb return address.
     state.registers[4] = 0x00000121U;
     auto blx = executeArmA32BranchLinkExchange(
-            0x200U, 0xFF2FFF34U, CpuTarget::kArm11, state);
+            0x200U, 0xF12FFF34U, CpuTarget::kArm11, state);
     assert(blx.status == ArmBranchStatus::kExecuted);
     assert(blx.targetAddress == 0x120U);
     assert(state.registers[kArmProgramCounter] == 0x120U);
@@ -70,7 +70,7 @@ int main() {
     // BLX Rm can also enter ARM state; the return address remains Thumb-tagged.
     state.registers[4] = 0x00000144U;
     blx = executeArmA32BranchLinkExchange(
-            0x300U, 0xFF2FFF34U, CpuTarget::kArm9, state);
+            0x300U, 0xF12FFF34U, CpuTarget::kArm9, state);
     assert(blx.status == ArmBranchStatus::kExecuted);
     assert(blx.targetAddress == 0x144U);
     assert(state.registers[14] == 0x305U);
@@ -81,7 +81,7 @@ int main() {
     const auto beforeBlxRegisters = state.registers;
     const auto beforeBlxCpsr = state.cpsr;
     blx = executeArmA32BranchLinkExchange(
-            0x400U, 0xFF2FFF3FU, CpuTarget::kArm11, state);
+            0x400U, 0xF12FFF3FU, CpuTarget::kArm11, state);
     assert(blx.status == ArmBranchStatus::kInvalidEncoding);
     assert(state.registers == beforeBlxRegisters);
     assert(state.cpsr == beforeBlxCpsr);
