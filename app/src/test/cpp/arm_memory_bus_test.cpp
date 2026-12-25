@@ -197,6 +197,25 @@ int main() {
     assert(!batch.mapBanksAtomically(mappings, 2U));
     assert(batch.read8(0x2000U, v8) && v8 == 42U);
 
+    // A batch must not publish a valid first bank if the second aliases
+    // its host backing, even when guest addresses do not overlap.
+    std::array<std::uint8_t, 16U> atomicBacking{};
+    ArmMemoryBus aliasBatch(nullptr, 0U);
+    std::array<ArmMemoryBus::BankMapping, 2U> aliasMappings{{
+        {atomicBacking.data(), 8U, 0x1000U, false},
+        {atomicBacking.data() + 4U, 8U, 0x2000U, true}
+    }};
+    assert(aliasBatch.mapBanksAtomically(aliasMappings, 0U));
+    assert(!aliasBatch.mapBanksAtomically(aliasMappings, 2U));
+    assert(!aliasBatch.read8(0x1000U, v8));
+    assert(!aliasBatch.read8(0x2000U, v8));
+    aliasMappings[1].data = atomicBacking.data() + 8U;
+    assert(aliasBatch.mapBanksAtomically(aliasMappings, 2U));
+    assert(aliasBatch.read8(0x1000U, v8));
+    assert(!aliasBatch.write8(0x1000U, 1U));
+    assert(aliasBatch.write8(0x2000U, 7U));
+    assert(atomicBacking[8U] == 7U);
+
     std::cout << "ARM bounded memory bus tests passed\n";
     return 0;
 }
