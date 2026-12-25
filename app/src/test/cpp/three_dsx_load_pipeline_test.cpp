@@ -365,6 +365,15 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(rejected.registers[i] == beforeRejected.registers[i]);
     assert(rejected.cpsr == beforeRejected.cpsr);
+    // A short sample buffer must not partially execute a multi-cycle request.
+    const auto shortSamples = cpu.runInterruptAware(rejected, memory.bus(), rejectedContext,
+                                                     quiet.data(), 1U, 2U, 0U);
+    assert(shortSamples.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(shortSamples.requestedCycles == 2U && shortSamples.completedCycles == 0U &&
+           shortSamples.executedInstructions == 0U && shortSamples.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(rejected.registers[i] == beforeRejected.registers[i]);
+    assert(rejected.cpsr == beforeRejected.cpsr);
     // An interrupt return address must not wrap at the 32-bit boundary.
     ArmCpuState overflowPc = beforeRejected;
     overflowPc.registers[kArmProgramCounter] = 0xFFFFFFFCU;
