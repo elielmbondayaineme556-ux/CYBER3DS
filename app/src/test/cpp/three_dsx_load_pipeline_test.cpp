@@ -578,5 +578,22 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(sessionCpu.registers[i] == beforeOversized.registers[i]);
     assert(sessionCpu.cpsr == beforeOversized.cpsr);
+    // Thumb homebrew session: resume after MOVS and execute ADDS.
+    code[0] = 0x2AU; code[1] = 0x20U; // MOVS R0,#42
+    code[2] = 0x01U; code[3] = 0x30U; // ADDS R0,#1
+    ArmCpuState thumbCpu{};
+    ArmExceptionContext thumbContext{};
+    const auto thumbFirst = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kThumb, thumbCpu, thumbContext,
+            quiet.data(), quiet.size(), 1U, 0U);
+    assert(thumbFirst.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(thumbCpu.registers[0] == 42U);
+    assert(thumbCpu.registers[kArmProgramCounter] == bases.code + 2U);
+    const auto thumbNext = resumeThreeDsxSession(info, buffers, bases,
+            thumbCpu, thumbContext, quiet.data(), quiet.size(), 1U, 0U);
+    assert(thumbNext.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(thumbCpu.registers[0] == 43U);
+    assert(thumbCpu.registers[kArmProgramCounter] == bases.code + 4U);
+    assert(readArmInstructionSetState(thumbCpu) == ArmInstructionSetState::kThumb);
     return 0;
 }
