@@ -34,6 +34,26 @@ struct RomFsInfo {
     std::uint32_t fileDataOffsetBytes{0U};
 };
 
+struct RomFsDirectoryRecord {
+    std::uint32_t parentOffset{0U};
+    std::uint32_t siblingOffset{0U};
+    std::uint32_t firstChildDirectoryOffset{0U};
+    std::uint32_t firstChildFileOffset{0U};
+    std::uint32_t nextHashSiblingOffset{0U};
+    std::uint32_t nameLengthBytes{0U};
+    std::uint64_t nameOffsetInLevel3{0U};
+};
+
+struct RomFsFileRecord {
+    std::uint32_t parentDirectoryOffset{0U};
+    std::uint32_t siblingOffset{0U};
+    std::uint64_t dataOffsetBytes{0U};
+    std::uint64_t dataSizeBytes{0U};
+    std::uint32_t nextHashSiblingOffset{0U};
+    std::uint32_t nameLengthBytes{0U};
+    std::uint64_t nameOffsetInLevel3{0U};
+};
+
 // RomFS IVFC + Level-3 metadata inspector. It validates bounds only;
 // it does not calculate or authenticate the IVFC SHA-256 hash tree.
 inline std::uint32_t readRomFsLe32(const std::uint8_t* p) noexcept {
@@ -119,6 +139,73 @@ inline RomFsStatus inspectRomFs(const BoundedReader& section,
 
     out = info;
     return RomFsStatus::kValid;
+}
+
+inline bool readRomFsDirectoryRecord(const BoundedReader& section,
+                                     const RomFsInfo& info,
+                                     std::uint32_t recordOffset,
+                                     RomFsDirectoryRecord& out) noexcept {
+    constexpr std::uint32_t kFixedSize = 0x18U;
+    const auto& table = info.tables[1U];
+    if (!section.valid() ||
+        !romFsRangeFits(info.level3OffsetBytes, info.level3SizeBytes,
+                        section.sizeBytes()) ||
+        !romFsRangeFits(recordOffset, kFixedSize, table.sizeBytes))
+        return false;
+    std::array<std::uint8_t, kFixedSize> raw{};
+    const std::uint64_t absolute =
+        info.level3OffsetBytes + table.offsetBytes + recordOffset;
+    if (!section.read(absolute, raw.data(), raw.size())) return false;
+    RomFsDirectoryRecord record{};
+    record.parentOffset = readRomFsLe32(raw.data());
+    record.siblingOffset = readRomFsLe32(raw.data() + 4U);
+    record.firstChildDirectoryOffset = readRomFsLe32(raw.data() + 8U);
+    record.firstChildFileOffset = readRomFsLe32(raw.data() + 0x0CU);
+    record.nextHashSiblingOffset = readRomFsLe32(raw.data() + 0x10U);
+    record.nameLengthBytes = readRomFsLe32(raw.data() + 0x14U);
+    if ((record.nameLengthBytes & 1U) != 0U ||
+        !romFsRangeFits(recordOffset + kFixedSize, record.nameLengthBytes,
+                        table.sizeBytes))
+        return false;
+    record.nameOffsetInLevel3 =
+        static_cast<std::uint64_t>(table.offsetBytes) + recordOffset + kFixedSize;
+    out = record;
+    return true;
+}
+
+inline bool readRomFsFileRecord(const BoundedReader& section,
+                                const RomFsInfo& info,
+                                std::uint32_t recordOffset,
+                                RomFsFileRecord& out) noexcept {
+    constexpr std::uint32_t kFixedSize = 0x20U;
+    const auto& table = info.tables[3U];
+    if (!section.valid() ||
+        !romFsRangeFits(info.level3OffsetBytes, info.level3SizeBytes,
+                        section.sizeBytes()) ||
+        !romFsRangeFits(recordOffset, kFixedSize, table.sizeBytes))
+        return false;
+    std::array<std::uint8_t, kFixedSize> raw{};
+    const std::uint64_t absolute =
+        info.level3OffsetBytes + table.offsetBytes + recordOffset;
+    if (!section.read(absolute, raw.data(), raw.size())) return false;
+    RomFsFileRecord record{};
+    record.parentDirectoryOffset = readRomFsLe32(raw.data());
+    record.siblingOffset = readRomFsLe32(raw.data() + 4U);
+    record.dataOffsetBytes = readRomFsLe64(raw.data() + 8U);
+    record.dataSizeBytes = readRomFsLe64(raw.data() + 0x10U);
+    record.nextHashSiblingOffset = readRomFsLe32(raw.data() + 0x18U);
+    record.nameLengthBytes = readRomFsLe32(raw.data() + 0x1CU);
+    if ((record.nameLengthBytes & 1U) != 0U ||
+        !romFsRangeFits(recordOffset + kFixedSize, record.nameLengthBytes,
+                        table.sizeBytes) ||
+        !romFsRangeFits(static_cast<std::uint64_t>(info.fileDataOffsetBytes) +
+                            record.dataOffsetBytes,
+                        record.dataSizeBytes, info.level3SizeBytes))
+        return false;
+    record.nameOffsetInLevel3 =
+        static_cast<std::uint64_t>(table.offsetBytes) + recordOffset + kFixedSize;
+    out = record;
+    return true;
 }
 
 } // namespace cyber3ds
