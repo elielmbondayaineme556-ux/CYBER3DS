@@ -198,9 +198,9 @@ inline bool readRomFsFileRecord(const BoundedReader& section,
     if ((record.nameLengthBytes & 1U) != 0U ||
         !romFsRangeFits(recordOffset + kFixedSize, record.nameLengthBytes,
                         table.sizeBytes) ||
-        !romFsRangeFits(static_cast<std::uint64_t>(info.fileDataOffsetBytes) +
-                            record.dataOffsetBytes,
-                        record.dataSizeBytes, info.level3SizeBytes))
+        info.fileDataOffsetBytes > info.level3SizeBytes ||
+        !romFsRangeFits(record.dataOffsetBytes, record.dataSizeBytes,
+                        info.level3SizeBytes - info.fileDataOffsetBytes))
         return false;
     record.nameOffsetInLevel3 =
         static_cast<std::uint64_t>(table.offsetBytes) + recordOffset + kFixedSize;
