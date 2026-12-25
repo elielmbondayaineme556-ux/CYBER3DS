@@ -546,5 +546,27 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(sessionCpu.registers[i] == beforeResume.registers[i]);
     assert(sessionCpu.cpsr == beforeResume.cpsr);
+    // Interrupt delivery must also agree across a session boundary.
+    ArmCpuState irqFull{}, irqSplit{};
+    ArmExceptionContext irqFullContext{}, irqSplitContext{};
+    const std::array<ArmInterruptLines, 2> irqSamples{{{false, false}, {true, false}}};
+    const auto fullIrq = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, irqFull, irqFullContext,
+            irqSamples.data(), irqSamples.size(), 2U, 0U);
+    const auto firstIrq = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, irqSplit, irqSplitContext,
+            irqSamples.data(), 1U, 1U, 0U);
+    const auto secondIrq = resumeThreeDsxSession(info, buffers, bases,
+            irqSplit, irqSplitContext, irqSamples.data() + 1U, 1U, 1U, 0U);
+    assert(fullIrq.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(firstIrq.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(secondIrq.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(fullIrq.execution.executedInstructions ==
+           firstIrq.execution.executedInstructions + secondIrq.execution.executedInstructions);
+    assert(fullIrq.execution.takenExceptions == 1U);
+    assert(secondIrq.execution.takenExceptions == 1U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(irqFull.registers[i] == irqSplit.registers[i]);
+    assert(irqFull.cpsr == irqSplit.cpsr);
     return 0;
 }
