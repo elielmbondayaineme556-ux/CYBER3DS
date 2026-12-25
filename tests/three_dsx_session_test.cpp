@@ -26,6 +26,15 @@ int main() {
             samples.data(),samples.size(),1,0,&stack);
     assert(second.status == ThreeDsxSessionStatus::kBudgetReached);
     assert(cpu.registers[1] == 43 && cpu.registers[kArmProgramCounter] == bases.code + 8);
+    // Resume after a guest store into writable data, preserving CPU state.
+    code[4]=0x00; code[5]=0x00; code[6]=0x81; code[7]=0xE5; // STR r0,[r1]
+    cpu.registers[kArmProgramCounter]=bases.code+4;
+    cpu.registers[1]=bases.data;
+    auto store=resumeThreeDsxSession(info,buffers,bases,cpu,exceptions,
+            samples.data(),samples.size(),1,0,&stack);
+    assert(store.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(store.execution.executedInstructions == 1);
+    assert(data[0]==42 && data[1]==0 && data[2]==0 && data[3]==0);
     const auto saved = cpu;
     auto invalid = runThreeDsxSession(info,buffers,bases,0,ArmInstructionSetState::kA32,
             cpu,exceptions,nullptr,0,1,0,&stack);
