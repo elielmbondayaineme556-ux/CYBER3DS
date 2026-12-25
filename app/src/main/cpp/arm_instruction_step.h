@@ -12,7 +12,7 @@ struct ArmInstructionStepResult {
     std::uint32_t value;
 };
 
-// Executes supported A32 data-processing, MUL/MLA, or immediate B/BL instructions.
+// Executes the supported A32 data-processing, multiply, or immediate B/BL subset.
 // For B/BL, R15 holds the current instruction address; a taken branch writes
 // the destination to R15. Other instructions do not advance R15.
 // This is not a fetch loop, full CPU, or game emulator.
