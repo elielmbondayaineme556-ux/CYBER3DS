@@ -78,6 +78,23 @@ int main() {
         assert(state.cpsr == snapshot.cpsr);
     }
 
+    // A32 arithmetic must propagate carry between consecutive instructions.
+    ArmCpuState chain{};
+    writeArmRegister(chain, 1U, 0xFFFFFFFFU);
+    writeArmRegister(chain, 2U, 1U);
+    auto first = executeArmA32Instruction(0xE0910002U, CpuTarget::kArm11, chain); // ADDS
+    assert(first.execution_status == ArmExecutionStatus::kExecuted && first.value == 0U);
+    assert(readArmStatusFlag(chain, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(chain, ArmStatusFlag::Zero));
+    auto second = executeArmA32Instruction(0xE2B03000U, CpuTarget::kArm11, chain); // ADCS
+    assert(second.execution_status == ArmExecutionStatus::kExecuted && second.value == 1U);
+    assert(!readArmStatusFlag(chain, ArmStatusFlag::Carry));
+    assert(!readArmStatusFlag(chain, ArmStatusFlag::Zero));
+    auto third = executeArmA32Instruction(0xE2D34000U, CpuTarget::kArm11, chain); // SBCS
+    assert(third.execution_status == ArmExecutionStatus::kExecuted && third.value == 0U);
+    assert(readArmStatusFlag(chain, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(chain, ArmStatusFlag::Zero));
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
