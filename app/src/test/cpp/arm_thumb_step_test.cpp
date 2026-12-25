@@ -448,5 +448,17 @@ int main() {
         for (unsigned i = 0; i < 16U; ++i)
             assert(state.registers[i] == beforeMisaligned.registers[i]);
     }
+    // SP-relative address wrap must not access low memory or modify state.
+    state.registers[13] = 0xFFFFFFFCU;
+    for (const std::uint16_t opcode : {std::uint16_t(0x9001U), std::uint16_t(0x9801U)}) {
+        assert(memory.write16(0U, opcode));
+        const auto beforeWrap = state;
+        const auto beforeWrapBytes = bytes;
+        result = executeArmThumbFetchedStep(0U, state, memory);
+        assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+        assert(bytes == beforeWrapBytes && state.cpsr == beforeWrap.cpsr);
+        for (unsigned i = 0; i < 16U; ++i)
+            assert(state.registers[i] == beforeWrap.registers[i]);
+    }
     return 0;
 }
