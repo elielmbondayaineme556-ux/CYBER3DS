@@ -191,38 +191,42 @@ int main() {
     assert(readArmRegister(arm11TransferState, 3U, loadedSharedValue));
     assert(loadedSharedValue == 0xC001D00DU);
 
-    // A CPU execution error must keep its unfinished slice at the head of
-    // the scheduler. Repairing the fault allows ARM9 to resume before ARM11.
+    // If ARM9 faults after one committed cycle in a two-cycle slice,
+    // resumption executes only the remaining cycle before ARM11 gets a turn.
     std::array<std::uint8_t, 64> retryArm9Bytes{};
     std::array<std::uint8_t, 64> retryArm11Bytes{};
     ArmMemoryBus retryArm9Bus(retryArm9Bytes.data(), retryArm9Bytes.size());
     ArmMemoryBus retryArm11Bus(retryArm11Bytes.data(), retryArm11Bytes.size());
-    assert(retryArm9Bus.write32(0U, 0xE1A00000U)); // MOV R0,R0
+    assert(retryArm9Bus.write32(0U, 0xE1A0F001U)); // MOV PC,R1 -> invalid PC
+    assert(retryArm9Bus.write32(4U, 0xE1A00000U)); // NOP after caller repair
     assert(retryArm11Bus.write32(0U, 0xE1A00000U));
     DualCpuState retryState{};
     retryState.arm9.cpsr = 0x1FU;
-    retryState.arm9.registers[15] = 0xFFFFFFFFU; // invalid return-address boundary
+    retryState.arm9.registers[1] = 0xFFFFFFFFU;
+    retryState.arm9.registers[15] = 0U;
     retryState.arm11.cpsr = 0x1FU;
     retryState.arm11.registers[15] = 0U;
-    const std::array<ArmInterruptLines, 2> retryLines{};
+    const std::array<ArmInterruptLines, 4> retryLines{};
     DualCpuInterruptInputs retryInputs{
-            retryLines.data(), 2U, retryLines.data(), 2U, 0U, 0U};
-    DualCpuExecution retryRunner(1U);
+            retryLines.data(), 4U, retryLines.data(), 4U, 0U, 0U};
+    DualCpuExecution retryRunner(2U);
     const auto failedSlice = retryRunner.run(retryState, arm9Module,
             arm11Module, retryArm9Bus, retryArm11Bus, retryInputs, 1U);
     assert(failedSlice.stopped && failedSlice.slicesCompleted == 0U);
+    assert(failedSlice.arm9Cycles == 1U && failedSlice.arm11Cycles == 0U);
     assert(failedSlice.lastCpu == CpuId::Arm9);
-    retryState.arm9.registers[15] = 0U; // caller repairs the execution state
+    retryState.arm9.registers[15] = 4U; // caller repairs the execution state
     const auto resumedSlice = retryRunner.run(retryState, arm9Module,
             arm11Module, retryArm9Bus, retryArm11Bus, retryInputs, 1U);
     assert(!resumedSlice.stopped && resumedSlice.slicesCompleted == 1U);
+    assert(resumedSlice.arm9Cycles == 1U && resumedSlice.arm11Cycles == 0U);
     assert(resumedSlice.lastCpu == CpuId::Arm9);
-    assert(retryState.arm9.registers[15] == 4U);
     const auto followingSlice = retryRunner.run(retryState, arm9Module,
             arm11Module, retryArm9Bus, retryArm11Bus, retryInputs, 1U);
     assert(!followingSlice.stopped && followingSlice.slicesCompleted == 1U);
+    assert(followingSlice.arm9Cycles == 0U && followingSlice.arm11Cycles == 2U);
     assert(followingSlice.lastCpu == CpuId::Arm11);
-    assert(retryState.arm11.registers[15] == 4U);
+    assert(retryState.arm11.registers[15] == 8U);
 
     // Four bounded slices must alternate ARM9/ARM11 twice, with independent
     // PCs and two completed instructions per CPU.
