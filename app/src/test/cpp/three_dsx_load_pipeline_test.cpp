@@ -1,4 +1,5 @@
 #include "three_dsx_arm_memory.h"
+#include "three_dsx_arm_entry.h"
 
 #include <array>
 #include <cassert>
@@ -72,6 +73,28 @@ int main() {
     // Verify the relocated image through the ARM memory bridge.
     ThreeDsxArmMemoryView memory(info, buffers, bases);
     assert(memory.valid());
+
+    // Prepare a CPU entry state against the loaded image, then fetch the
+    // first instruction through the same mapped guest address space.
+    ArmCpuState entryState{};
+    assert(initializeThreeDsxArmEntry(
+            info, bases.code, 0U, ArmInstructionSetState::kA32, entryState) ==
+            ThreeDsxArmEntryStatus::kReady);
+    std::uint32_t entryPc = 0U;
+    assert(readArmRegister(entryState, kArmProgramCounter, entryPc));
+    assert(entryPc == bases.code);
+    std::uint32_t entryWord = 0U;
+    assert(memory.bus().read32(entryPc, entryWord));
+    assert(entryWord == readLe32(code.data()));
+
+    // Thumb entry uses the same mapped image but sets CPSR.T.
+    assert(initializeThreeDsxArmEntry(
+            info, bases.code, 2U, ArmInstructionSetState::kThumb, entryState) ==
+            ThreeDsxArmEntryStatus::kReady);
+    assert(readArmRegister(entryState, kArmProgramCounter, entryPc));
+    assert(entryPc == bases.code + 2U);
+    assert(readArmInstructionSetState(entryState) == ArmInstructionSetState::kThumb);
+
     std::uint32_t word = 0U;
     assert(memory.bus().read32(bases.code, word) && word == 0x00101000U);
     assert(memory.bus().read32(bases.code + 4U, word) && word == 0x00001FFCU);
