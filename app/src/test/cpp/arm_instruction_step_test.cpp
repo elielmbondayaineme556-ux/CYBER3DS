@@ -451,6 +451,29 @@ int main() {
     auto ho = executeArmThumbHalfwordTransfer(0x88CAU, CpuTarget::kArm11, half, hr, hw, &halfBus);
     assert(ho.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(half.registers == oddSnapshot.registers && half.cpsr == oddSnapshot.cpsr);
+    // Thumb signed loads: negative, positive, alignment and failed reads.
+    ArmCpuState signedState{};
+    writeArmInstructionSetState(signedState, ArmInstructionSetState::kThumb);
+    signedState.registers[1] = 0x1000U;
+    signedState.registers[2] = 3U;
+    byteBus.value = 0x80U;
+    auto sb = executeArmThumbSignedLoad(0x5688U, CpuTarget::kArm11, signedState, br, hr, &byteBus);
+    assert(sb.execution_status == ArmExecutionStatus::kExecuted && signedState.registers[0] == 0xFFFFFF80U);
+    byteBus.value = 0x7FU;
+    sb = executeArmThumbSignedLoad(0x5688U, CpuTarget::kArm9, signedState, br, hr, &byteBus);
+    assert(sb.execution_status == ArmExecutionStatus::kExecuted && signedState.registers[0] == 0x7FU);
+    signedState.registers[2] = 6U;
+    halfBus.value = 0x8001U;
+    auto sh = executeArmThumbSignedLoad(0x5E8AU, CpuTarget::kArm11, signedState, br, hr, &halfBus);
+    assert(sh.execution_status == ArmExecutionStatus::kExecuted && signedState.registers[2] == 0xFFFF8001U);
+    signedState.registers[2] = 1U;
+    const ArmCpuState signedSnapshot = signedState;
+    sh = executeArmThumbSignedLoad(0x5E8AU, CpuTarget::kArm11, signedState, br, hr, &halfBus);
+    assert(sh.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(signedState.registers == signedSnapshot.registers && signedState.cpsr == signedSnapshot.cpsr);
+    sb = executeArmThumbSignedLoad(0x5688U, CpuTarget::kArm11, signedState, br, hr, &byteBus);
+    assert(sb.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(signedState.registers == signedSnapshot.registers && signedState.cpsr == signedSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
