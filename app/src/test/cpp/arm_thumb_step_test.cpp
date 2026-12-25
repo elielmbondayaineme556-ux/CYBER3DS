@@ -514,5 +514,27 @@ int main() {
     result = executeArmThumbFetchedStep(0U, state, memory);
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[2] == 0x7F01U);
+    // Register-offset stores and loads use the original base and offset.
+    state.registers[1] = 8U;
+    state.registers[3] = 4U;
+    state.registers[0] = 0x12345678U;
+    assert(memory.write16(0U, 0x50C8U)); // STR r0, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    std::uint32_t regWord = 0U;
+    assert(memory.read32(12U, regWord) && regWord == 0x12345678U);
+    assert(memory.write16(0U, 0x58CAU)); // LDR r2, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0x12345678U);
+    assert(memory.write16(0U, 0x54C8U)); // STRB r0, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(memory.read32(12U, regWord) && regWord == 0x12345678U);
+    state.registers[0] = 0xABCDEF01U;
+    assert(memory.write16(0U, 0x52C8U)); // STRH r0, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(memory.read32(12U, regWord) && regWord == 0x1234EF01U);
     return 0;
 }
