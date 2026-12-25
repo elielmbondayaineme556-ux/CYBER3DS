@@ -47,7 +47,7 @@ int main() {
     const auto file = makeHomebrewImage();
     std::array<std::uint8_t, 8> code{};
     std::array<std::uint8_t, 4> readOnly{};
-    std::array<std::uint8_t, 4> data{};
+    std::array<std::uint8_t, 8> data{};
     const ThreeDsxSegmentBuffers buffers{
         code.data(), code.size(), readOnly.data(), readOnly.size(),
         data.data(), data.size()
@@ -116,7 +116,7 @@ int main() {
     put16(malformed, 76U, 2U); // skip beyond the last code word
     std::array<std::uint8_t, 8> rejectedCode{};
     std::array<std::uint8_t, 4> rejectedReadOnly{};
-    std::array<std::uint8_t, 4> rejectedData{};
+    std::array<std::uint8_t, 8> rejectedData{};
     const ThreeDsxSegmentBuffers rejectedBuffers{
         rejectedCode.data(), rejectedCode.size(),
         rejectedReadOnly.data(), rejectedReadOnly.size(),
