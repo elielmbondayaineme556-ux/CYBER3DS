@@ -752,6 +752,23 @@ int main() {
     assert(unknownRun.lastDispatch == ServiceDispatchStatus::kUnknownService);
     assert(unknownRun.completedCycles == 1U && unknownRun.dispatchedServices == 0U);
     assert(calls == 1U);
+    // Fresh entry rejects invalid budgets without changing the caller's CPU.
+    const auto beforeFresh = runnerCpu;
+    const auto invalidFresh = runPrototypeThreeDsxWithServices(info, buffers, bases,
+            &stack, 0U, ArmInstructionSetState::kA32, runnerCpu, runnerContext,
+            quiet.data(), quiet.size(), 0U, 0U, adapter);
+    assert(invalidFresh.status == PrototypeServiceRunStatus::kInvalidArguments);
+    assert(runnerCpu.registers == beforeFresh.registers && runnerCpu.cpsr == beforeFresh.cpsr);
+    assert(invalidFresh.dispatchedServices == 0U);
+    // Fresh entry can dispatch and continue through the next instruction.
+    data[0] = 't'; data[1] = 'e'; data[2] = 's'; data[3] = 't'; data[4] = 0U; data[5] = 0x5AU;
+    // The fresh entry starts with zeroed registers, so this case is rejected.
+    const auto fresh = runPrototypeThreeDsxWithServices(info, buffers, bases,
+            &stack, 0U, ArmInstructionSetState::kA32, runnerCpu, runnerContext,
+            quiet.data(), quiet.size(), 1U, 0U, adapter);
+    assert(fresh.status == PrototypeServiceRunStatus::kServiceRejected);
+    assert(fresh.lastDispatch == ServiceDispatchStatus::kInvalidName);
+    assert(calls == 1U);
     // A known service with a rejected payload must not resume guest execution.
     data[0] = 't'; data[1] = 'e'; data[2] = 's'; data[3] = 't'; data[4] = 0U;
     data[5] = 0U;
