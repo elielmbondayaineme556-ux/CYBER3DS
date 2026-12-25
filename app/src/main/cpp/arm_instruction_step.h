@@ -112,4 +112,8 @@ ArmInstructionStepResult executeArmThumbSpTransfer(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
         ArmReadWord rw, ArmWriteWord ww, void* context) noexcept;
 
+// Thumb ADR / ADD Rd, SP, #imm; ADD/SUB SP, #imm. Flags unchanged.
+ArmInstructionStepResult executeArmThumbAddressGenerate(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
