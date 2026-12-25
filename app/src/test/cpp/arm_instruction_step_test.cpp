@@ -83,6 +83,16 @@ int main() {
     assert(badMul.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(multiply.registers == multiplySnapshot.registers && multiply.cpsr == multiplySnapshot.cpsr);
 
+    const auto rejectMulWithoutMutation = [&](std::uint32_t encoding) {
+        const ArmCpuState before = multiply;
+        const auto result = executeArmA32Instruction(encoding, CpuTarget::kArm11, multiply);
+        assert(result.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+        assert(multiply.registers == before.registers && multiply.cpsr == before.cpsr);
+    };
+    rejectMulWithoutMutation(0xE0010291U); // MUL with Rd == Rm
+    rejectMulWithoutMutation(0xE0110291U); // MUL with reserved Rn field set
+    rejectMulWithoutMutation(0xE02F4291U); // MLA with Rn == PC
+
     // A32 long multiply: unsigned, signed, and accumulate variants.
     ArmCpuState longMultiply{};
     longMultiply.registers[2] = 0xFFFFFFFFU;
