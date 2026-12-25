@@ -167,12 +167,13 @@ int main() {
     }
 
     // Returning from FIQ to System restores the saved shared R8-R12 bank.
-    fiqBank->spsr = 0x1FU;
+    fiqBank->spsr = 0xA000003FU; // System + Thumb, preserving N/C flags.
     returnContext.userSystem.sp = 0x5100U;
     returnContext.userSystem.lr = 0x5200U;
     for (unsigned i = 0; i < 5; ++i) returnCpu.registers[8U + i] = 0xC000U + i;
-    assert(returnFromArmException(returnCpu, returnContext, 0x200U));
-    assert((returnCpu.cpsr & 0x1FU) == 0x1FU);
+    assert(returnFromArmException(returnCpu, returnContext, 0x203U));
+    assert(returnCpu.cpsr == 0xA000003FU);
+    assert(returnCpu.registers[15] == 0x202U); // Thumb return aligns to 2 bytes.
     assert(returnCpu.registers[13] == 0x5100U && returnCpu.registers[14] == 0x5200U);
     for (unsigned i = 0; i < 5; ++i) {
         assert(returnContext.fiqR8R12[i] == 0xC000U + i);
