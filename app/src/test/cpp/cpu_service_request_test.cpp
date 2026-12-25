@@ -28,5 +28,19 @@ int main() {
     cpu.registers[2] = 9;
     assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(calls == 1);
+    // A valid but unregistered service must not invoke the handler.
+    ram[0] = 'x'; ram[1] = 0;
+    cpu.registers[0] = 0; cpu.registers[1] = 4; cpu.registers[2] = 2;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kUnknownService);
+    assert(calls == 1);
+    // Empty payloads do not require a readable payload address.
+    ram[0] = 's'; ram[1] = 'v'; ram[2] = 'c'; ram[3] = 0;
+    cpu.registers[1] = 0xffffffffU; cpu.registers[2] = 0;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kHandlerRejected);
+    assert(calls == 1);
+    // Reject address wraparound before reading the payload.
+    cpu.registers[2] = 2;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(calls == 1);
     return 0;
 }
