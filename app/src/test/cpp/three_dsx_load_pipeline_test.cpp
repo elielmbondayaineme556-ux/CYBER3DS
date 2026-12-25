@@ -408,6 +408,7 @@ int main() {
     const auto irqResult = cpu.runInterruptAware(irqCpu, memory.bus(),
             irqContext, &irq, 1U, 1U, 0U);
     assert(irqResult.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(irqResult.lastStepStatus == ArmInterruptStepStatus::kInterruptTaken);
     assert(irqResult.completedCycles == 1U && irqResult.executedInstructions == 0U &&
            irqResult.takenExceptions == 1U);
     assert((irqCpu.cpsr & 0x1FU) == 0x12U);
