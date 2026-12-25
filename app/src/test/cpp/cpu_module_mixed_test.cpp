@@ -39,5 +39,15 @@ int main() {
     module.shutdown();
     assert(module.runMixed(cpu, memory, 1U).status ==
            ArmMixedProgramRunStatus::kInvalidTarget);
+    // The ARM9 adapter must also execute the supported A32 instruction.
+    assert(module.initialize({CpuTarget::kArm9}));
+    cpu.registers[kArmProgramCounter] = 64U;
+    cpu.registers[0] = 0U;
+    const auto arm9 = module.runMixed(cpu, memory, 1U);
+    assert(arm9.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(arm9.completedSteps == 1U);
+    assert(cpu.registers[0] == 16U);
+    assert(cpu.registers[kArmProgramCounter] == 68U);
+    module.shutdown();
     return 0;
 }
