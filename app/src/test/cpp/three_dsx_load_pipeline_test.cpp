@@ -346,5 +346,15 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(rejected.registers[i] == beforeRejected.registers[i]);
     assert(rejected.cpsr == beforeRejected.cpsr);
+    // A request above the hard cycle cap must be rejected before execution.
+    const auto overBudget = cpu.runInterruptAware(rejected, memory.bus(), rejectedContext,
+                                                   quiet.data(), 1U,
+                                                   kArmMaximumInterruptRunCycles + 1U, 0U);
+    assert(overBudget.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(overBudget.completedCycles == 0U && overBudget.executedInstructions == 0U &&
+           overBudget.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(rejected.registers[i] == beforeRejected.registers[i]);
+    assert(rejected.cpsr == beforeRejected.cpsr);
     return 0;
 }
