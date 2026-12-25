@@ -1,4 +1,5 @@
 #include "cpu_module.h"
+#include "arm_cpu_profile.h"
 #include "arm_cpu_state.h"
 #include "arm_memory_bus.h"
 #include "arm_mixed_program_run.h"
@@ -68,12 +69,29 @@ int main() {
     module.shutdown();
     assert(module.status().state == CpuModuleState::kNotInitialized);
     assert(module.status().target == CpuTarget::kUnknown);
+    // A stopped or unsupported module must not expose an architecture profile.
+    ArmCpuProfile profile{CpuTarget::kArm9, ArmArchitecture::kArmv5TE, "sentinel"};
+    assert(!module.architectureProfile(profile));
+    assert(profile.target == CpuTarget::kArm9);
+    assert(profile.architecture == ArmArchitecture::kArmv5TE);
+    assert(module.initialize({CpuTarget::kArm9}));
+    assert(module.architectureProfile(profile));
+    assert(profile.target == CpuTarget::kArm9);
+    assert(profile.architecture == ArmArchitecture::kArmv5TE);
+    assert(!module.initialize({CpuTarget::kUnknown}));
+    assert(!module.architectureProfile(profile));
+    assert(profile.target == CpuTarget::kArm9);
+    assert(profile.architecture == ArmArchitecture::kArmv5TE);
+    module.shutdown();
     // Recovery after a rejected target must permit a fresh valid execution.
     assert(module.initialize({CpuTarget::kArm11}));
     cpu.registers[kArmProgramCounter] = 64U;
     cpu.registers[0] = 0U;
     assert(module.status().state == CpuModuleState::kReadyForBoundedExecution);
     assert(module.status().target == CpuTarget::kArm11);
+    assert(module.architectureProfile(profile));
+    assert(profile.target == CpuTarget::kArm11);
+    assert(profile.architecture == ArmArchitecture::kArmv6K);
     const auto recovered = module.runMixed(cpu, memory, 1U);
     assert(recovered.status == ArmMixedProgramRunStatus::kStepLimitReached);
     assert(recovered.completedSteps == 1U);
