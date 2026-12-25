@@ -1,5 +1,6 @@
 #include "exefs_inspector.h"
 
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -49,6 +50,30 @@ int main() {
     assert(inspectExeFs(section, streamedInfo) == ExeFsStatus::kValid);
     assert(streamedInfo.fileCount == 1U);
     assert(streamedInfo.dataSizeBytes == 0x40U);
+
+    // A file reader exposes only the selected ExeFS payload without copying it.
+    image[0x200U] = 0xC3U;
+    image[0x201U] = 0x5AU;
+    MemoryByteSource fileSource(image.data(), image.size());
+    BoundedReader fileSection(fileSource, 0U, image.size());
+    ExeFsInfo fileInfo{};
+    assert(inspectExeFs(fileSection, fileInfo) == ExeFsStatus::kValid);
+    BoundedReader fileReader;
+    assert(createExeFsFileReader(fileSection, fileInfo, fileInfo.files[0], fileReader));
+    assert(fileReader.sizeBytes() == 0x20U);
+    std::array<std::uint8_t, 2U> payload{};
+    assert(fileReader.read(0U, payload.data(), payload.size()));
+    assert(payload[0] == 0xC3U && payload[1] == 0x5AU);
+
+    const auto preservedReaderSize = fileReader.sizeBytes();
+    ExeFsFile invalidFile = fileInfo.files[0];
+    invalidFile.offsetBytes = 0x40U;
+    assert(!createExeFsFileReader(fileSection, fileInfo, invalidFile, fileReader));
+    assert(fileReader.sizeBytes() == preservedReaderSize);
+    invalidFile = fileInfo.files[0];
+    invalidFile.present = false;
+    assert(!createExeFsFileReader(fileSection, fileInfo, invalidFile, fileReader));
+    assert(fileReader.sizeBytes() == preservedReaderSize);
 
     BoundedReader truncatedSection(source, 0U, 0x1FFU);
     assert(inspectExeFs(truncatedSection, streamedInfo) ==
