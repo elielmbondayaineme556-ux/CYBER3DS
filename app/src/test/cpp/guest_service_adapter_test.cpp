@@ -10,6 +10,7 @@ static bool handle(const std::uint8_t* p, std::size_t n, void* ctx) noexcept {
     for (std::size_t i = 0; i < n; ++i) c.sum += p[i];
     return true;
 }
+static bool reject(const std::uint8_t*, std::size_t, void*) noexcept { return false; }
 int main() {
     std::uint8_t ram[32] = {'t','e','s','t',0,1,2,3};
     ArmMemoryBus bus(ram, sizeof(ram));
@@ -53,6 +54,14 @@ int main() {
     assert(adapter.submit(bus, 0, 16, 8) == ServiceDispatchStatus::kDispatched);
     assert(counter.calls == 5 && counter.sum == 23);
     assert(adapter.submit(bus, 0, 16, 9) == ServiceDispatchStatus::kInvalidPayload);
+    assert(counter.calls == 5 && counter.sum == 23);
+    // Propagate unknown services and handler rejection without invoking the counter.
+    assert(bus.write8(20, 'n'));
+    assert(bus.write8(21, 'o'));
+    assert(bus.write8(22, 0));
+    assert(adapter.submit(bus, 20, 0, 0) == ServiceDispatchStatus::kUnknownService);
+    assert(bridge.registry().registerService("no", reject) == ServiceDispatchStatus::kDispatched);
+    assert(adapter.submit(bus, 20, 0, 0) == ServiceDispatchStatus::kHandlerRejected);
     assert(counter.calls == 5 && counter.sum == 23);
     return 0;
 }
