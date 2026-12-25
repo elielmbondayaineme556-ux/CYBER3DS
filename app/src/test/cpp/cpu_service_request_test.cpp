@@ -21,5 +21,12 @@ int main() {
     cpu.registers[1] = 15;
     assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(calls == 1);
+    cpu.registers[0] = 15;
+    cpu.registers[1] = 4;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidName);
+    cpu.registers[0] = 0;
+    cpu.registers[2] = 9;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(calls == 1);
     return 0;
 }
