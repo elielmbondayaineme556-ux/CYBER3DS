@@ -165,7 +165,7 @@ int main() {
             CpuTarget::kArm9, state, memory);
     assert(blxArm.executionStatus == ArmExecutionStatus::kExecuted);
     assert(blxArm.value == 0x44U);
-    assert(state.registers[14] == 0x205U);
+    assert(state.registers[14] == 0x204U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
     // BLX is rejected for an unknown CPU target without changing CPU state.
