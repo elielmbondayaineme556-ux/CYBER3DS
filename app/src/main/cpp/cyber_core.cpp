@@ -3,12 +3,18 @@
 #include "touch_input.h"
 #include "input_state.h"
 #include "input_snapshot.h"
+#include "audio_pcm_queue.h"
 #include <string>
+#include <cmath>
+#include <algorithm>
+#include <mutex>
 #include <jni.h>
 namespace cyber3ds {
 namespace {
 constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
+PcmQueue gAudioQueue{44100U, 1U};
+std::mutex gAudioMutex;
 TouchInput gTouchInput;
 InputState gInputState;
 }
@@ -146,4 +152,46 @@ Java_com_nexora_cyber3ds_MainActivity_nativeGetInputSnapshot(JNIEnv* env, jobjec
             + ", X=" + std::to_string(snapshot.touch.x)
             + ", Y=" + std::to_string(snapshot.touch.y);
     return env->NewStringUTF(message.c_str());
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeStartAudioTestTone(JNIEnv*, jobject) {
+    constexpr std::size_t sampleRate = 44100U;
+    constexpr std::size_t sampleCount = sampleRate / 2U;
+    constexpr double pi = 3.14159265358979323846;
+    std::int16_t samples[sampleCount];
+    for (std::size_t i = 0U; i < sampleCount; ++i) {
+        const double envelope = i < 220U
+                ? static_cast<double>(i) / 220.0
+                : (i >= sampleCount - 220U
+                    ? static_cast<double>(sampleCount - i) / 220.0 : 1.0);
+        const double wave = std::sin(2.0 * pi * 440.0 *
+                static_cast<double>(i) / static_cast<double>(sampleRate));
+        samples[i] = static_cast<std::int16_t>(wave * envelope * 5000.0);
+    }
+    std::lock_guard<std::mutex> lock(cyber3ds::gAudioMutex);
+    cyber3ds::gAudioQueue.clear();
+    return cyber3ds::gAudioQueue.push(samples, sampleCount) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeReadAudio(JNIEnv* env, jobject,
+        jshortArray output) {
+    if (output == nullptr) return 0;
+    const jsize length = env->GetArrayLength(output);
+    if (length <= 0) return 0;
+    jshort* samples = env->GetShortArrayElements(output, nullptr);
+    if (samples == nullptr) return 0;
+    std::size_t copied = 0U;
+    {
+        std::lock_guard<std::mutex> lock(cyber3ds::gAudioMutex);
+        copied = std::min<std::size_t>(static_cast<std::size_t>(length),
+                cyber3ds::gAudioQueue.queuedFrames());
+        if (copied > 0U) cyber3ds::gAudioQueue.pop(samples, copied);
+    }
+    if (copied < static_cast<std::size_t>(length)) {
+        std::fill(samples + copied, samples + length, static_cast<jshort>(0));
+    }
+    env->ReleaseShortArrayElements(output, samples, 0);
+    return static_cast<jint>(copied);
 }
