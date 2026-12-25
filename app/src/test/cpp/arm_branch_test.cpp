@@ -67,13 +67,13 @@ int main() {
     assert(state.registers[14] == 0x205U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
-    // BLX Rm can also enter ARM state; the return address remains Thumb-tagged.
+    // BLX Rm entering ARM state keeps an ARM-aligned return address.
     state.registers[4] = 0x00000144U;
     blx = executeArmA32BranchLinkExchange(
             0x300U, 0xF12FFF34U, CpuTarget::kArm9, state);
     assert(blx.status == ArmBranchStatus::kExecuted);
     assert(blx.targetAddress == 0x144U);
-    assert(state.registers[14] == 0x305U);
+    assert(state.registers[14] == 0x304U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
 
     // R15 is unpredictable as BLX Rm; reject it atomically.
