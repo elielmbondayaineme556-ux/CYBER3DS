@@ -124,6 +124,15 @@ int main() {
     assert(inspectRomFs(badTableReader, info) == RomFsStatus::kInvalidTableRange);
     assert(info.level3OffsetBytes == previousOffset);
 
+    // An empty intermediate table must not hide overlap with an earlier table.
+    auto overlappingTable = image;
+    put32(overlappingTable, 0x1000U + 0x18U, 0U);
+    put32(overlappingTable, 0x1000U + 0x1CU, 0x40U);
+    MemoryByteSource overlappingTableSource(overlappingTable.data(), overlappingTable.size());
+    BoundedReader overlappingTableReader(overlappingTableSource, 0U, overlappingTable.size());
+    assert(inspectRomFs(overlappingTableReader, info) == RomFsStatus::kInvalidTableRange);
+    assert(info.level3OffsetBytes == previousOffset);
+
     auto unsupported = image;
     put32(unsupported, 4U, 0x20000U);
     MemoryByteSource unsupportedSource(unsupported.data(), unsupported.size());
