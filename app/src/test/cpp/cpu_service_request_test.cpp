@@ -52,5 +52,11 @@ int main() {
     const auto validRegisters = cpu.registers;
     assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kDispatched);
     assert(calls == 2 && cpu.registers == validRegisters && cpu.cpsr == 0x30U);
+    // Invalid guest names must be rejected without dispatch or CPU mutation.
+    ram[0] = ' ';
+    cpu.registers[1] = 0xffffffffU;
+    const auto invalidRegisters = cpu.registers;
+    assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidName);
+    assert(calls == 2 && cpu.registers == invalidRegisters && cpu.cpsr == 0x30U);
     return 0;
 }
