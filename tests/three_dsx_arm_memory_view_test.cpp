@@ -50,4 +50,18 @@ int main() {
     stack.base = 0x200000;
     cyber3ds::ThreeDsxArmMemoryView restored(info,b,bases,&stack);
     assert(restored.valid());
+    // Stack must be writable, bounded, and independent from all image banks.
+    assert(restored.bus().write32(stack.base, 0xAABBCCDDU));
+    assert(stackStorage[0] == 0xDD && stackStorage[3] == 0xAA);
+    assert(restored.bus().read32(stack.base, value) && value == 0xAABBCCDDU);
+    assert(restored.bus().write32(stack.base + 4092U, 0x11223344U));
+    assert(!restored.bus().write32(stack.base + 4096U, 0U));
+    assert(!restored.bus().write32(stack.base + 4094U, 0U));
+    assert(stackStorage[4092] == 0x44 && stackStorage[4095] == 0x11);
+    cyber3ds::ThreeDsxStack badSize{stackStorage, 4095U, 0x200000U};
+    cyber3ds::ThreeDsxArmMemoryView sizeRejected(info,b,bases,&badSize);
+    assert(!sizeRejected.valid());
+    cyber3ds::ThreeDsxStack overflow{stackStorage, 4096U, 0xFFFFF000U};
+    cyber3ds::ThreeDsxArmMemoryView overflowRejected(info,b,bases,&overflow);
+    assert(!overflowRejected.valid());
 }
