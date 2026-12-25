@@ -595,5 +595,22 @@ int main() {
     assert(thumbCpu.registers[0] == 43U);
     assert(thumbCpu.registers[kArmProgramCounter] == bases.code + 4U);
     assert(readArmInstructionSetState(thumbCpu) == ArmInstructionSetState::kThumb);
+    // Thumb conditional branch after resuming: MOVS sets Z, BEQ skips a halfword.
+    code[0] = 0x00U; code[1] = 0x20U; // MOVS R0,#0
+    code[2] = 0x00U; code[3] = 0xD0U; // BEQ +0
+    code[4] = 0x11U; code[5] = 0x21U; // skipped MOVS R1,#17
+    code[6] = 0x22U; code[7] = 0x21U; // MOVS R1,#34
+    ArmCpuState branchCpu{};
+    ArmExceptionContext branchContext{};
+    const auto branchFirst = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kThumb, branchCpu, branchContext,
+            quiet.data(), quiet.size(), 1U, 0U);
+    assert(branchFirst.status == ThreeDsxSessionStatus::kBudgetReached);
+    const auto branchNext = resumeThreeDsxSession(info, buffers, bases,
+            branchCpu, branchContext, quiet.data(), quiet.size(), 2U, 0U);
+    assert(branchNext.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(branchNext.execution.executedInstructions == 2U);
+    assert(branchCpu.registers[1] == 34U);
+    assert(branchCpu.registers[kArmProgramCounter] == bases.code + 8U);
     return 0;
 }
