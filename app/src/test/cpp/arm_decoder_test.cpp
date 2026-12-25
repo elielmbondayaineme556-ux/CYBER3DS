@@ -107,6 +107,16 @@ int main() {
                 !armCpuProfileForTarget(CpuTarget::kArm9, nullptr),
                 "profil CPU inconnu ou pointeur nul rejeté");
 
+    const auto arm9Common = decodeArmA32(0xE0810102U, CpuTarget::kArm9);
+    const auto arm11Common = decodeArmA32(0xE0810102U, CpuTarget::kArm11);
+    ok &= check(arm9Common.status == ArmDecodeStatus::kDecoded &&
+                arm11Common.status == ArmDecodeStatus::kDecoded &&
+                arm9Common.operation == arm11Common.operation &&
+                arm9Common.rn == arm11Common.rn &&
+                arm9Common.rd == arm11Common.rd &&
+                arm9Common.rm == arm11Common.rm,
+                "instruction A32 commune décodée de façon cohérente sur ARM9 et ARM11");
+
     const auto repeat = decodeArmA32(0xE3A00001U, CpuTarget::kArm11);
     ok &= check(repeat.status == mov.status && repeat.operation == mov.operation &&
                 repeat.rd == mov.rd && repeat.immediate == mov.immediate,
