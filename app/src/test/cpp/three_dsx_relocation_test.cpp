@@ -170,5 +170,24 @@ int main() {
         cpu, exceptions, quiet, 1U, 2U, 0U, adapter);
     assert(invalidRun.status == PrototypeServiceRunStatus::kInvalidArguments);
     assert(invalidRun.completedCycles == 0U && calls == 13U);
+    // An unrecognized SVC must stop the loop without invoking a handler.
+    put32(svcImage, 56U, 0xEF00002AU);
+    put32(svcImage, 60U, 0xEF00002BU);
+    auto unknownSvc = prepareAndRunThreeDsxSession(svcImage.data(), svcImage.size(),
+        buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
+        quiet, 2U, 2U, 0U, nullptr, true);
+    assert(unknownSvc.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
+    cpu.registers[0] = bases.data;
+    cpu.registers[1] = bases.data + 2U;
+    cpu.registers[2] = 1U;
+    assert(handlePrototypeThreeDsxInterrupt(unknownSvc.session, prepared, buffers, bases,
+           nullptr, cpu, exceptions, adapter) == ServiceDispatchStatus::kDispatched);
+    assert(calls == 16U);
+    auto stopped = resumePrototypeThreeDsxWithServices(prepared, buffers, bases, nullptr,
+        cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
+    assert(stopped.status == PrototypeServiceRunStatus::kServiceRejected);
+    assert(stopped.completedCycles == 1U && stopped.dispatchedServices == 0U);
+    assert(stopped.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
+    assert(calls == 16U && (cpu.cpsr & 0x1FU) == 0x13U);
     return 0;
 }
