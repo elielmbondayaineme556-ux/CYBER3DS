@@ -101,4 +101,28 @@ inline ExeFsStatus inspectExeFs(const BoundedReader& section,
     return inspectExeFsHeader(header.data(), section.sizeBytes(), out);
 }
 
+
+// Creates a bounded zero-copy view of one validated ExeFS file. The file's
+// offset is relative to the data area following the fixed 0x200-byte header.
+inline bool createExeFsFileReader(const BoundedReader& section,
+                                 const ExeFsInfo& info,
+                                 const ExeFsFile& file,
+                                 BoundedReader& out) noexcept {
+    constexpr std::uint64_t kHeaderSize = 0x200U;
+    if (!section.valid() || section.source() == nullptr ||
+        section.sizeBytes() < kHeaderSize || !file.present ||
+        file.sizeBytes == 0U ||
+        info.dataSizeBytes > section.sizeBytes() - kHeaderSize ||
+        file.offsetBytes > info.dataSizeBytes ||
+        file.sizeBytes > info.dataSizeBytes - file.offsetBytes)
+        return false;
+
+    const std::uint64_t absoluteOffset =
+        section.baseOffset() + kHeaderSize + file.offsetBytes;
+    BoundedReader result(*section.source(), absoluteOffset, file.sizeBytes);
+    if (!result.valid()) return false;
+    out = result;
+    return true;
+}
+
 } // namespace cyber3ds
