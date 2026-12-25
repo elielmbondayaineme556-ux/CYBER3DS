@@ -158,6 +158,11 @@ int main() {
     std::array<std::uint8_t, 16U> aliasBacking{};
     ArmMemoryBus aliasGuard(aliasBacking.data(), 8U);
     assert(!aliasGuard.mapBank(aliasBacking.data() + 4U, 8U, 0x4000U, true));
+    // Reject a host range whose end would wrap uintptr_t. The synthetic
+    // pointer is never dereferenced because mapBank must reject it first.
+    auto* nearHostLimit = reinterpret_cast<std::uint8_t*>(UINTPTR_MAX - 3U);
+    assert(!aliasGuard.mapBank(nearHostLimit, 8U, 0x5000U, true));
+
     // Adjacent, non-overlapping host storage remains a valid second bank.
     assert(aliasGuard.mapBank(aliasBacking.data() + 8U, 8U, 0x4000U, false));
     assert(aliasGuard.write32(0U, 0xCAFEBABEU));
