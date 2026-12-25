@@ -452,4 +452,34 @@ ArmInstructionStepResult executeArmThumbHalfwordTransfer(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
 }
 
+
+ArmInstructionStepResult executeArmThumbSignedLoad(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadByte read_byte, ArmReadHalfword read_halfword, void* context) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    const auto opcode = instruction & 0xFE00U;
+    if (opcode != 0x5600U && opcode != 0x5E00U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const unsigned rm = (instruction >> 6U) & 7U;
+    const unsigned rn = (instruction >> 3U) & 7U, rd = instruction & 7U;
+    const std::uint32_t address = state.registers[rn] + state.registers[rm];
+    std::uint32_t value = 0U;
+    if (opcode == 0x5600U) {
+        std::uint8_t byte = 0U;
+        if (!read_byte || !read_byte(context, address, byte))
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        value = (byte & 0x80U) ? (0xFFFFFF00U | byte) : byte;
+    } else {
+        std::uint16_t half = 0U;
+        if ((address & 1U) != 0U || !read_halfword || !read_halfword(context, address, half))
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        value = (half & 0x8000U) ? (0xFFFF0000U | half) : half;
+    }
+    state.registers[rd] = value;
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
