@@ -806,5 +806,20 @@ int main() {
             processSamples.data(), processSamples.size(), 2U, 0U);
     assert(unknown.status == ThreeDsProcessStatus::kUnhandledSvc);
     assert(processCpu.registers[0] == 0U);
+    // Thumb SVC uses a different instruction encoding but the same process boundary.
+    code[0] = 0x03U; code[1] = 0xDFU; // SVC 3
+    code[2] = 0x07U; code[3] = 0x20U; // MOVS R0, #7
+    auto thumbExit = runThreeDsxProcessUntilSvc(info, buffers, bases, 0U,
+            ArmInstructionSetState::kThumb, processCpu, processExceptions,
+            processSamples.data(), processSamples.size(), 2U, 0U);
+    assert(thumbExit.status == ThreeDsProcessStatus::kExited);
+    assert(thumbExit.session.execution.completedCycles == 1U);
+    assert(processCpu.registers[0] == 0U);
+    code[0] = 0x04U; // SVC 4 is not implemented.
+    auto thumbUnknown = runThreeDsxProcessUntilSvc(info, buffers, bases, 0U,
+            ArmInstructionSetState::kThumb, processCpu, processExceptions,
+            processSamples.data(), processSamples.size(), 2U, 0U);
+    assert(thumbUnknown.status == ThreeDsProcessStatus::kUnhandledSvc);
+    assert(processCpu.registers[0] == 0U);
     return 0;
 }
