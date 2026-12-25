@@ -32,6 +32,12 @@ int main() {
     auto mla = executeArmA32Instruction(0xE0234291U, CpuTarget::kArm11, multiply); // MLA r3,r1,r2,r4
     assert(mla.execution_status == ArmExecutionStatus::kExecuted);
     assert(mla.value == 47U && multiply.registers[3] == 47U);
+
+    // MLA may reuse its accumulator register as the destination.
+    auto mlaInPlace = executeArmA32Instruction(
+            0xE0244291U, CpuTarget::kArm9, multiply); // MLA r4,r1,r2,r4
+    assert(mlaInPlace.execution_status == ArmExecutionStatus::kExecuted);
+    assert(mlaInPlace.value == 47U && multiply.registers[4] == 47U);
     auto muls = executeArmA32Instruction(0xE0100291U, CpuTarget::kArm11, multiply); // MULS r0,r1,r2
     assert(muls.execution_status == ArmExecutionStatus::kExecuted && muls.value == 42U);
     assert(!readArmStatusFlag(multiply, ArmStatusFlag::Negative));
