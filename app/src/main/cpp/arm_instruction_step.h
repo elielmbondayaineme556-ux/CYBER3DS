@@ -85,4 +85,13 @@ ArmInstructionStepResult executeArmThumbByteTransfer(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
         ArmReadByte read_byte, ArmWriteByte write_byte, void* context) noexcept;
 
+
+ // Thumb immediate LDRH/STRH, aligned addresses only. Bus writes must be
+ // atomic on failure. Loads zero-extend; R15 and flags remain unchanged.
+using ArmReadHalfword = bool (*)(void*, std::uint32_t, std::uint16_t&) noexcept;
+using ArmWriteHalfword = bool (*)(void*, std::uint32_t, std::uint16_t) noexcept;
+ArmInstructionStepResult executeArmThumbHalfwordTransfer(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadHalfword read_halfword, ArmWriteHalfword write_halfword, void* context) noexcept;
+
 }  // namespace cyber3ds
