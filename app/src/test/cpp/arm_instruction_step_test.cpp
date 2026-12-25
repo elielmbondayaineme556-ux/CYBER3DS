@@ -40,6 +40,17 @@ int main() {
     assert(unsupported.execution_status == ArmExecutionStatus::kInvalidInstruction);
     assert(state.registers[0U] == 12U);
 
+    // A failed condition or unsupported target must not mutate any register or CPSR.
+    const ArmCpuState snapshot = state;
+    const auto skippedAgain = executeArmA32Instruction(0x03A04009U, CpuTarget::kArm11, state);
+    assert(skippedAgain.execution_status == ArmExecutionStatus::kConditionFailed);
+    for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
+    assert(state.cpsr == snapshot.cpsr);
+    const auto rejected = executeArmA32Instruction(0xE0810002U, CpuTarget::kUnknown, state);
+    assert(rejected.decode_status == ArmDecodeStatus::kUnsupportedTarget);
+    for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
+    assert(state.cpsr == snapshot.cpsr);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
