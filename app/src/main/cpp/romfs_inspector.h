@@ -120,12 +120,21 @@ inline RomFsStatus inspectRomFs(const BoundedReader& section,
         if (info.tables[i].sizeBytes != 0U &&
             info.tables[i].offsetBytes < kLevel3HeaderSize)
             return RomFsStatus::kInvalidTableRange;
-        if (i != 0U && info.tables[i].sizeBytes != 0U &&
-            info.tables[i - 1U].sizeBytes != 0U &&
-            info.tables[i].offsetBytes <
-                static_cast<std::uint64_t>(info.tables[i - 1U].offsetBytes) +
-                info.tables[i - 1U].sizeBytes)
-            return RomFsStatus::kInvalidTableRange;
+        if (info.tables[i].sizeBytes != 0U) {
+            const std::uint64_t currentEnd =
+                static_cast<std::uint64_t>(info.tables[i].offsetBytes) +
+                info.tables[i].sizeBytes;
+            for (std::size_t previous = 0U; previous < i; ++previous) {
+                if (info.tables[previous].sizeBytes == 0U) continue;
+                const std::uint64_t previousBegin =
+                    info.tables[previous].offsetBytes;
+                const std::uint64_t previousEnd = previousBegin +
+                    info.tables[previous].sizeBytes;
+                if (info.tables[i].offsetBytes < previousEnd &&
+                    previousBegin < currentEnd)
+                    return RomFsStatus::kInvalidTableRange;
+            }
+        }
     }
 
     info.fileDataOffsetBytes = readRomFsLe32(level3.data() + 0x24U);
