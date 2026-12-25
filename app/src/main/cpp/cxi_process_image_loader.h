@@ -42,8 +42,30 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
         code.sizeBytes() == 0U || plan.compressedCode)
         return CxiImageLoadStatus::kInvalidInput;
 
+    const std::uintptr_t scratchAddress =
+        reinterpret_cast<std::uintptr_t>(scratch);
+    const std::uintptr_t destinationAddress =
+        reinterpret_cast<std::uintptr_t>(destination);
+    if ((scratchCapacity != 0U &&
+         scratchCapacity - 1U > UINTPTR_MAX - scratchAddress) ||
+        (destinationCapacity != 0U &&
+         destinationCapacity - 1U > UINTPTR_MAX - destinationAddress))
+        return CxiImageLoadStatus::kInvalidInput;
+    if (scratchCapacity != 0U && destinationCapacity != 0U) {
+        const bool overlaps = scratchAddress <= destinationAddress
+            ? destinationAddress - scratchAddress < scratchCapacity
+            : scratchAddress - destinationAddress < destinationCapacity;
+        if (overlaps) return CxiImageLoadStatus::kInvalidInput;
+    }
+
     std::uint64_t declaredCodeBytes = 0U;
     for (const auto& segment : plan.segments) {
+        if ((segment.byteSize == 0U) != (segment.pageCount == 0U) ||
+            segment.byteSize > segment.reservedBytes ||
+            (segment.byteSize != 0U &&
+             (segment.virtualAddress == 0U ||
+              (segment.virtualAddress & 0xFFFU) != 0U)))
+            return CxiImageLoadStatus::kInvalidInput;
         if (declaredCodeBytes > std::numeric_limits<std::uint64_t>::max() -
                                     segment.byteSize)
             return CxiImageLoadStatus::kSizeOverflow;
@@ -70,6 +92,9 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
     const std::size_t totalBytes = codeBytes + bssBytes;
     if (totalBytes > destinationCapacity)
         return CxiImageLoadStatus::kInsufficientDestination;
+    if (plan.totalReservedBytes != 0U &&
+        totalBytes > plan.totalReservedBytes)
+        return CxiImageLoadStatus::kInvalidInput;
 
     if (!code.read(0U, scratch, codeBytes))
         return CxiImageLoadStatus::kReadFailure;
