@@ -821,5 +821,15 @@ int main() {
             processSamples.data(), processSamples.size(), 2U, 0U);
     assert(thumbUnknown.status == ThreeDsProcessStatus::kUnhandledSvc);
     assert(processCpu.registers[0] == 0U);
+    // The service runner must stop at ExitProcess, before the following MOV.
+    code[0] = 0x03U; code[1] = 0U; code[2] = 0U; code[3] = 0xEFU;
+    code[4] = 0x07U; code[5] = 0U; code[6] = 0xA0U; code[7] = 0xE3U;
+    const auto serviceExit = runPrototypeThreeDsxWithServices(info, buffers, bases,
+            &stack, 0U, ArmInstructionSetState::kA32, processCpu, processExceptions,
+            processSamples.data(), processSamples.size(), 2U, 0U, adapter);
+    assert(serviceExit.status == PrototypeServiceRunStatus::kProcessExited);
+    assert(serviceExit.completedCycles == 1U && serviceExit.dispatchedServices == 0U);
+    assert(processCpu.registers[0] == 0U);
+    assert(serviceExit.lastSession.execution.lastSoftwareInterruptImmediate == 0x03U);
     return 0;
 }

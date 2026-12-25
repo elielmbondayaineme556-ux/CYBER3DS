@@ -20,6 +20,8 @@ ServiceDispatchStatus submitThreeDsxServiceRequest(
 }
 // Reserved synthetic SVC number; not a Nintendo kernel service number.
 constexpr std::uint32_t kPrototypeServiceImmediate = 0x2AU;
+// ExitProcess terminates the prototype without resuming guest execution.
+constexpr std::uint32_t kPrototypeExitProcessImmediate = 0x03U;
 // Host-only prototype: handle a yielded SVC using the existing synthetic
 // r0/r1/r2 convention. This is not the Nintendo 3DS kernel SVC/IPC ABI.
 // Validate exception return before invoking a potentially stateful handler.
@@ -47,7 +49,7 @@ ServiceDispatchStatus handlePrototypeThreeDsxInterrupt(
     return status;
 }
 // Resume an initialized prototype with one shared cycle budget.
-enum class PrototypeServiceRunStatus { kBudgetReached, kSessionStopped, kServiceRejected, kInvalidArguments };
+enum class PrototypeServiceRunStatus { kBudgetReached, kSessionStopped, kServiceRejected, kInvalidArguments, kProcessExited };
 struct PrototypeServiceRunResult {
     PrototypeServiceRunStatus status;
     std::uint32_t completedCycles;
@@ -89,6 +91,12 @@ PrototypeServiceRunResult resumePrototypeThreeDsxWithServices(
         }
         if (out.lastSession.status != ThreeDsxSessionStatus::kSoftwareInterrupt) {
             out.status = PrototypeServiceRunStatus::kSessionStopped;
+            return out;
+        }
+        if (out.lastSession.execution.lastSoftwareInterruptImmediate == kPrototypeExitProcessImmediate &&
+            out.lastSession.execution.lastStepStatus == ArmInterruptStepStatus::kSoftwareInterruptTaken &&
+            (cpu.cpsr & 0x1FU) == 0x13U) {
+            out.status = PrototypeServiceRunStatus::kProcessExited;
             return out;
         }
         out.lastDispatch = handlePrototypeThreeDsxInterrupt(out.lastSession,
