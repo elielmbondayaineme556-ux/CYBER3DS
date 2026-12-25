@@ -16,7 +16,90 @@ static void put64(std::vector<std::uint8_t>& b, std::size_t p, std::uint64_t v) 
     put32(b, p + 4U, static_cast<std::uint32_t>(v >> 32U));
 }
 
-int main() {
+static void testNestedRomFsPath() {
+    std::vector<std::uint8_t> bytes(0x2000U, 0U);
+    bytes[0]='I'; bytes[1]='V'; bytes[2]='F'; bytes[3]='C';
+    put32(bytes, 4U, 0x10000U);
+    put64(bytes, 0x3CU, 0x1000U);
+    put64(bytes, 0x44U, 0x1000U);
+    put32(bytes, 0x4CU, 12U);
+
+    const std::size_t h = 0x1000U;
+    put32(bytes, h, 0x28U);
+    put32(bytes, h + 4U, 0x28U); put32(bytes, h + 8U, 0U);
+    put32(bytes, h + 0x0CU, 0x28U); put32(bytes, h + 0x10U, 0x3CU);
+    put32(bytes, h + 0x14U, 0x64U); put32(bytes, h + 0x18U, 0U);
+    put32(bytes, h + 0x1CU, 0x64U); put32(bytes, h + 0x20U, 0x30U);
+    put32(bytes, h + 0x24U, 0x94U);
+
+    // Root record points to the child directory record at offset 0x18.
+    const std::size_t root = h + 0x28U;
+    put32(bytes, root, 0xFFFFFFFFU);
+    put32(bytes, root + 4U, 0xFFFFFFFFU);
+    put32(bytes, root + 8U, 0x18U);
+    put32(bytes, root + 0x0CU, 0xFFFFFFFFU);
+    put32(bytes, root + 0x10U, 0xFFFFFFFFU);
+    put32(bytes, root + 0x14U, 0U);
+
+    // Child directory "assets" has one child file at file-record offset 0.
+    const std::size_t child = h + 0x40U;
+    put32(bytes, child, 0U);
+    put32(bytes, child + 4U, 0xFFFFFFFFU);
+    put32(bytes, child + 8U, 0xFFFFFFFFU);
+    put32(bytes, child + 0x0CU, 0U);
+    put32(bytes, child + 0x10U, 0xFFFFFFFFU);
+    put32(bytes, child + 0x14U, 12U);
+    const char16_t directoryName[] = {u'a',u's',u's',u'e',u't',u's'};
+    for (std::size_t i = 0U; i < 6U; ++i) {
+        bytes[h + 0x58U + i * 2U] =
+            static_cast<std::uint8_t>(directoryName[i]);
+        bytes[h + 0x59U + i * 2U] = 0U;
+    }
+
+    // File "data.bin" belongs to directory record 0x18.
+    const std::size_t file = h + 0x64U;
+    put32(bytes, file, 0x18U);
+    put32(bytes, file + 4U, 0xFFFFFFFFU);
+    put64(bytes, file + 8U, 0U);
+    put64(bytes, file + 0x10U, 4U);
+    put32(bytes, file + 0x18U, 0xFFFFFFFFU);
+    put32(bytes, file + 0x1CU, 16U);
+    const char16_t fileName[] =
+        {u'd',u'a',u't',u'a',u'.',u'b',u'i',u'n'};
+    for (std::size_t i = 0U; i < 8U; ++i) {
+        bytes[h + 0x84U + i * 2U] =
+            static_cast<std::uint8_t>(fileName[i]);
+        bytes[h + 0x85U + i * 2U] = 0U;
+    }
+    bytes[h + 0x94U] = 0x11U;
+    bytes[h + 0x95U] = 0x22U;
+    bytes[h + 0x96U] = 0x33U;
+    bytes[h + 0x97U] = 0x44U;
+
+    MemoryByteSource source(bytes.data(), bytes.size());
+    BoundedReader section(source, 0U, bytes.size());
+    RomFsInfo info{};
+    assert(inspectRomFs(section, info) == RomFsStatus::kValid);
+
+    const char16_t assets[] = {u'a',u's',u's',u'e',u't',u's'};
+    const char16_t dataBin[] =
+        {u'd',u'a',u't',u'a',u'.',u'b',u'i',u'n'};
+    const RomFsPathComponent path[] = {
+        {assets, 6U}, {dataBin, 8U}
+    };
+    RomFsFileRecord resolved{};
+    assert(resolveRomFsFilePath(section, info, 0U, path, 2U, resolved) ==
+           RomFsLookupStatus::kFound);
+    assert(resolved.dataSizeBytes == 4U);
+    BoundedReader payload;
+    assert(createRomFsFileReader(section, info, resolved, payload) ==
+           RomFsAccessStatus::kValid);
+    std::uint8_t actual[4]{};
+    assert(payload.read(0U, actual, sizeof(actual)));
+    assert(actual[0] == 0x11U && actual[3] == 0x44U);
+}
+
+int main() {\n    testNestedRomFsPath();
     std::vector<std::uint8_t> bytes(0x2000U, 0U);
     bytes[0]='I'; bytes[1]='V'; bytes[2]='F'; bytes[3]='C';
     put32(bytes, 4U, 0x10000U);
