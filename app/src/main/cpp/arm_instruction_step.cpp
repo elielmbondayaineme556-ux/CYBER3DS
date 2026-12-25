@@ -9,6 +9,23 @@ ArmInstructionStepResult executeArmA32Instruction(
         std::uint32_t instruction_word,
         CpuTarget target,
         ArmCpuState& state) noexcept {
+    // BLX immediate (A32, ARMv5+): unconditional branch to Thumb.
+    // R15 holds the current instruction address, not the pipelined PC.
+    if ((instruction_word & 0xFE000000U) == 0xFA000000U &&
+        (target == CpuTarget::kArm9 || target == CpuTarget::kArm11)) {
+        if (readArmInstructionSetState(state) != ArmInstructionSetState::kA32)
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        const std::uint32_t pc = state.registers[kArmProgramCounter];
+        std::uint32_t offset = ((instruction_word & 0x00FFFFFFU) << 2U) |
+                               ((instruction_word >> 23U) & 2U);
+        if ((offset & 0x02000000U) != 0U) offset |= 0xFC000000U;
+        const std::uint32_t destination = pc + 8U + offset;
+        state.registers[14] = pc + 4U;
+        writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+        state.registers[kArmProgramCounter] = destination;
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
+    }
+
     // BLX Rm (ARMv5+): read the target before updating LR, including Rm == LR.
     if ((instruction_word & 0x0FFFFFF0U) == 0x012FFF30U &&
         (target == CpuTarget::kArm9 || target == CpuTarget::kArm11) &&
