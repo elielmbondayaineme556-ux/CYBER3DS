@@ -679,6 +679,28 @@ int main() {
     ar = executeArmThumbAddressGenerate(0xA101U, CpuTarget::kArm11, ag);
     assert(ar.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(ag.registers == armSnapshot.registers && ag.cpsr == armSnapshot.cpsr);
+    // Signed long-multiply boundaries and 64-bit accumulator wraparound.
+    ArmCpuState signedEdges{};
+    signedEdges.registers[2] = 0x80000000U; // INT32_MIN
+    signedEdges.registers[3] = 0xFFFFFFFFU; // -1
+    auto signedBoundary = executeArmA32Instruction(
+            0xE0D10392U, CpuTarget::kArm11, signedEdges); // SMULLS r1,r0,r2,r3
+    assert(signedBoundary.execution_status == ArmExecutionStatus::kExecuted);
+    assert(signedEdges.registers[0] == 0x80000000U && signedEdges.registers[1] == 0U);
+    assert(!readArmStatusFlag(signedEdges, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(signedEdges, ArmStatusFlag::Zero));
+
+    signedEdges.registers[2] = 1U;
+    signedEdges.registers[3] = 1U;
+    signedEdges.registers[1] = 0xFFFFFFFFU;
+    signedEdges.registers[0] = 0xFFFFFFFFU;
+    auto wrapSmlals = executeArmA32Instruction(
+            0xE0F10392U, CpuTarget::kArm9, signedEdges); // SMLALS r1,r0,r2,r3
+    assert(wrapSmlals.execution_status == ArmExecutionStatus::kExecuted);
+    assert(signedEdges.registers[0] == 0U && signedEdges.registers[1] == 0U);
+    assert(readArmStatusFlag(signedEdges, ArmStatusFlag::Zero));
+    assert(!readArmStatusFlag(signedEdges, ArmStatusFlag::Negative));
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
