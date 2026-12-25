@@ -317,6 +317,26 @@ int main() {
     auto invalidShift = executeArmThumbShiftImmediate(0x1800U, CpuTarget::kArm11, si);
     assert(invalidShift.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
     assert(si.registers == siSnapshot.registers && si.cpsr == siSnapshot.cpsr);
+
+    // Thumb three-operand ADD/SUB: register and immediate forms.
+    ArmCpuState ts{};
+    writeArmInstructionSetState(ts, ArmInstructionSetState::kThumb);
+    ts.registers[1] = 0x7FFFFFFFU;
+    ts.registers[2] = 1U;
+    auto tadd = executeArmThumbAddSubtract(0x1888U, CpuTarget::kArm11, ts);
+    assert(tadd.value == 0x80000000U && ts.registers[0] == tadd.value);
+    assert(readArmStatusFlag(ts, ArmStatusFlag::Overflow));
+    assert(!readArmStatusFlag(ts, ArmStatusFlag::Carry));
+    auto tsub = executeArmThumbAddSubtract(0x1A88U, CpuTarget::kArm9, ts);
+    assert(tsub.value == 0x7FFFFFFEU && readArmStatusFlag(ts, ArmStatusFlag::Carry));
+    auto tiadd = executeArmThumbAddSubtract(0x1C48U, CpuTarget::kArm11, ts);
+    assert(tiadd.value == 0x80000000U && readArmStatusFlag(ts, ArmStatusFlag::Overflow));
+    auto tisub = executeArmThumbAddSubtract(0x1E48U, CpuTarget::kArm11, ts);
+    assert(tisub.value == 0x7FFFFFFEU);
+    const ArmCpuState tsSnapshot = ts;
+    auto bad = executeArmThumbAddSubtract(0x2000U, CpuTarget::kArm11, ts);
+    assert(bad.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(ts.registers == tsSnapshot.registers && ts.cpsr == tsSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
