@@ -38,6 +38,20 @@ int main() {
     assert(!cyber3ds::readArmStatusFlag(state, ArmStatusFlag::Negative));
     assert(cyber3ds::readArmStatusFlag(state, ArmStatusFlag::Zero));
 
+    using cyber3ds::ArmProcessorMode;
+    assert(!cyber3ds::isArmProcessorPrivileged(state));
+    assert(cyber3ds::writeArmProcessorMode(state, ArmProcessorMode::kSupervisor));
+    assert(cyber3ds::isArmProcessorPrivileged(state));
+    assert(cyber3ds::writeArmProcessorMode(state, ArmProcessorMode::kUser));
+    assert(!cyber3ds::isArmProcessorPrivileged(state));
+    assert(cyber3ds::writeArmProcessorMode(state, ArmProcessorMode::kFiq));
+    assert(cyber3ds::isArmProcessorPrivileged(state));
+    const auto savedCpsr = state.cpsr;
+    assert(!cyber3ds::writeArmProcessorMode(
+            state, static_cast<ArmProcessorMode>(0x16U)));
+    assert(state.cpsr == savedCpsr);
+    assert(!cyber3ds::isValidArmProcessorMode(0x16U));
+
     std::cout << "ARM CPU state tests passed\n";
     return 0;
 }
