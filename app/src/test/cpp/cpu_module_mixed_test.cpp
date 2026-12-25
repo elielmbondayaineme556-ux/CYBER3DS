@@ -57,5 +57,14 @@ int main() {
     assert(cpu.registers[kArmProgramCounter] == 68U);
     assert(cpu.registers[0] == 16U);
     module.shutdown();
+    // Reinitializing a ready module with an invalid target must revoke readiness.
+    assert(module.initialize({CpuTarget::kArm11}));
+    assert(!module.initialize({CpuTarget::kUnknown}));
+    const auto revoked = module.runMixed(cpu, memory, 1U);
+    assert(revoked.status == ArmMixedProgramRunStatus::kInvalidTarget);
+    assert(revoked.completedSteps == 0U);
+    assert(cpu.registers[kArmProgramCounter] == 68U);
+    assert(cpu.registers[0] == 16U);
+    module.shutdown();
     return 0;
 }
