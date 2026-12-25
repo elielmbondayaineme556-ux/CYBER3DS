@@ -31,7 +31,7 @@ jobs:
           /tmp/permissions_test
       - name: Verify complete 3DSX load, relocation, and ARM memory pipeline
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/three_dsx_load_pipeline_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/three_dsx_pipeline_test
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/three_dsx_load_pipeline_test.cpp app/src/main/cpp/gpu_command_processor.cpp app/src/main/cpp/gpu_rasterizer.cpp app/src/main/cpp/framebuffer.cpp app/src/main/cpp/texture_sampler.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/three_dsx_pipeline_test
           /tmp/three_dsx_pipeline_test
       - name: Verify validated 3DSX ARM entry initialization
         run: |
