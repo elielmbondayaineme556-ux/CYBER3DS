@@ -513,5 +513,19 @@ int main() {
     assert(badSession.execution.status == ArmInterruptRunStatus::kInvalidArguments);
     assert(sessionCpu.registers[0] == savedSession.registers[0]);
     assert(sessionCpu.registers[kArmProgramCounter] == savedSession.registers[kArmProgramCounter]);
+    // Resume without resetting registers or the program counter.
+    code[4] = 0x01U; code[5] = 0x00U; code[6] = 0x80U; code[7] = 0xE2U; // ADD R0,R0,#1
+    const auto resumed = resumeThreeDsxSession(info, buffers, bases,
+            sessionCpu, sessionExceptions, quiet.data(), quiet.size(), 1U, 0U);
+    assert(resumed.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(resumed.execution.executedInstructions == 1U);
+    assert(sessionCpu.registers[0] == 43U);
+    assert(sessionCpu.registers[kArmProgramCounter] == bases.code + 8U);
+    const auto beforeResume = sessionCpu;
+    const auto rejectedResume = resumeThreeDsxSession(info, buffers, bases,
+            sessionCpu, sessionExceptions, nullptr, 0U, 1U, 0U);
+    assert(rejectedResume.execution.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(sessionCpu.registers[0] == beforeResume.registers[0]);
+    assert(sessionCpu.registers[kArmProgramCounter] == beforeResume.registers[kArmProgramCounter]);
     return 0;
 }
