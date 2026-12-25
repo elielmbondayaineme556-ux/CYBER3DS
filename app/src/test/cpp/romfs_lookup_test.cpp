@@ -76,6 +76,13 @@ int main() {
     assert(resolveRomFsFilePath(section, info, 0U, rootFilePath, 1U,
                                 pathFound) == RomFsLookupStatus::kFound);
     assert(pathFound.dataSizeBytes == 4U);
+    const std::uint64_t preservedSize = pathFound.dataSizeBytes;
+    assert(resolveRomFsFilePath(section, info, 0U, nullptr, 0U,
+                                pathFound) == RomFsLookupStatus::kInvalidMetadata);
+    const RomFsPathComponent emptyComponent[] = {{nullptr, 0U}};
+    assert(resolveRomFsFilePath(section, info, 0U, emptyComponent, 1U,
+                                pathFound) == RomFsLookupStatus::kInvalidMetadata);
+    assert(pathFound.dataSizeBytes == preservedSize);
     BoundedReader payload;
     assert(createRomFsFileReader(section, info, found, payload) ==
            RomFsAccessStatus::kValid);
