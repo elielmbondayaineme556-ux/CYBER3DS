@@ -29,6 +29,22 @@ int main() {
     assert(cpu.cpsr == 0xA000001FU && cpu.registers == beforeCorruptPlan);
     assert(ctx.userSystem.sp == 0U);
 
+    // A rejected transition into FIQ must not partially exchange R8-R12.
+    for (unsigned i = 0; i < 5; ++i) {
+        cpu.registers[8U + i] = 0x100U + i;
+        ctx.fiqR8R12[i] = 0x200U + i;
+        ctx.sharedR8R12[i] = 0x300U + i;
+    }
+    auto rejectedFiq = planArmException(
+            ArmExceptionKind::kFiq, 0U, cpu.cpsr, 0x304U);
+    rejectedFiq.newCpsr ^= 0x80000000U;
+    assert(!enterArmException(cpu, ctx, rejectedFiq));
+    for (unsigned i = 0; i < 5; ++i) {
+        assert(cpu.registers[8U + i] == 0x100U + i);
+        assert(ctx.fiqR8R12[i] == 0x200U + i);
+        assert(ctx.sharedR8R12[i] == 0x300U + i);
+    }
+
     plan = planArmException(ArmExceptionKind::kIrq, 0, cpu.cpsr, 0x304U);
     cpu.cpsr = 0U; // Invalid outgoing mode
     plan.savedCpsr = 0U;
