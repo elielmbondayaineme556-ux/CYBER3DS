@@ -369,6 +369,7 @@ int main() {
     const auto shortSamples = cpu.runInterruptAware(rejected, memory.bus(), rejectedContext,
                                                      quiet.data(), 1U, 2U, 0U);
     assert(shortSamples.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(shortSamples.lastStepStatus == ArmInterruptStepStatus::kStopped);
     assert(shortSamples.requestedCycles == 2U && shortSamples.completedCycles == 0U &&
            shortSamples.executedInstructions == 0U && shortSamples.takenExceptions == 0U);
     for (unsigned i = 0U; i < 16U; ++i)
