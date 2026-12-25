@@ -3,13 +3,27 @@
 #include <cstdint>
 
 namespace cyber3ds {
+namespace {
+
+std::size_t boundedBackingSize(std::uint8_t* data, std::size_t requested,
+                               std::uint32_t guestBase) noexcept {
+    if (data == nullptr || requested == 0U) return 0U;
+
+    const std::uint64_t guestCapacity = 0x100000000ULL - guestBase;
+    const std::size_t bounded = requested > guestCapacity
+        ? static_cast<std::size_t>(guestCapacity) : requested;
+    const std::uintptr_t hostBase = reinterpret_cast<std::uintptr_t>(data);
+    // Reject the complete backing range if host pointer arithmetic could wrap.
+    if (bounded == 0U || bounded - 1U > UINTPTR_MAX - hostBase) return 0U;
+    return bounded;
+}
+
+}  // namespace
 
 ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
                            const InputPort* inputPort, std::uint32_t inputPortBase,
                            std::uint32_t ramBase, bool writable) noexcept
-    : data_(data), sizeBytes_(data == nullptr ? 0U :
-          (sizeBytes > 0x100000000ULL - ramBase
-              ? static_cast<std::size_t>(0x100000000ULL - ramBase) : sizeBytes)),
+    : data_(data), sizeBytes_(boundedBackingSize(data, sizeBytes, ramBase)),
       inputPort_(inputPort), inputPortBase_(inputPortBase),
       ramBase_(ramBase), writable_(writable) {}
 
