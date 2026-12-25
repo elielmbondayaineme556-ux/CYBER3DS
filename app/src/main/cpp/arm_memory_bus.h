@@ -13,6 +13,15 @@ public:
     // remains caller-owned; all host and guest ranges are checked.
     bool mapBank(std::uint8_t* data, std::size_t sizeBytes,
                  std::uint32_t base, bool writable) noexcept;
+    struct BankMapping {
+        std::uint8_t* data;
+        std::size_t sizeBytes;
+        std::uint32_t base;
+        bool writable;
+    };
+    // All mappings succeed together, or the bus remains unchanged.
+    bool mapBanksAtomically(const std::array<BankMapping, 2U>& mappings,
+                            std::size_t count) noexcept;
     bool read8(std::uint32_t address, std::uint8_t& value) const noexcept;
     bool read16(std::uint32_t address, std::uint16_t& value) const noexcept;
     bool read32(std::uint32_t address, std::uint32_t& value) const noexcept;
