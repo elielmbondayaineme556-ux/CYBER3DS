@@ -23,11 +23,10 @@ int main() {
     putLe32(bytes.data() + 0x1A0U, 3U);
     putLe32(bytes.data() + 0x1A4U, 2U);
 
-    // SCI text segment: one page at 0x00100000, four bytes of code.
     putLe32(bytes.data() + 0x210U, 0x00100000U);
     putLe32(bytes.data() + 0x214U, 1U);
     putLe32(bytes.data() + 0x218U, 4U);
-    putLe32(bytes.data() + 0x21CU, 0x1000U); // stack size
+    putLe32(bytes.data() + 0x21CU, 0x1000U);
 
     std::memcpy(bytes.data() + 0x600U, ".code", 5U);
     putLe32(bytes.data() + 0x608U, 0U);
@@ -48,15 +47,39 @@ int main() {
     assert(plan.segments[0].reservedBytes == 0x1000U);
     assert(plan.stackSizeBytes == 0x1000U);
     assert(plan.totalReservedBytes == 0x2000U);
-
     const auto preservedTotal = plan.totalReservedBytes;
-    // Reject overlap and preserve the previously published plan.
+
+    // Reject overlapping segments without publishing a partial plan.
     putLe32(bytes.data() + 0x230U, 0x00100000U);
     putLe32(bytes.data() + 0x234U, 1U);
     putLe32(bytes.data() + 0x238U, 4U);
     assert(planReadableCxiProcess(executable, plan) ==
            CxiProcessPlanStatus::kOverlappingSegments);
     assert(plan.totalReservedBytes == preservedTotal);
+    putLe32(bytes.data() + 0x230U, 0U);
+    putLe32(bytes.data() + 0x234U, 0U);
+    putLe32(bytes.data() + 0x238U, 0U);
+
+    // Reject a code size that does not match the declared segment sizes.
+    putLe32(bytes.data() + 0x218U, 8U);
+    assert(planReadableCxiProcess(executable, plan) ==
+           CxiProcessPlanStatus::kCodeSizeMismatch);
+    assert(plan.totalReservedBytes == preservedTotal);
+    putLe32(bytes.data() + 0x218U, 4U);
+
+    // Reject invalid stack metadata.
+    putLe32(bytes.data() + 0x21CU, 0U);
+    assert(planReadableCxiProcess(executable, plan) ==
+           CxiProcessPlanStatus::kInvalidStack);
+    assert(plan.totalReservedBytes == preservedTotal);
+    putLe32(bytes.data() + 0x21CU, 0x1000U);
+
+    // Reject a segment whose page range would cross the 32-bit address space.
+    putLe32(bytes.data() + 0x210U, 0xFFFFF000U);
+    assert(planReadableCxiProcess(executable, plan) ==
+           CxiProcessPlanStatus::kInvalidSegment);
+    assert(plan.totalReservedBytes == preservedTotal);
+    putLe32(bytes.data() + 0x210U, 0x00100000U);
 
     // Compressed .code is explicitly rejected until a decoder is integrated.
     bytes[0x20DU] = 1U;
