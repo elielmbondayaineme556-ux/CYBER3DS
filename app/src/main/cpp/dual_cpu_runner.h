@@ -20,6 +20,9 @@ public:
             const auto slice = scheduler_.next();
             result.lastCpu = slice.cpu;
             if (!execute(slice, state.cpu(slice.cpu), state.exceptions(slice.cpu))) {
+                // A declined slice was not executed: keep it at the head of
+                // the queue so a later run resumes without skipping this CPU.
+                scheduler_.retry(slice.cpu);
                 result.stopped = true;
                 break;
             }
