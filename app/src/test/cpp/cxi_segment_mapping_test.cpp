@@ -1,0 +1,34 @@
+#include "cxi_segment_mapping.h"
+#include <cassert>
+#include <array>
+using namespace cyber3ds;
+int main() {
+    std::array<std::uint8_t, 4096> text{}, ro{}, data{};
+    text[0] = 0x42;
+    CxiProcessImagePlan p{};
+    p.segments[0] = {0x1000, 1, 4, 4096};
+    p.segments[1] = {0x3000, 1, 4, 4096};
+    p.segments[2] = {0x5000, 1, 4, 4096};
+    std::array<CxiSegmentBacking, 3> b{{{text.data(), text.size()},
+        {ro.data(), ro.size()}, {data.data(), data.size()}}};
+    ArmMemoryBus bus(nullptr, 0);
+    assert(mapCxiSegments(p, b, bus));
+    std::uint8_t value = 0;
+    assert(bus.read8(0x1000, value) && value == 0x42);
+    assert(!bus.write8(0x1000, 1));
+    assert(!bus.write8(0x3000, 1));
+    assert(bus.write8(0x5000, 7) && data[0] == 7);
+    assert(!bus.read8(0x2000, value));
+    auto bad = p;
+    bad.segments[2].virtualAddress = 0x1000;
+    assert(!mapCxiSegments(bad, b, bus));
+    assert(bus.read8(0x1000, value) && value == 0x42);
+    assert(bus.read8(0x5000, value) && value == 7);
+    auto alias = b;
+    alias[2] = alias[0];
+    assert(!mapCxiSegments(p, alias, bus));
+    auto shortBuffer = b;
+    shortBuffer[1].size = 4;
+    assert(!mapCxiSegments(p, shortBuffer, bus));
+    assert(bus.read8(0x5000, value) && value == 7);
+}
