@@ -67,4 +67,32 @@ int main() {
         0U, 0x3004U) == ArmInterruptDelivery::kMasked);
     assert(masked.cpu(CpuId::Arm9).registers[15] == 0x3000U);
     assert(masked.cpu(CpuId::Arm9).cpsr == 0x90U);
+
+    // The dispatcher prioritizes an unmasked FIQ and preserves the IRQ line.
+    DualCpuState dispatch{};
+    dispatch.cpu(CpuId::Arm9).cpsr = 0x10U;
+    dispatch.pending(CpuId::Arm9).irq = true;
+    dispatch.pending(CpuId::Arm9).fiq = true;
+    assert(dispatchPendingArmInterrupt(dispatch, CpuId::Arm9, 0U, 0x4004U)
+        == DualInterruptDispatch::kDelivered);
+    assert(!dispatch.pending(CpuId::Arm9).fiq);
+    assert(dispatch.pending(CpuId::Arm9).irq);
+    assert(dispatch.cpu(CpuId::Arm9).registers[15] == 0x1CU);
+
+    // After returning to an unmasked state, the retained IRQ can be delivered.
+    dispatch.cpu(CpuId::Arm9).cpsr = 0x10U;
+    assert(dispatchPendingArmInterrupt(dispatch, CpuId::Arm9, 0U, 0x4008U)
+        == DualInterruptDispatch::kDelivered);
+    assert(!dispatch.pending(CpuId::Arm9).irq);
+    assert(dispatch.cpu(CpuId::Arm9).registers[15] == 0x18U);
+
+    // A masked FIQ does not block an unmasked IRQ.
+    dispatch.cpu(CpuId::Arm11).cpsr = 0x50U; // FIQ masked, IRQ unmasked.
+    dispatch.pending(CpuId::Arm11).fiq = true;
+    dispatch.pending(CpuId::Arm11).irq = true;
+    assert(dispatchPendingArmInterrupt(dispatch, CpuId::Arm11, 0U, 0x5004U)
+        == DualInterruptDispatch::kDelivered);
+    assert(dispatch.pending(CpuId::Arm11).fiq);
+    assert(!dispatch.pending(CpuId::Arm11).irq);
+    assert(dispatch.cpu(CpuId::Arm11).registers[15] == 0x18U);
 }
