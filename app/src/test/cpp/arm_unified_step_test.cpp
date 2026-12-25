@@ -20,6 +20,49 @@ int main() {
     assert(add.executionStatus == ArmExecutionStatus::kExecuted);
     assert(add.value == 12U);
 
+    // Multiply instructions must also pass through the production unified dispatcher.
+    // MUL: 7 * 6 = 42, with no changes to the flags when S=0.
+    assert(writeArmRegister(state, 1U, 7U));
+    assert(writeArmRegister(state, 2U, 6U));
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(state, ArmStatusFlag::Overflow, true);
+    const auto mul = executeArmA32UnifiedStep(0xE0000291U,
+            CpuTarget::kArm9, state, memory);
+    assert(mul.kind == ArmUnifiedStepKind::kDataProcessing);
+    assert(mul.decodeStatus == ArmDecodeStatus::kDecoded);
+    assert(mul.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(mul.value == 42U && state.registers[0U] == 42U);
+    assert(readArmStatusFlag(state, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(state, ArmStatusFlag::Overflow));
+
+    // MLA adds the accumulator and writes the result through the same path.
+    assert(writeArmRegister(state, 4U, 5U));
+    const auto mla = executeArmA32UnifiedStep(0xE0234291U,
+            CpuTarget::kArm11, state, memory);
+    assert(mla.kind == ArmUnifiedStepKind::kDataProcessing);
+    assert(mla.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(mla.value == 47U && state.registers[3U] == 47U);
+
+    // UMULL writes both halves of the 64-bit result.
+    assert(writeArmRegister(state, 2U, 0xFFFFFFFFU));
+    assert(writeArmRegister(state, 3U, 2U));
+    const auto umull = executeArmA32UnifiedStep(0xE0810392U,
+            CpuTarget::kArm9, state, memory);
+    assert(umull.kind == ArmUnifiedStepKind::kDataProcessing);
+    assert(umull.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[0U] == 0xFFFFFFFEU);
+    assert(state.registers[1U] == 1U);
+
+    // A failed condition must leave both multiply destinations unchanged.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    assert(writeArmRegister(state, 0U, 0xA5A5A5A5U));
+    const auto beforeSkippedMul = state.registers;
+    const auto skippedMul = executeArmA32UnifiedStep(0x00000291U,
+            CpuTarget::kArm11, state, memory);
+    assert(skippedMul.kind == ArmUnifiedStepKind::kDataProcessing);
+    assert(skippedMul.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers == beforeSkippedMul);
+
     assert(writeArmRegister(state, 1U, 16U));
     assert(writeArmRegister(state, 2U, 0x12345678U));
     const auto store = executeArmA32UnifiedStep(0xE5812004U,
