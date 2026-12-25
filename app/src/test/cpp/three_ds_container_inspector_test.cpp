@@ -49,6 +49,18 @@ int main() {
     assert(ncch.exeFsOffsetBytes == 0x400U && ncch.exeFsSizeBytes == 0x400U);
     assert(ncch.romFsOffsetBytes == 0x800U && ncch.romFsSizeBytes == 0x400U);
 
+    MemoryByteSource ncchSource(content.data(), content.size());
+    BoundedReader ncchRegion(ncchSource, 0U, content.size());
+    NcchInfo streamedNcch{};
+    assert(inspectNcch(ncchRegion, streamedNcch) == ThreeDsContainerStatus::kValid);
+    assert(streamedNcch.exeFsOffsetBytes == 0x400U);
+    BoundedReader exeFsView(ncchSource, 0U, 0U);
+    assert(makeNcchExeFsReader(ncchRegion, streamedNcch, exeFsView));
+    assert(exeFsView.sizeBytes() == 0x400U && exeFsView.baseOffset() == 0x400U);
+    BoundedReader romFsView(ncchSource, 0U, 0U);
+    assert(makeNcchRomFsReader(ncchRegion, streamedNcch, romFsView));
+    assert(romFsView.sizeBytes() == 0x400U && romFsView.baseOffset() == 0x800U);
+
     auto invalidSection = content;
     put32(invalidSection, 0x1B0U, 7U);
     assert(inspectNcch(invalidSection.data(), invalidSection.size(), ncch) ==
