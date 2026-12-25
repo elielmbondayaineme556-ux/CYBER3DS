@@ -1,0 +1,87 @@
+#include "romfs_lookup.h"
+
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+using namespace cyber3ds;
+
+static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) {
+    for (unsigned i = 0U; i < 4U; ++i)
+        b[p + i] = static_cast<std::uint8_t>(v >> (i * 8U));
+}
+static void put64(std::vector<std::uint8_t>& b, std::size_t p, std::uint64_t v) {
+    put32(b, p, static_cast<std::uint32_t>(v));
+    put32(b, p + 4U, static_cast<std::uint32_t>(v >> 32U));
+}
+
+int main() {
+    std::vector<std::uint8_t> bytes(0x2000U, 0U);
+    bytes[0]='I'; bytes[1]='V'; bytes[2]='F'; bytes[3]='C';
+    put32(bytes, 4U, 0x10000U);
+    put64(bytes, 0x3CU, 0x1000U);
+    put64(bytes, 0x44U, 0x1000U);
+    put32(bytes, 0x4CU, 12U);
+    const std::size_t h = 0x1000U;
+    put32(bytes, h, 0x28U);
+    // Directory hash table, directory metadata, file hash table, file metadata.
+    put32(bytes, h + 4U, 0x28U); put32(bytes, h + 8U, 0U);
+    put32(bytes, h + 0x0CU, 0x28U); put32(bytes, h + 0x10U, 0x18U);
+    put32(bytes, h + 0x14U, 0x40U); put32(bytes, h + 0x18U, 0U);
+    put32(bytes, h + 0x1CU, 0x40U); put32(bytes, h + 0x20U, 0x24U);
+    put32(bytes, h + 0x24U, 0x64U);
+
+    // Root directory record: first child file is at offset 0; no child dirs.
+    const std::size_t dir = h + 0x28U;
+    put32(bytes, dir, 0xFFFFFFFFU);
+    put32(bytes, dir + 4U, 0xFFFFFFFFU);
+    put32(bytes, dir + 8U, 0xFFFFFFFFU);
+    put32(bytes, dir + 0x0CU, 0U);
+    put32(bytes, dir + 0x10U, 0xFFFFFFFFU);
+    put32(bytes, dir + 0x14U, 0U);
+
+    // One file named "game", with a four-byte payload.
+    const std::size_t file = h + 0x40U;
+    put32(bytes, file, 0U);
+    put32(bytes, file + 4U, 0xFFFFFFFFU);
+    put64(bytes, file + 8U, 0U);
+    put64(bytes, file + 0x10U, 4U);
+    put32(bytes, file + 0x18U, 0xFFFFFFFFU);
+    put32(bytes, file + 0x1CU, 8U);
+    const char16_t chars[4] = {u'g',u'a',u'm',u'e'};
+    for (std::size_t i=0U;i<4U;++i) {
+        bytes[file + 0x20U + i*2U] = static_cast<std::uint8_t>(chars[i]);
+        bytes[file + 0x21U + i*2U] = 0U;
+    }
+    bytes[h + 0x64U] = 0xA1U; bytes[h + 0x65U] = 0xB2U;
+    bytes[h + 0x66U] = 0xC3U; bytes[h + 0x67U] = 0xD4U;
+
+    MemoryByteSource source(bytes.data(), bytes.size());
+    BoundedReader section(source, 0U, bytes.size());
+    RomFsInfo info{};
+    assert(inspectRomFs(section, info) == RomFsStatus::kValid);
+
+    const char16_t wanted[4] = {u'g',u'a',u'm',u'e'};
+    RomFsFileRecord found{};
+    assert(findRomFsFileInDirectory(section, info, 0U, wanted, 4U, found) ==
+           RomFsLookupStatus::kFound);
+    assert(found.dataSizeBytes == 4U);
+    BoundedReader payload;
+    assert(createRomFsFileReader(section, info, found, payload) ==
+           RomFsAccessStatus::kValid);
+    std::uint8_t data[4]{};
+    assert(payload.read(0U, data, sizeof(data)));
+    assert(data[0] == 0xA1U && data[3] == 0xD4U);
+
+    const char16_t missing[3] = {u'n',u'o',u'p'};
+    assert(findRomFsFileInDirectory(section, info, 0U, missing, 3U, found) ==
+           RomFsLookupStatus::kNotFound);
+
+    const std::uint64_t originalSize = found.dataSizeBytes;
+    const char16_t invalidName[4] = {u'G',u'A',u'M',u'E'};
+    assert(findRomFsFileInDirectory(section, info, 0U, invalidName, 4U, found) ==
+           RomFsLookupStatus::kNotFound);
+    assert(found.dataSizeBytes == originalSize);
+    return 0;
+}
