@@ -86,6 +86,16 @@ int main() {
     assert(exHeader.systemControlInfo.sizeBytes() == 0x200U);
     assert(exHeader.accessControlInfo.sizeBytes() == 0x200U);
 
+    // A partition may be larger than the declared NCCH content. ExHeader
+    // views must stay inside the NCCH content boundary, not just the buffer.
+    auto truncatedNcchMetadata = ncch;
+    truncatedNcchMetadata.contentSizeBytes = 0x5FFU;
+    assert(inspectExHeader(ncchRegion, truncatedNcchMetadata, exHeader) ==
+           ExHeaderStatus::kInvalidDeclaredSize);
+    truncatedNcchMetadata.contentSizeBytes = 0U;
+    assert(inspectExHeader(ncchRegion, truncatedNcchMetadata, exHeader) ==
+           ExHeaderStatus::kInvalidDeclaredSize);
+
     // Failed NCCH inspection must not partially overwrite valid metadata.
     const auto savedContentSize = ncch.contentSizeBytes;
     const auto savedExeFsOffset = ncch.exeFsOffsetBytes;
