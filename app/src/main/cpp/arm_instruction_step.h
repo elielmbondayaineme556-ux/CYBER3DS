@@ -30,4 +30,9 @@ ArmInstructionStepResult executeArmThumbBranch(
 ArmInstructionStepResult executeArmThumbConditionalBranch(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+
+ // Thumb-1 BX/BLX register. Unsupported instructions leave state unchanged.
+ArmInstructionStepResult executeArmThumbExchange(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
