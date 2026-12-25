@@ -50,4 +50,9 @@ ArmInstructionStepResult executeArmThumbAlu(
 ArmInstructionStepResult executeArmThumbShiftImmediate(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+
+ // Thumb-1 three-operand ADD/SUB (register or imm3); R15 is not advanced.
+ArmInstructionStepResult executeArmThumbAddSubtract(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
