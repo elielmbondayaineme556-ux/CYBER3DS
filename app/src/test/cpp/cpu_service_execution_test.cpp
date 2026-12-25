@@ -57,5 +57,12 @@ int main() {
     state.arm11.registers[2] = 1;
     assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kHandlerRejected);
     assert(calls == 1);
+    // A rejected request must not prevent a later valid request.
+    state.arm11.registers[1] = 16;
+    state.arm11.registers[2] = 2;
+    assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kDispatched);
+    assert(calls == 2);
+    assert(state.arm11.registers[15] == before[15]);
+    assert(state.arm11.cpsr == 0x1fU && state.arm9.registers[0] == 123);
     return 0;
 }
