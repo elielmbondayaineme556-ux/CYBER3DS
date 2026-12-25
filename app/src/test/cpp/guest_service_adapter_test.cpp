@@ -68,5 +68,12 @@ int main() {
     assert(bus.write8(31, 'e'));
     assert(adapter.submit(bus, 30, 0, 0) == ServiceDispatchStatus::kInvalidName);
     assert(counter.calls == 5 && counter.sum == 23);
+    // Invalid names are rejected before any payload read, even if both are invalid.
+    assert(bus.write8(24, ' '));
+    assert(bus.write8(25, 0));
+    assert(adapter.submit(bus, 24, 32, 1) == ServiceDispatchStatus::kInvalidName);
+    assert(bus.write8(24, 0));
+    assert(adapter.submit(bus, 24, 32, 1) == ServiceDispatchStatus::kInvalidName);
+    assert(counter.calls == 5 && counter.sum == 23);
     return 0;
 }
