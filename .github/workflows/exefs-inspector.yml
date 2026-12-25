@@ -1,0 +1,16 @@
+name: ExeFS metadata regression
+on:
+  push:
+    branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run ExeFS inspector tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/exefs_inspector_test.cpp \
+            -o /tmp/exefs_inspector_test
+          /tmp/exefs_inspector_test
