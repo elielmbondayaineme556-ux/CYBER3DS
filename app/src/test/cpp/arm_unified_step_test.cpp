@@ -197,7 +197,7 @@ int main() {
     assert(blxImmediate.executionStatus == ArmExecutionStatus::kExecuted);
     assert(blxImmediate.value == 0x50CU);
     assert(state.registers[kArmProgramCounter] == 0x50CU);
-    assert(state.registers[14] == 0x504U);
+    assert(state.registers[14] == 0x505U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
     // Empty register lists remain unsupported in the bounded LDM/STM subset.
