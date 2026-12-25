@@ -32,6 +32,11 @@ ArmExecutionResult executeArmDataProcessing(
         return {ArmExecutionStatus::kInvalidInstruction, 0U};
     }
 
+    // This executor accepts A32 only; never interpret Thumb state as A32.
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kA32) {
+        return {ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    }
+
     if (instruction.operation != ArmDataOperation::kCmp &&
         instruction.operation != ArmDataOperation::kCmn &&
         instruction.operation != ArmDataOperation::kTst &&
