@@ -56,7 +56,6 @@ int main() {
     assert(invalidCpu.registers[13] == invalidSpBefore);
     assert(invalidCpu.registers[14] == invalidLrBefore);
     assert(irqBank->sp == 0x1111U && irqBank->lr == 0x2222U);
-}
 
     // Exception return aligns the restored PC to the restored instruction set.
     ArmCpuState armReturnCpu{};
