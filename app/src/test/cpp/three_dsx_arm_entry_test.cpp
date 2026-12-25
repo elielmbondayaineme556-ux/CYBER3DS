@@ -62,6 +62,17 @@ int main() {
             ArmInstructionSetState::kA32, state) ==
             ThreeDsxArmEntryStatus::kCodeAddressOverflow);
     assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+    // A segment may end at 2^32, but its final partial instruction must fail.
+    info.codeSize = 0x0FU;
+    assert(initializeThreeDsxArmEntry(info, 0xFFFFFFF0U, 0xCU,
+            ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kTruncatedInstruction);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+    info.codeSize = 0x10U;
+    assert(initializeThreeDsxArmEntry(info, 0xFFFFFFF0U, 0x10U,
+            ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kEntryOutsideCode);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
     // A segment ending exactly at the address-space boundary is valid.
     info.codeSize = 0x10U;
     assert(initializeThreeDsxArmEntry(info, 0xFFFFFFF0U, 0xCU,
