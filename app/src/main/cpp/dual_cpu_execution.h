@@ -84,6 +84,10 @@ public:
                 result.lastStatus = runResult.status;
                 if (runResult.status != ArmInterruptRunStatus::kCycleLimitReached ||
                     runResult.completedCycles != 1U) {
+                    // Keep the CPU with the incomplete slice at the head of
+                    // the schedule. Successfully completed cycles remain
+                    // committed; sampleOffset preserves the partial progress.
+                    scheduler_.retry(slice.cpu);
                     result.stopped = true;
                     return result;
                 }
