@@ -18,4 +18,28 @@ int main() {
     assert(second.status == ArmInterruptStepStatus::kInterruptTaken);
     assert(state.arm11.registers[15] == 24U && state.arm9.registers[15] == 24U);
     assert(state.arm9.registers[14] == 36U && state.arm11.registers[14] == 68U);
+
+    // Latched IRQ requests are delivered and consumed only by their owner.
+    DualCpuState pendingState{};
+    pendingState.arm9.cpsr = pendingState.arm11.cpsr = 0x1FU;
+    pendingState.arm9.registers[15] = 32U;
+    pendingState.arm11.registers[15] = 64U;
+    pendingState.pending(CpuId::Arm9).irq = true;
+    pendingState.pending(CpuId::Arm11).irq = true;
+    auto pendingIrq = stepDualCpu(CpuId::Arm9, pendingState, memory, {});
+    assert(pendingIrq.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(!pendingState.pending(CpuId::Arm9).irq);
+    assert(pendingState.pending(CpuId::Arm11).irq);
+    assert(pendingState.arm11.registers[15] == 64U);
+
+    // FIQ has priority; a pending IRQ remains latched for a later boundary.
+    DualCpuState priorityState{};
+    priorityState.arm9.cpsr = 0x1FU;
+    priorityState.arm9.registers[15] = 32U;
+    priorityState.pending(CpuId::Arm9).irq = true;
+    priorityState.pending(CpuId::Arm9).fiq = true;
+    auto priority = stepDualCpu(CpuId::Arm9, priorityState, memory, {});
+    assert(priority.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(!priorityState.pending(CpuId::Arm9).fiq);
+    assert(priorityState.pending(CpuId::Arm9).irq);
 }
