@@ -189,6 +189,8 @@ int main() {
     std::array<std::uint8_t, 9> emptyName{{'t','e','s','t','s','v','c','1',0}};
     ThreeDsxSegmentBuffers emptyBuffers{guestCode.data(),guestCode.size(),
         nullptr,0,emptyName.data(),emptyName.size()};
+    auto emptyInfo = requestInfo;
+    emptyInfo.dataSize = emptyName.size();
     PrototypeServiceBridge<1,8> emptyBridge;
     int emptyCalls = 0;
     assert(emptyBridge.registry().registerService("testsvc1",receiveEmptyPayload,&emptyCalls)
@@ -197,11 +199,11 @@ int main() {
     guestCpu.registers[0] = guestBases.data;
     guestCpu.registers[1] = 0xFFFFFFFFU;
     guestCpu.registers[2] = 0;
-    assert(submitThreeDsxServiceRequest(requestInfo,emptyBuffers,guestBases,
+    assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
         &guestStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kDispatched);
     assert(emptyCalls == 1);
     guestCpu.registers[2] = 2;
-    assert(submitThreeDsxServiceRequest(requestInfo,emptyBuffers,guestBases,
+    assert(submitThreeDsxServiceRequest(emptyInfo,emptyBuffers,guestBases,
         &guestStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(emptyCalls == 1);
 }
