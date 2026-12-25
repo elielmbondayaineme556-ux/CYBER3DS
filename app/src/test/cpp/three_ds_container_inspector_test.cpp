@@ -67,6 +67,11 @@ int main() {
     assert(makeNcchRomFsReader(ncchRegion, streamedNcch, romFsView));
     assert(romFsView.sizeBytes() == 0x400U && romFsView.baseOffset() == 0xA00U);
 
+    auto overlapsExHeader = content;
+    put32(overlapsExHeader, 0x1A0U, 2U);
+    assert(inspectNcch(overlapsExHeader.data(), overlapsExHeader.size(), ncch) ==
+           ThreeDsContainerStatus::kInvalidSection);
+
     auto invalidSection = content;
     put32(invalidSection, 0x1B0U, 7U);
     assert(inspectNcch(invalidSection.data(), invalidSection.size(), ncch) ==
