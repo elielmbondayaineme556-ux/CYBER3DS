@@ -27,4 +27,17 @@ int main() {
     assert(exceptionBankIndex(0x36U) == -1);
     assert(exceptionBankIndex(0x96U) == -1);
     assert(!exceptionBank(banks, 0x36U));
+
+    // Exhaustively verify all 32 architectural mode-field encodings.
+    // Only the five exception modes own a dedicated bank.
+    for (std::uint32_t mode = 0U; mode < 32U; ++mode) {
+        const int expected = mode == 0x11U ? 0 :
+                mode == 0x12U ? 1 :
+                mode == 0x13U ? 2 :
+                mode == 0x17U ? 3 :
+                mode == 0x1BU ? 4 : -1;
+        assert(exceptionBankIndex(mode) == expected);
+        // CPSR flags and the Thumb bit must not alter bank selection.
+        assert(exceptionBankIndex(mode | 0xF00000E0U) == expected);
+    }
 }
