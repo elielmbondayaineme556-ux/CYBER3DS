@@ -82,6 +82,24 @@ int main() {
         }
     }
 
+    // Exhaustive low-byte pairs at signed and unsigned boundaries.
+    for (std::uint32_t a = 0; a < 256U; ++a) {
+        for (std::uint32_t b = 0; b < 256U; ++b) {
+            for (unsigned carry = 0; carry < 2U; ++carry) {
+                const std::uint32_t left = 0x7FFFFF00U | a;
+                const std::uint32_t right = b;
+                const std::int64_t sum = signedValue(left) + signedValue(right) + carry;
+                const auto result = armAddWithCarry(left, right, carry != 0U);
+                assert(result.value == static_cast<std::uint32_t>(sum));
+                assert(result.overflow == (sum > 2147483647LL));
+                const std::int64_t diff = signedValue(left) - signedValue(right) - (1LL - carry);
+                const auto sub = armSubtractWithCarry(left, right, carry != 0U);
+                assert(sub.value == static_cast<std::uint32_t>(diff));
+                assert(sub.overflow == (diff < -2147483648LL || diff > 2147483647LL));
+            }
+        }
+    }
+
     std::cout << "ARM ALU arithmetic tests passed\\n";
     return 0;
 }
