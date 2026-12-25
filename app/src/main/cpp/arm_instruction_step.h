@@ -107,4 +107,9 @@ ArmInstructionStepResult executeArmThumbRegisterTransfer(
         ArmReadWord rw, ArmWriteWord ww, ArmReadByte rb, ArmWriteByte wb,
         ArmReadHalfword rh, ArmWriteHalfword wh, void* context) noexcept;
 
+// Thumb SP-relative word LDR/STR. Aligned accesses only; flags and R15 unchanged.
+ArmInstructionStepResult executeArmThumbSpTransfer(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadWord rw, ArmWriteWord ww, void* context) noexcept;
+
 }  // namespace cyber3ds
