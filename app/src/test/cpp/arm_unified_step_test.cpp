@@ -64,6 +64,16 @@ int main() {
     assert(ldrsh.value == 0xFFFF8001U);
     assert(readArmRegister(state, 5U, value) && value == 0xFFFF8001U);
 
+    // A condition-failed extra load must not alter its destination register.
+    assert(writeArmRegister(state, 6U, 0xCAFEBABEU));
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto skippedLdrh = executeArmA32UnifiedStep(0x01D160B0U,
+            CpuTarget::kArm11, state, memory);
+    assert(skippedLdrh.kind == ArmUnifiedStepKind::kMemoryTransfer);
+    assert(skippedLdrh.memoryStatus == ArmMemoryTransferStatus::kConditionFailed);
+    assert(skippedLdrh.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(readArmRegister(state, 6U, value) && value == 0xCAFEBABEU);
+
     const auto branch = executeArmA32UnifiedStep(0xEA000002U,
             CpuTarget::kArm11, state, memory);
     assert(branch.kind == ArmUnifiedStepKind::kBranch);
