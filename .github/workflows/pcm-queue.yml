@@ -33,3 +33,8 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/audio_pipeline_test.cpp -o /tmp/audio_pipeline_test
           /tmp/audio_pipeline_test
+
+      - name: Compile and run PCM rate adapter test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_rate_adapter_test.cpp -o /tmp/pcm_rate_adapter_test
+          /tmp/pcm_rate_adapter_test
