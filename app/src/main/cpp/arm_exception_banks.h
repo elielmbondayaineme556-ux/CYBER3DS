@@ -14,9 +14,9 @@ struct ArmExceptionBanks {
     std::array<ArmExceptionBank, 5> banks{};
 };
 inline int exceptionBankIndex(std::uint32_t mode) noexcept {
-    // Reject malformed CPSR values instead of aliasing them to a valid mode.
-    if (mode != (mode & 0x1FU)) return -1;
-    switch (mode) {
+    // Callers may pass either a mode value or the full CPSR. Validate the
+    // architectural mode field, while preserving valid CPSR flag/T bits.
+    switch (mode & 0x1FU) {
         case 0x11U: return 0; // FIQ
         case 0x12U: return 1; // IRQ
         case 0x13U: return 2; // supervisor
