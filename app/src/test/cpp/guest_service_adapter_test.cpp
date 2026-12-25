@@ -14,10 +14,10 @@ static bool reject(const std::uint8_t*, std::size_t, void*) noexcept { return fa
 int main() {
     std::uint8_t ram[32] = {'t','e','s','t',0,1,2,3};
     ArmMemoryBus bus(ram, sizeof(ram));
-    PrototypeServiceBridge<2, 8> bridge;
+    PrototypeServiceBridge<3, 8> bridge;
     Counter counter;
     assert(bridge.registry().registerService("test", handle, &counter) == ServiceDispatchStatus::kDispatched);
-    GuestServiceAdapter<2, 8> adapter(bridge);
+    GuestServiceAdapter<3, 8> adapter(bridge);
     assert(adapter.submit(bus, 0, 5, 3) == ServiceDispatchStatus::kDispatched);
     assert(counter.calls == 1 && counter.sum == 6);
     assert(adapter.submit(bus, 0, 0, 0) == ServiceDispatchStatus::kDispatched);
