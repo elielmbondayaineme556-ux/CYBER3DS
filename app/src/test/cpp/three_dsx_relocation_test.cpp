@@ -1,4 +1,4 @@
-#include "three_dsx_relocation.h"
+#include "three_dsx_prepared_session.h"
 
 #include <array>
 #include <cassert>
@@ -92,5 +92,25 @@ int main() {
     assert(failed.status == ThreeDsxPrepareStatus::kRelocationFailed && prepared.codeSize == 123U);
     auto invalid = prepareThreeDsxImage(nullptr, 0U, buffers, bases, prepared);
     assert(invalid.status == ThreeDsxPrepareStatus::kLoadFailed && prepared.codeSize == 123U);
+    // A synthetic image with two ARM instructions, no relocations.
+    auto executable = makeFile();
+    put32(executable, 32U, 0U);
+    put32(executable, 36U, 0U);
+    put32(executable, 56U, 0xE3A0002AU); // MOV R0,#42
+    put32(executable, 60U, 0xE2800001U); // ADD R0,R0,#1
+    ArmCpuState cpu{};
+    ArmExceptionContext exceptions{};
+    ArmInterruptLines quiet[2]{};
+    auto run = prepareAndRunThreeDsxSession(executable.data(), executable.size(),
+        buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
+        quiet, 2U, 2U, 0U);
+    assert(run.preparation.status == ThreeDsxPrepareStatus::kReady);
+    assert(run.session.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(cpu.registers[0] == 43U);
+    const auto saved = cpu;
+    auto rejected = prepareAndRunThreeDsxSession(nullptr, 0U, buffers, bases,
+        0U, ArmInstructionSetState::kA32, cpu, exceptions, quiet, 2U, 2U, 0U);
+    assert(rejected.preparation.status == ThreeDsxPrepareStatus::kLoadFailed);
+    assert(!rejected.sessionStarted && cpu.registers[0] == saved.registers[0]);
     return 0;
 }
