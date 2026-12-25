@@ -91,6 +91,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                 + std::to_string(static_cast<unsigned int>(inspected)) + ").";
         return env->NewStringUTF(message.c_str());
     }
+    bool bytesReleased = false;
     try {
         std::vector<std::uint8_t> code(info.codeSize);
         std::vector<std::uint8_t> readOnly(info.readOnlySize);
@@ -110,6 +111,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         cursor += alignPage(info.dataSize);
         if (cursor + kStackSize > kAddressLimit) {
             env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+            bytesReleased = true;
             return env->NewStringUTF("Image 3DSX trop grande pour l’espace mémoire de test.");
         }
         const cyber3ds::ThreeDsxStack stack{
@@ -120,6 +122,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         const auto prepared = cyber3ds::prepareThreeDsxImage(
                 bytes, static_cast<std::size_t>(length), buffers, bases, info);
         env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+        bytesReleased = true;
         if (prepared.status != cyber3ds::ThreeDsxPrepareStatus::kReady) {
             const std::string message = "Préparation 3DSX refusée. Chargement="
                     + std::to_string(static_cast<unsigned int>(prepared.loadStatus))
@@ -154,7 +157,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                   "Services 3DS complets et affichage du jeu non implémentés.";
         return env->NewStringUTF(message.c_str());
     } catch (const std::bad_alloc&) {
-        env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+        if (!bytesReleased) env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
         return env->NewStringUTF("Mémoire insuffisante pour préparer l’image 3DSX.");
     }
 }
