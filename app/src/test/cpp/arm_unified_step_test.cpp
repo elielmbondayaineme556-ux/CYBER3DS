@@ -177,6 +177,16 @@ int main() {
     assert(state.registers == blxBeforeRegisters);
     assert(state.cpsr == blxBeforeCpsr);
 
+    // BLX R15 is unpredictable and must be rejected without state changes.
+    state.registers[kArmProgramCounter] = 0x300U;
+    const auto blxPcRegistersBefore = state.registers;
+    const auto blxPcCpsrBefore = state.cpsr;
+    const auto blxPc = executeArmA32UnifiedStep(0xFF2FFF3FU,
+            CpuTarget::kArm11, state, memory);
+    assert(blxPc.executionStatus == ArmExecutionStatus::kInvalidInstruction);
+    assert(state.registers == blxPcRegistersBefore);
+    assert(state.cpsr == blxPcCpsrBefore);
+
     // Empty register lists remain unsupported in the bounded LDM/STM subset.
     const auto emptyMultiple = executeArmA32UnifiedStep(0xE8000000U,
             CpuTarget::kArm11, state, memory);
