@@ -12,7 +12,9 @@ struct ArmInstructionStepResult {
     std::uint32_t value;
 };
 
-// Decodes and executes exactly one supported A32 data-processing instruction.
+// Executes one supported A32 data-processing or immediate B/BL instruction.
+// For B/BL, R15 holds the current instruction address; a taken branch writes
+// the destination to R15. Other instructions do not advance R15.
 // This is not a fetch loop, full CPU, or game emulator.
 ArmInstructionStepResult executeArmA32Instruction(
         std::uint32_t instruction_word,
