@@ -445,6 +445,32 @@ int main() {
     assert(readArmRegister(state, 1U, value) && value == 4U);
     assert(readArmRegister(state, 2U, value) && value == 0xA0A0A0A0U);
     assert(readArmRegister(state, 3U, value) && value == 0xB0B0B0B0U);
+    // A32 extra transfers: unsigned halfword store/load and signed byte/halfword loads.
+    assert(writeArmRegister(state, 1U, 24U));
+    assert(writeArmRegister(state, 2U, 0x1234ABCDU));
+    const auto strh = executeArmA32MemoryTransfer(0xE1C120B0U, CpuTarget::kArm11, state, memory);
+    assert(strh.status == ArmMemoryTransferStatus::kExecuted && strh.address == 24U && !strh.load);
+    std::uint16_t halfValue = 0U;
+    assert(memory.read16(24U, halfValue) && halfValue == 0xABCDU);
+    const auto ldrh = executeArmA32MemoryTransfer(0xE1D130B0U, CpuTarget::kArm11, state, memory);
+    assert(ldrh.status == ArmMemoryTransferStatus::kExecuted && ldrh.load && ldrh.value == 0xABCDU);
+    assert(readArmRegister(state, 3U, value) && value == 0xABCDU);
+    assert(memory.write8(25U, 0x80U));
+    const auto ldrsb = executeArmA32MemoryTransfer(0xE1D140D1U, CpuTarget::kArm11, state, memory);
+    assert(ldrsb.status == ArmMemoryTransferStatus::kExecuted && ldrsb.value == 0xFFFFFF80U);
+    assert(readArmRegister(state, 4U, value) && value == 0xFFFFFF80U);
+    assert(memory.write16(26U, 0x8001U));
+    const auto ldrsh = executeArmA32MemoryTransfer(0xE1D150F2U, CpuTarget::kArm11, state, memory);
+    assert(ldrsh.status == ArmMemoryTransferStatus::kExecuted && ldrsh.value == 0xFFFF8001U);
+    assert(readArmRegister(state, 5U, value) && value == 0xFFFF8001U);
+    assert(writeArmRegister(state, 1U, 24U));
+    const auto postLdrh = executeArmA32MemoryTransfer(0xE0D130B2U, CpuTarget::kArm11, state, memory);
+    assert(postLdrh.status == ArmMemoryTransferStatus::kExecuted && postLdrh.address == 24U);
+    assert(readArmRegister(state, 1U, value) && value == 26U);
+    assert(writeArmRegister(state, 1U, 63U));
+    const auto badLdrh = executeArmA32MemoryTransfer(0xE1D130B0U, CpuTarget::kArm11, state, memory);
+    assert(badLdrh.status == ArmMemoryTransferStatus::kUnalignedAddress);
+    assert(readArmRegister(state, 1U, value) && value == 63U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
