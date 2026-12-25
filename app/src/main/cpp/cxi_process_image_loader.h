@@ -22,6 +22,7 @@ struct CxiLoadedProcessImage {
     std::size_t codeBytes{0U};
     std::size_t bssOffsetBytes{0U};
     std::size_t bssBytes{0U};
+    std::uint32_t bssVirtualAddress{0U};
 };
 
 enum class CxiImageLoadStatus : std::uint8_t {
@@ -38,7 +39,7 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
         std::uint8_t* destination, std::size_t destinationCapacity,
         CxiLoadedProcessImage& out) noexcept {
     if (!code.valid() || scratch == nullptr || destination == nullptr ||
-        code.sizeBytes() == 0U)
+        code.sizeBytes() == 0U || plan.compressedCode)
         return CxiImageLoadStatus::kInvalidInput;
 
     std::uint64_t declaredCodeBytes = 0U;
@@ -58,6 +59,14 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
     if (plan.bssSizeBytes > std::numeric_limits<std::size_t>::max() - codeBytes)
         return CxiImageLoadStatus::kSizeOverflow;
     const std::size_t bssBytes = plan.bssSizeBytes;
+    const CxiCodeSegment& dataSegment = plan.segments[2U];
+    if (bssBytes != 0U &&
+        (dataSegment.byteSize == 0U ||
+         dataSegment.byteSize > dataSegment.reservedBytes ||
+         bssBytes > dataSegment.reservedBytes - dataSegment.byteSize ||
+         dataSegment.virtualAddress >
+             std::numeric_limits<std::uint32_t>::max() - dataSegment.byteSize))
+        return CxiImageLoadStatus::kInvalidInput;
     const std::size_t totalBytes = codeBytes + bssBytes;
     if (totalBytes > destinationCapacity)
         return CxiImageLoadStatus::kInsufficientDestination;
@@ -75,6 +84,8 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
     candidate.codeBytes = codeBytes;
     candidate.bssOffsetBytes = codeBytes;
     candidate.bssBytes = bssBytes;
+    candidate.bssVirtualAddress = bssBytes == 0U ? 0U :
+        dataSegment.virtualAddress + dataSegment.byteSize;
 
     // No destination or output state changes until all validation and reads pass.
     std::memcpy(destination, scratch, codeBytes);
