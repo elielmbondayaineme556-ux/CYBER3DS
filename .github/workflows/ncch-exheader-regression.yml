@@ -1,3 +1,4 @@
+# Native metadata regression checks for the readable CXI-to-process planning path.
 name: NCCH and ExHeader regression
 on:
   push:
