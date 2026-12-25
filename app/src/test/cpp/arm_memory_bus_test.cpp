@@ -177,6 +177,26 @@ int main() {
     assert(!aliasGuard.write32(0x4000U, 0xFFFFFFFFU));
     assert(aliasBacking[8U] == 0U);
 
+    // A failed second mapping must not publish the first mapping.
+    std::array<std::uint8_t, 8U> batchPrimary{}, batchA{}, batchB{};
+    ArmMemoryBus batch(batchPrimary.data(), batchPrimary.size());
+    std::array<ArmMemoryBus::BankMapping, 2U> mappings{{
+        {batchA.data(), batchA.size(), 0x1000U, false},
+        {batchB.data(), batchB.size(), 0x1004U, true}
+    }};
+    assert(!batch.mapBanksAtomically(mappings, 2U));
+    assert(!batch.read8(0x1000U, v8));
+    assert(!batch.read8(0x1004U, v8));
+    assert(!batch.mapBanksAtomically(mappings, 3U));
+    mappings[1].base = 0x2000U;
+    assert(batch.mapBanksAtomically(mappings, 2U));
+    assert(batch.read8(0x1000U, v8));
+    assert(!batch.write8(0x1000U, 1U));
+    assert(batch.write8(0x2000U, 42U));
+    assert(batchB[0] == 42U);
+    assert(!batch.mapBanksAtomically(mappings, 2U));
+    assert(batch.read8(0x2000U, v8) && v8 == 42U);
+
     std::cout << "ARM bounded memory bus tests passed\n";
     return 0;
 }
