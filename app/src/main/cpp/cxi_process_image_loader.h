@@ -59,6 +59,7 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
     }
 
     std::uint64_t declaredCodeBytes = 0U;
+    std::uint64_t declaredReservedBytes = 0U;
     for (std::size_t i = 0U; i < plan.segments.size(); ++i) {
         const CxiCodeSegment& segment = plan.segments[i];
         const std::uint64_t expectedReserved =
@@ -89,10 +90,24 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
         }
 
         if (declaredCodeBytes > std::numeric_limits<std::uint64_t>::max() -
-                                    segment.byteSize)
+                                    segment.byteSize ||
+            declaredReservedBytes >
+                std::numeric_limits<std::uint64_t>::max() -
+                    segment.reservedBytes)
             return CxiImageLoadStatus::kSizeOverflow;
         declaredCodeBytes += segment.byteSize;
+        declaredReservedBytes += segment.reservedBytes;
     }
+    if (plan.stackSizeBytes == 0U ||
+        (plan.stackSizeBytes & 0x0FU) != 0U ||
+        declaredReservedBytes >
+            std::numeric_limits<std::uint64_t>::max() - plan.stackSizeBytes ||
+        declaredReservedBytes + plan.stackSizeBytes >
+            std::numeric_limits<std::uint64_t>::max() - plan.bssSizeBytes ||
+        plan.totalReservedBytes != declaredReservedBytes +
+            plan.stackSizeBytes + plan.bssSizeBytes)
+        return CxiImageLoadStatus::kInvalidInput;
+
     if (declaredCodeBytes != code.sizeBytes() ||
         declaredCodeBytes > std::numeric_limits<std::size_t>::max())
         return CxiImageLoadStatus::kInvalidInput;
