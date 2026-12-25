@@ -6,6 +6,7 @@
 namespace cyber3ds {
 
 constexpr std::size_t kArmRegisterCount = 16U;
+constexpr std::uint8_t kArmStackPointer = 13U;
 constexpr std::uint8_t kArmProgramCounter = 15U;
 constexpr std::uint32_t kArmCpsrModeMask = 0x1FU;
 constexpr std::uint32_t kArmCpsrThumbStateMask = 1U << 5U;
