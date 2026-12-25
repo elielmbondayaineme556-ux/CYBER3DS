@@ -364,5 +364,28 @@ int main() {
     assert(state.cpsr == beforePop.cpsr);
     for (unsigned i = 0; i < 16U; ++i)
         assert(state.registers[i] == beforePop.registers[i]);
+    // Successful PUSH/POP round trip, including LR and Thumb PC.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[13] = 16U;
+    state.registers[0] = 0x11223344U;
+    state.registers[1] = 0x55667788U;
+    state.registers[14] = 0x00000005U;
+    assert(memory.write16(0U, 0xB503U)); // PUSH {r0,r1,lr}
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[13] == 4U);
+    std::uint32_t word = 0U;
+    assert(memory.read32(4U, word) && word == 0x11223344U);
+    assert(memory.read32(8U, word) && word == 0x55667788U);
+    assert(memory.read32(12U, word) && word == 5U);
+    state.registers[0] = 0U;
+    state.registers[1] = 0U;
+    assert(memory.write16(0U, 0xBD03U)); // POP {r0,r1,pc}
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 0x11223344U);
+    assert(state.registers[1] == 0x55667788U);
+    assert(state.registers[13] == 16U && state.registers[15] == 4U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
     return 0;
 }
