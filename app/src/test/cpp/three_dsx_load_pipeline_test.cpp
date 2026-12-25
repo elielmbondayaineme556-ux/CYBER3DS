@@ -416,6 +416,19 @@ int main() {
     assert((irqCpu.cpsr & 0x80U) != 0U);
     assert(irqCpu.registers[kArmProgramCounter] == 0x18U);
     assert(irqCpu.registers[14] == irqPc + 4U);
+    // A quiet instruction followed by an IRQ consumes two cycles, not two instructions.
+    ArmCpuState sequenceCpu = beforeRejected;
+    ArmExceptionContext sequenceContext{};
+    const std::array<ArmInterruptLines, 2> sequence{{{false, false}, {true, false}}};
+    const auto sequenceResult = cpu.runInterruptAware(sequenceCpu, memory.bus(),
+            sequenceContext, sequence.data(), sequence.size(), 2U, 0U);
+    assert(sequenceResult.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(sequenceResult.completedCycles == 2U && sequenceResult.executedInstructions == 1U &&
+           sequenceResult.takenExceptions == 1U);
+    assert(sequenceResult.lastStepStatus == ArmInterruptStepStatus::kInterruptTaken);
+    assert(sequenceCpu.registers[0] == 23U);
+    assert(sequenceCpu.registers[14] == beforeRejected.registers[kArmProgramCounter] + 8U);
+    assert(sequenceCpu.registers[kArmProgramCounter] == 0x18U);
     // A masked IRQ must not prevent execution of the next instruction.
     ArmCpuState maskedCpu = beforeRejected;
     maskedCpu.cpsr |= 0x80U;
