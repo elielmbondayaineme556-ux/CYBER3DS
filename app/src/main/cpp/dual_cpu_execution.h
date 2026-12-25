@@ -47,7 +47,13 @@ public:
         std::uint32_t arm9SampleOffset = 0U;
         std::uint32_t arm11SampleOffset = 0U;
         for (std::uint32_t i = 0U; i < maxSlices; ++i) {
-            const CpuSlice slice = scheduler_.next();
+            CpuSlice slice = scheduler_.next();
+            if (pendingTicks_ != 0U) {
+                // Resume only the uncompleted tail of a previously interrupted
+                // scheduler slice; do not replay cycles already committed.
+                slice.cpu = pendingCpu_;
+                slice.ticks = pendingTicks_;
+            }
             result.lastCpu = slice.cpu;
             const bool isArm9 = slice.cpu == CpuId::Arm9;
             const auto* samples = isArm9 ? inputs.arm9 : inputs.arm11;
@@ -56,8 +62,8 @@ public:
             if (samples == nullptr || sampleOffset > count ||
                 count - sampleOffset < slice.ticks ||
                 slice.ticks == 0U || slice.ticks > kArmMaximumInterruptRunCycles) {
-                // No cycle has run yet, so this slice is safe to retry when
-                // the caller supplies a complete interrupt-sample window.
+                // No cycle in this invocation has run, so retry this same
+                // remaining slice when the caller supplies enough samples.
                 scheduler_.retry(slice.cpu);
                 result.stopped = true;
                 return result;
@@ -84,9 +90,10 @@ public:
                 result.lastStatus = runResult.status;
                 if (runResult.status != ArmInterruptRunStatus::kCycleLimitReached ||
                     runResult.completedCycles != 1U) {
-                    // Keep the CPU with the incomplete slice at the head of
-                    // the schedule. Successfully completed cycles remain
-                    // committed; sampleOffset preserves the partial progress.
+                    // Keep the unfinished tail at the head of the schedule.
+                    // Earlier cycles are committed and must not be replayed.
+                    pendingCpu_ = slice.cpu;
+                    pendingTicks_ = slice.ticks - cycle;
                     scheduler_.retry(slice.cpu);
                     result.stopped = true;
                     return result;
@@ -101,14 +108,21 @@ public:
                 else ++result.arm11Cycles;
             }
             ++result.slicesCompleted;
+            pendingTicks_ = 0U;
         }
         return result;
     }
 
-    void reset() noexcept { scheduler_.reset(); }
+    void reset() noexcept {
+        scheduler_.reset();
+        pendingTicks_ = 0U;
+        pendingCpu_ = CpuId::Arm9;
+    }
 
 private:
     DualCpuScheduler scheduler_;
+    CpuId pendingCpu_{CpuId::Arm9};
+    std::uint32_t pendingTicks_{0U};
 };
 
 } // namespace cyber3ds
