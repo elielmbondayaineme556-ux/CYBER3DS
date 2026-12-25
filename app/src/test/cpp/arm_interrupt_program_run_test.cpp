@@ -83,4 +83,32 @@ int main() {
         assert(sessionExceptions.fiqR8R12[0] == 0x24681357U);
     }
 
+    // At the top of the address space, only an eligible interrupt needs PC+4.
+    // A masked interrupt must not stop a valid instruction.
+    {
+        std::array<std::uint8_t, 4> code{};
+        ArmMemoryBus bus(nullptr, 0U);
+        assert(bus.mapBank(code.data(), code.size(), 0xFFFFFFFCU, true));
+        assert(bus.write32(0xFFFFFFFCU, 0xE1A00000U)); // MOV R0, R0
+        ArmCpuState cpu{};
+        ArmExceptionContext ctx{};
+        cpu.cpsr = 0x9FU; // System mode, IRQ masked
+        cpu.registers[15] = 0xFFFFFFFCU;
+        const ArmInterruptLines masked{true, false};
+        const auto result = runArmWithInterrupts(CpuTarget::kArm11, cpu, bus,
+                ctx, &masked, 1U, 1U, 0U);
+        // The instruction itself may reject PC advancement at the boundary;
+        // it must not be reported as an interrupt or wrap an exception LR.
+        assert(result.takenExceptions == 0U);
+        assert(cpu.cpsr == 0x9FU);
+        cpu.registers[15] = 0xFFFFFFFCU;
+        cpu.cpsr = 0x1FU;
+        const auto before = cpu;
+        const auto rejected = runArmWithInterrupts(CpuTarget::kArm11, cpu, bus,
+                ctx, &masked, 1U, 1U, 0U);
+        assert(rejected.status == ArmInterruptRunStatus::kStoppedOnError);
+        assert(rejected.completedCycles == 0U);
+        assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
+    }
+
 }

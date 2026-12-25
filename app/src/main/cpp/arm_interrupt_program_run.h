@@ -46,7 +46,12 @@ inline ArmInterruptRunResult runArmWithInterrupts(
     result.status = ArmInterruptRunStatus::kCycleLimitReached;
     for (std::uint32_t cycle = 0U; cycle < maxCycles; ++cycle) {
         std::uint32_t interruptReturnAddress = 0U;
-        if (!checkedArmExceptionReturnAddress(
+        // Only an eligible asynchronous interrupt needs this return address.
+        // A quiet or masked line must not prevent normal instruction execution.
+        const bool interruptEligible =
+                (lineSamples[cycle].fiq && !(cpu.cpsr & 0x40U)) ||
+                (lineSamples[cycle].irq && !(cpu.cpsr & 0x80U));
+        if (interruptEligible && !checkedArmExceptionReturnAddress(
                 cpu.registers[kArmProgramCounter], 4U, interruptReturnAddress)) {
             result.status = ArmInterruptRunStatus::kStoppedOnError;
             return result;
