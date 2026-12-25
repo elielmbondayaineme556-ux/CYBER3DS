@@ -44,13 +44,17 @@ public:
             std::uint32_t maxSlices) noexcept {
         DualCpuExecutionResult result{0U, 0U, 0U, false, CpuId::Arm9,
                 ArmInterruptRunStatus::kInvalidArguments};
+        std::uint32_t arm9SampleOffset = 0U;
+        std::uint32_t arm11SampleOffset = 0U;
         for (std::uint32_t i = 0U; i < maxSlices; ++i) {
             const CpuSlice slice = scheduler_.next();
             result.lastCpu = slice.cpu;
             const bool isArm9 = slice.cpu == CpuId::Arm9;
             const auto* samples = isArm9 ? inputs.arm9 : inputs.arm11;
             const auto count = isArm9 ? inputs.arm9Count : inputs.arm11Count;
-            if (samples == nullptr || count < slice.ticks ||
+            auto& sampleOffset = isArm9 ? arm9SampleOffset : arm11SampleOffset;
+            if (samples == nullptr || sampleOffset > count ||
+                count - sampleOffset < slice.ticks ||
                 slice.ticks == 0U || slice.ticks > kArmMaximumInterruptRunCycles) {
                 result.stopped = true;
                 return result;
@@ -60,7 +64,7 @@ public:
             // This avoids replaying an already-accepted pending IRQ/FIQ on
             // every later boundary in the same scheduler quantum.
             for (std::uint32_t cycle = 0U; cycle < slice.ticks; ++cycle) {
-                ArmInterruptLines merged = samples[cycle];
+                ArmInterruptLines merged = samples[sampleOffset + cycle];
                 const auto& pending = state.pending(slice.cpu);
                 merged.irq = merged.irq || pending.irq;
                 merged.fiq = merged.fiq || pending.fiq;
@@ -85,6 +89,7 @@ public:
                     if (takeFiq && latched.fiq) latched.fiq = false;
                     else if (takeIrq && latched.irq) latched.irq = false;
                 }
+                ++sampleOffset;
                 if (isArm9) ++result.arm9Cycles;
                 else ++result.arm11Cycles;
             }
