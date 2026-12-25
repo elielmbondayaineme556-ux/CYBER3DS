@@ -118,4 +118,23 @@ ArmInstructionStepResult executeArmThumbBranch(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
 }
 
+// Thumb-1 conditional B: conditions 0..13 only; 14/15 are other encodings.
+ArmInstructionStepResult executeArmThumbConditionalBranch(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    const auto condition = static_cast<std::uint8_t>((instruction >> 8U) & 0x0FU);
+    if ((instruction & 0xF000U) != 0xD000U || condition >= 0x0EU)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    if (!evaluateArmConditionForState(condition, state))
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kConditionFailed, 0U};
+    std::uint32_t offset = (instruction & 0xFFU) << 1U;
+    if ((offset & 0x100U) != 0U) offset |= 0xFFFFFE00U;
+    const std::uint32_t destination = state.registers[kArmProgramCounter] + 4U + offset;
+    state.registers[kArmProgramCounter] = destination;
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
+}
+
 }  // namespace cyber3ds
