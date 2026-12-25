@@ -9,6 +9,18 @@ struct DualCpuRunResult {
     bool stopped;
     CpuId lastCpu;
 };
+
+// The execution core supplies these values at a genuine instruction boundary.
+// In particular, it owns architecture-specific exception return-address rules.
+struct DualCpuExecutionResult {
+    bool executed{false};
+    std::uint32_t vectorBase{0U};
+    std::uint32_t interruptReturnAddress{0U};
+};
+struct DualCpuInterruptRunResult {
+    DualCpuRunResult run{};
+    DualInterruptDispatch lastInterrupt{DualInterruptDispatch::kNoPending};
+};
 class DualCpuRunner {
 public:
     explicit DualCpuRunner(std::uint32_t quantum) noexcept : scheduler_(quantum) {}
@@ -27,6 +39,28 @@ public:
                 break;
             }
             ++result.slicesCompleted;
+        }
+        return result;
+    }
+    template<class Execute>
+    DualCpuInterruptRunResult runWithInterrupts(
+            DualCpuState& state, std::uint32_t maxSlices, Execute&& execute) {
+        DualCpuInterruptRunResult result{{0U, false, CpuId::Arm9},
+                                         DualInterruptDispatch::kNoPending};
+        for (std::uint32_t i = 0; i < maxSlices; ++i) {
+            const auto slice = scheduler_.next();
+            result.run.lastCpu = slice.cpu;
+            const auto execution = execute(
+                slice, state.cpu(slice.cpu), state.exceptions(slice.cpu));
+            if (!execution.executed) {
+                scheduler_.retry(slice.cpu);
+                result.run.stopped = true;
+                break;
+            }
+            ++result.run.slicesCompleted;
+            result.lastInterrupt = dispatchPendingArmInterrupt(
+                state, slice.cpu, execution.vectorBase,
+                execution.interruptReturnAddress);
         }
         return result;
     }
