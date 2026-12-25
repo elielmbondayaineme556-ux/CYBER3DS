@@ -25,14 +25,8 @@ struct CxiProcessImagePlan {
 };
 
 enum class CxiProcessPlanStatus : std::uint8_t {
-    kValid,
-    kInvalidViews,
-    kReadFailure,
-    kUnsupportedCompressedCode,
-    kInvalidSegment,
-    kOverlappingSegments,
-    kCodeSizeMismatch,
-    kInvalidStack
+    kValid, kInvalidViews, kReadFailure, kUnsupportedCompressedCode,
+    kInvalidSegment, kOverlappingSegments, kCodeSizeMismatch, kInvalidStack
 };
 
 inline std::uint32_t readCxiPlanLe32(const std::uint8_t* p) noexcept {
@@ -42,10 +36,8 @@ inline std::uint32_t readCxiPlanLe32(const std::uint8_t* p) noexcept {
            (static_cast<std::uint32_t>(p[3]) << 24U);
 }
 
-// Plans virtual ranges from the documented 0x200-byte System Control Info.
-// This is metadata validation only: no memory is allocated and no process is
-// created. Compressed .code remains unsupported until a verified BLZ decoder
-// and decompression-size checks are integrated.
+// Metadata-only virtual layout validation. It allocates no memory and creates
+// no process. Compressed .code is rejected until a verified decoder exists.
 inline CxiProcessPlanStatus planReadableCxiProcess(
         const CxiExecutableViews& executable,
         CxiProcessImagePlan& out) noexcept {
@@ -81,12 +73,11 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
             return CxiProcessPlanStatus::kInvalidSegment;
 
         if (segment.pageCount != 0U) {
-            if (segment.pageCount >
-                std::numeric_limits<std::uint64_t>::max() / kPageSize)
-                return CxiProcessPlanStatus::kInvalidSegment;
             segment.reservedBytes =
                 static_cast<std::uint64_t>(segment.pageCount) * kPageSize;
             if (segment.byteSize > segment.reservedBytes ||
+                segment.reservedBytes >
+                    std::numeric_limits<std::uint32_t>::max() ||
                 segment.virtualAddress >
                     std::numeric_limits<std::uint32_t>::max() -
                     segment.reservedBytes ||
