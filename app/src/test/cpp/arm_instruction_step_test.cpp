@@ -51,6 +51,18 @@ int main() {
     for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
     assert(state.cpsr == snapshot.cpsr);
 
+    // Invalid condition and unsupported instruction formats must be atomic too.
+    const auto invalidCondition = executeArmA32Instruction(0xF0810002U, CpuTarget::kArm11, state);
+    assert(invalidCondition.decode_status == ArmDecodeStatus::kInvalidCondition);
+    assert(invalidCondition.execution_status == ArmExecutionStatus::kInvalidInstruction);
+    for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
+    assert(state.cpsr == snapshot.cpsr);
+    const auto unsupportedFormat = executeArmA32Instruction(0xEA000000U, CpuTarget::kArm11, state);
+    assert(unsupportedFormat.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(unsupportedFormat.execution_status == ArmExecutionStatus::kInvalidInstruction);
+    for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
+    assert(state.cpsr == snapshot.cpsr);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
