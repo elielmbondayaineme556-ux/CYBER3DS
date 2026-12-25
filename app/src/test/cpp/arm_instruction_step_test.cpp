@@ -474,6 +474,38 @@ int main() {
     sb = executeArmThumbSignedLoad(0x5688U, CpuTarget::kArm11, signedState, br, hr, &byteBus);
     assert(sb.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(signedState.registers == signedSnapshot.registers && signedState.cpsr == signedSnapshot.cpsr);
+    // Register-offset transfers: byte, halfword and word.
+    ArmCpuState reg{};
+    writeArmInstructionSetState(reg, ArmInstructionSetState::kThumb);
+    reg.registers[1] = 0x1000U;
+    reg.registers[2] = 4U;
+    reg.registers[0] = 0x11223344U;
+    auto rs = executeArmThumbRegisterTransfer(0x5088U, CpuTarget::kArm11, reg,
+                                               rd, wr, br, bw, hr, hw, &bus);
+    assert(rs.execution_status == ArmExecutionStatus::kExecuted && bus.value == 0x11223344U);
+    auto rl = executeArmThumbRegisterTransfer(0x588BU, CpuTarget::kArm11, reg,
+                                               rd, wr, br, bw, hr, hw, &bus);
+    assert(rl.execution_status == ArmExecutionStatus::kExecuted && reg.registers[3] == bus.value);
+    reg.registers[2] = 3U;
+    rs = executeArmThumbRegisterTransfer(0x5488U, CpuTarget::kArm9, reg,
+                                         rd, wr, br, bw, hr, hw, &byteBus);
+    assert(rs.execution_status == ArmExecutionStatus::kExecuted && byteBus.value == 0x44U);
+    rl = executeArmThumbRegisterTransfer(0x5C8BU, CpuTarget::kArm9, reg,
+                                         rd, wr, br, bw, hr, hw, &byteBus);
+    assert(rl.execution_status == ArmExecutionStatus::kExecuted && reg.registers[3] == 0x44U);
+    reg.registers[2] = 6U;
+    rs = executeArmThumbRegisterTransfer(0x5288U, CpuTarget::kArm11, reg,
+                                         rd, wr, br, bw, hr, hw, &halfBus);
+    assert(rs.execution_status == ArmExecutionStatus::kExecuted && halfBus.value == 0x3344U);
+    rl = executeArmThumbRegisterTransfer(0x5A8BU, CpuTarget::kArm11, reg,
+                                         rd, wr, br, bw, hr, hw, &halfBus);
+    assert(rl.execution_status == ArmExecutionStatus::kExecuted && reg.registers[3] == 0x3344U);
+    reg.registers[2] = 1U;
+    const ArmCpuState regSnapshot = reg;
+    rl = executeArmThumbRegisterTransfer(0x588BU, CpuTarget::kArm11, reg,
+                                         rd, wr, br, bw, hr, hw, &bus);
+    assert(rl.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(reg.registers == regSnapshot.registers && reg.cpsr == regSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
