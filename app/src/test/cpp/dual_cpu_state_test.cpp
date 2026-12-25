@@ -95,4 +95,15 @@ int main() {
     assert(dispatch.pending(CpuId::Arm11).fiq);
     assert(!dispatch.pending(CpuId::Arm11).irq);
     assert(dispatch.cpu(CpuId::Arm11).registers[15] == 0x18U);
+
+    // A masked IRQ remains pending and leaves the target CPU untouched.
+    DualCpuState deferred{};
+    deferred.cpu(CpuId::Arm9).cpsr = 0x90U;
+    deferred.cpu(CpuId::Arm9).registers[15] = 0x8000U;
+    deferred.pending(CpuId::Arm9).irq = true;
+    assert(dispatchPendingArmInterrupt(deferred, CpuId::Arm9, 0U, 0x8004U)
+        == DualInterruptDispatch::kMasked);
+    assert(deferred.pending(CpuId::Arm9).irq);
+    assert(deferred.cpu(CpuId::Arm9).registers[15] == 0x8000U);
+    assert(deferred.cpu(CpuId::Arm9).cpsr == 0x90U);
 }
