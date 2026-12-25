@@ -56,6 +56,44 @@ int main() {
     assert(badMul.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(multiply.registers == multiplySnapshot.registers && multiply.cpsr == multiplySnapshot.cpsr);
 
+    // A32 long multiply: unsigned, signed, and accumulate variants.
+    ArmCpuState longMultiply{};
+    longMultiply.registers[2] = 0xFFFFFFFFU;
+    longMultiply.registers[3] = 2U;
+    auto umull = executeArmA32Instruction(0xE0810392U, CpuTarget::kArm9, longMultiply); // UMULL r1,r0,r2,r3
+    assert(umull.execution_status == ArmExecutionStatus::kExecuted);
+    assert(longMultiply.registers[0] == 0xFFFFFFFEU);
+    assert(longMultiply.registers[1] == 1U);
+
+    longMultiply.registers[2] = 0xFFFFFFFFU; // -1
+    longMultiply.registers[3] = 2U;
+    auto smull = executeArmA32Instruction(0xE0C10392U, CpuTarget::kArm11, longMultiply); // SMULL
+    assert(smull.execution_status == ArmExecutionStatus::kExecuted);
+    assert(longMultiply.registers[0] == 0xFFFFFFFEU);
+    assert(longMultiply.registers[1] == 0xFFFFFFFFU);
+
+    longMultiply.registers[2] = 2U;
+    longMultiply.registers[3] = 3U;
+    longMultiply.registers[1] = 1U;
+    longMultiply.registers[0] = 0U;
+    auto umlal = executeArmA32Instruction(0xE0A10392U, CpuTarget::kArm9, longMultiply); // UMLAL
+    assert(umlal.execution_status == ArmExecutionStatus::kExecuted);
+    assert(longMultiply.registers[0] == 6U && longMultiply.registers[1] == 1U);
+
+    writeArmStatusFlag(longMultiply, ArmStatusFlag::Carry, true);
+    writeArmStatusFlag(longMultiply, ArmStatusFlag::Overflow, true);
+    longMultiply.registers[2] = 0U;
+    auto smulls = executeArmA32Instruction(0xE0D10392U, CpuTarget::kArm11, longMultiply); // SMULLS
+    assert(smulls.execution_status == ArmExecutionStatus::kExecuted);
+    assert(readArmStatusFlag(longMultiply, ArmStatusFlag::Zero));
+    assert(readArmStatusFlag(longMultiply, ArmStatusFlag::Carry));
+    assert(readArmStatusFlag(longMultiply, ArmStatusFlag::Overflow));
+
+    const ArmCpuState longSnapshot = longMultiply;
+    auto badLong = executeArmA32Instruction(0xE08F0392U, CpuTarget::kArm11, longMultiply); // RdHi=PC
+    assert(badLong.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(longMultiply.registers == longSnapshot.registers && longMultiply.cpsr == longSnapshot.cpsr);
+
     std::uint32_t value = 0U;
     assert(readArmRegister(state, 0U, value) && value == 12U);
 
