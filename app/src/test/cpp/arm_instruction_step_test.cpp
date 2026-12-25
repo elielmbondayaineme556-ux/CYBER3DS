@@ -113,6 +113,26 @@ int main() {
     assert(badLong.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(longMultiply.registers == longSnapshot.registers && longMultiply.cpsr == longSnapshot.cpsr);
 
+    // Long multiply edge cases: carry from the low accumulator word and N flag.
+    ArmCpuState longEdges{};
+    longEdges.registers[2] = 1U;
+    longEdges.registers[3] = 1U;
+    longEdges.registers[1] = 0U;
+    longEdges.registers[0] = 0xFFFFFFFFU;
+    auto carryUmlal = executeArmA32Instruction(
+            0xE0A10392U, CpuTarget::kArm9, longEdges); // UMLAL r1,r0,r2,r3
+    assert(carryUmlal.execution_status == ArmExecutionStatus::kExecuted);
+    assert(longEdges.registers[0] == 0U && longEdges.registers[1] == 1U);
+
+    longEdges.registers[2] = 0x80000000U;
+    longEdges.registers[3] = 1U;
+    auto negativeUmulls = executeArmA32Instruction(
+            0xE0910392U, CpuTarget::kArm11, longEdges); // UMULLS r1,r0,r2,r3
+    assert(negativeUmulls.execution_status == ArmExecutionStatus::kExecuted);
+    assert(longEdges.registers[0] == 0x80000000U && longEdges.registers[1] == 0U);
+    assert(readArmStatusFlag(longEdges, ArmStatusFlag::Negative));
+    assert(!readArmStatusFlag(longEdges, ArmStatusFlag::Zero));
+
     std::uint32_t value = 0U;
     assert(readArmRegister(state, 0U, value) && value == 12U);
 
