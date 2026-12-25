@@ -51,5 +51,15 @@ int main() {
     ok &= check(zero.tryReserve(0U), "budget nul et réservation nulle");
     ok &= check(!zero.tryReserve(1U), "budget nul refuse une réservation positive");
 
+    // Exercise the size_t upper boundary on both 32-bit and 64-bit builds.
+    const std::size_t maximum = std::numeric_limits<std::size_t>::max();
+    cyber3ds::MemoryBudget fullRange(maximum);
+    ok &= check(fullRange.tryReserve(maximum), "réservation exacte de la limite maximale");
+    ok &= check(fullRange.availableBytes() == 0U, "aucun octet disponible à la limite maximale");
+    ok &= check(!fullRange.tryReserve(1U), "refus au-delà de la limite maximale sans débordement");
+    ok &= check(fullRange.reservedBytes() == maximum, "compteur intact après refus à la limite maximale");
+    ok &= check(fullRange.tryRelease(maximum), "libération complète de la limite maximale");
+    ok &= check(fullRange.availableBytes() == maximum, "disponible restauré après libération complète");
+
     return ok ? 0 : 1;
 }
