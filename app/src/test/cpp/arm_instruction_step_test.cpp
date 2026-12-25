@@ -275,6 +275,27 @@ int main() {
     auto invalidTi = executeArmThumbImmediate(0x4000U, CpuTarget::kArm11, ti);
     assert(invalidTi.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
     assert(ti.registers == tiSnapshot.registers && ti.cpsr == tiSnapshot.cpsr);
+
+    // Thumb register ALU: arithmetic, comparison, logical operations and shifts.
+    ArmCpuState ta{};
+    writeArmInstructionSetState(ta, ArmInstructionSetState::kThumb);
+    ta.registers[0] = 0xFFFFFFFFU;
+    ta.registers[1] = 1U;
+    auto sum = executeArmThumbAlu(0x4148U, CpuTarget::kArm11, ta); // ADC r0,r1
+    assert(sum.execution_status == ArmExecutionStatus::kExecuted && ta.registers[0] == 0U);
+    assert(readArmStatusFlag(ta, ArmStatusFlag::Carry) && readArmStatusFlag(ta, ArmStatusFlag::Zero));
+    ta.registers[0] = 7U;
+    auto cmp = executeArmThumbAlu(0x4288U, CpuTarget::kArm9, ta);
+    assert(cmp.value == 6U && ta.registers[0] == 7U);
+    auto bit = executeArmThumbAlu(0x4008U, CpuTarget::kArm11, ta);
+    assert(bit.value == 1U && ta.registers[0] == 1U);
+    ta.registers[1] = 32U;
+    auto shift = executeArmThumbAlu(0x4088U, CpuTarget::kArm11, ta);
+    assert(shift.value == 0U && readArmStatusFlag(ta, ArmStatusFlag::Carry));
+    const ArmCpuState taSnapshot = ta;
+    auto badAlu = executeArmThumbAlu(0x2000U, CpuTarget::kArm11, ta);
+    assert(badAlu.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(ta.registers == taSnapshot.registers && ta.cpsr == taSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
