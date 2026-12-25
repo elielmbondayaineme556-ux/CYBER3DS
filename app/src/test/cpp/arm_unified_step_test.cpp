@@ -157,7 +157,7 @@ int main() {
     assert(state.registers[14] == 0x105U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
-    // BLX Rm also supports an ARM target and preserves the Thumb return bit.
+    // BLX Rm entering ARM state keeps the return address ARM-aligned.
     writeArmInstructionSetState(state, ArmInstructionSetState::kA32);
     state.registers[kArmProgramCounter] = 0x200U;
     state.registers[4] = 0x00000044U;
