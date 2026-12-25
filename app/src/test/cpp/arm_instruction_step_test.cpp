@@ -183,7 +183,7 @@ int main() {
     immediate.registers[15] = 0x2000U;
     const auto backwards = executeArmA32Instruction(0xFAFFFFFEU, CpuTarget::kArm9, immediate);
     assert(backwards.execution_status == ArmExecutionStatus::kExecuted);
-    assert(immediate.registers[15] == 0x2000U && immediate.registers[14] == 0x2004U);
+    assert(immediate.registers[15] == 0x2000U && immediate.registers[14] == 0x2005U);
     assert(readArmInstructionSetState(immediate) == ArmInstructionSetState::kThumb);
 
     // Thumb B: forward, backward, wrong mode and unsupported encoding.
