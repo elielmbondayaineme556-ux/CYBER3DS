@@ -289,4 +289,31 @@ int main() {
     assert(reverseArm11Bus.read32(68U, reverseValue));
     assert(reverseValue == 0xB16B00B5U);
 
+
+    // Interrupt samples are a stream across scheduler slices, not a per-slice
+    // array that restarts at element zero. The IRQ appears only on ARM9's
+    // second slice, after ARM11 has had its own first slice.
+    std::array<std::uint8_t, 128> streamArm9Bytes{};
+    std::array<std::uint8_t, 128> streamArm11Bytes{};
+    ArmMemoryBus streamArm9Memory(streamArm9Bytes.data(), streamArm9Bytes.size());
+    ArmMemoryBus streamArm11Memory(streamArm11Bytes.data(), streamArm11Bytes.size());
+    assert(streamArm9Memory.write32(24U, 0xE1A00000U)); // IRQ vector
+    assert(streamArm9Memory.write32(64U, 0xE1A00000U));
+    assert(streamArm9Memory.write32(68U, 0xE1A00000U));
+    assert(streamArm11Memory.write32(0U, 0xE1A00000U));
+    assert(streamArm11Memory.write32(4U, 0xE1A00000U));
+    DualCpuState streamState{};
+    streamState.arm9.cpsr = 0x1FU;
+    streamState.arm9.registers[15] = 64U;
+    streamState.arm11.cpsr = 0x1FU;
+    const std::array<ArmInterruptLines, 2> arm9Stream{{{false, false}, {true, false}}};
+    const std::array<ArmInterruptLines, 2> arm11Stream{};
+    DualCpuInterruptInputs streamInputs{
+            arm9Stream.data(), 2U, arm11Stream.data(), 2U, 0U, 0U};
+    DualCpuExecution streamRunner(1U);
+    const auto streamResult = streamRunner.run(streamState, arm9Module,
+            arm11Module, streamArm9Memory, streamArm11Memory, streamInputs, 4U);
+    assert(!streamResult.stopped && streamResult.slicesCompleted == 4U);
+    assert(streamState.arm9.registers[15] == 24U); // second ARM9 sample asserted IRQ
+    assert(streamState.arm11.registers[15] == 8U);
 }
