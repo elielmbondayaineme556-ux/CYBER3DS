@@ -90,6 +90,56 @@ ArmInstructionStepResult executeArmA32Instruction(
         return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
     }
 
+    // A32 long multiply family: UMULL/UMLAL/SMULL/SMLAL.
+    // These encodings are supported by both selected ARM9/ARM11 profiles.
+    if ((instruction_word & 0x0F8000F0U) == 0x00800090U) {
+        if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+            return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+        const auto condition = static_cast<std::uint8_t>(instruction_word >> 28U);
+        if (condition == 0x0FU)
+            return {ArmDecodeStatus::kInvalidCondition, ArmExecutionStatus::kInvalidInstruction, 0U};
+        const bool isSigned = ((instruction_word >> 22U) & 1U) != 0U;
+        const bool accumulate = ((instruction_word >> 21U) & 1U) != 0U;
+        const bool setFlags = ((instruction_word >> 20U) & 1U) != 0U;
+        const auto rdHi = static_cast<std::uint8_t>((instruction_word >> 16U) & 0x0FU);
+        const auto rdLo = static_cast<std::uint8_t>((instruction_word >> 12U) & 0x0FU);
+        const auto rs = static_cast<std::uint8_t>((instruction_word >> 8U) & 0x0FU);
+        const auto rm = static_cast<std::uint8_t>(instruction_word & 0x0FU);
+        if (readArmInstructionSetState(state) != ArmInstructionSetState::kA32 ||
+            rdHi == kArmProgramCounter || rdLo == kArmProgramCounter ||
+            rs == kArmProgramCounter || rm == kArmProgramCounter ||
+            rdHi == rdLo || rdHi == rm || rdLo == rm)
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        if (!evaluateArmConditionForState(condition, state))
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kConditionFailed, 0U};
+
+        std::uint64_t product = 0U;
+        if (isSigned) {
+            const auto lhs = static_cast<std::int64_t>(static_cast<std::int32_t>(state.registers[rm]));
+            const auto rhs = static_cast<std::int64_t>(static_cast<std::int32_t>(state.registers[rs]));
+            product = static_cast<std::uint64_t>(lhs * rhs);
+        } else {
+            product = static_cast<std::uint64_t>(state.registers[rm]) *
+                    static_cast<std::uint64_t>(state.registers[rs]);
+        }
+        if (accumulate) {
+            const std::uint64_t previous =
+                    (static_cast<std::uint64_t>(state.registers[rdHi]) << 32U) |
+                    state.registers[rdLo];
+            product += previous;
+        }
+        const auto low = static_cast<std::uint32_t>(product);
+        const auto high = static_cast<std::uint32_t>(product >> 32U);
+        state.registers[rdLo] = low;
+        state.registers[rdHi] = high;
+        if (setFlags) {
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, (high & 0x80000000U) != 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, product == 0U);
+            // Long multiply updates N/Z only; C and V are preserved.
+        }
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, low};
+    }
+
     // A32 MUL/MLA (ARMv5TE and ARMv6K): 32-bit result, optional N/Z update.
     // Keep this ahead of the data-processing decoder because multiply occupies
     // the register-operand encoding space but is not a data-processing opcode.
