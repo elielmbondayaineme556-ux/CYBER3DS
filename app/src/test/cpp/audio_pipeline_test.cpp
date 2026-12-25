@@ -6,10 +6,12 @@ int main() {
     assert(p.enqueueA({1000,-1000}));
     assert(!p.enqueueA({1,1}));
     assert(p.enqueueB({2000,-2000}));
+    assert(p.pendingA()==1 && p.pendingB()==1 && p.capacity()==1);
     p.setGain(128);
     assert(p.render(out,2));
     assert(out[0].left==1500 && out[0].right==-1500);
     assert(out[1].left==0 && out[1].right==0);
+    assert(p.pendingA()==0 && p.pendingB()==0);
     p.setGain(999);
     assert(p.gain()==256);
     assert(p.enqueueA({20,20}));
