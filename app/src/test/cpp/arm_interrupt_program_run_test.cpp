@@ -66,6 +66,21 @@ int main() {
         assert(sessionCpu.registers[0] == 16U);
         assert(sessionCpu.registers[15] == 68U);
         assert((sessionCpu.cpsr & 0x1FU) == 0x1FU);
+
+        // A rejected preparation must leave the caller's live session intact.
+        sessionExceptions.userSystem.sp = 0x13572468U;
+        sessionExceptions.fiqR8R12[0] = 0x24681357U;
+        const auto savedCpsr = sessionCpu.cpsr;
+        const auto savedPc = sessionCpu.registers[15];
+        const auto failedPrepare = prepareArmInterruptSession(program.data(), 0U,
+                code.data(), code.size(), 0U, 64U, ArmInstructionSetState::kA32,
+                ram.data(), ram.size(), 0x1000U, sessionBus, sessionCpu,
+                sessionExceptions);
+        assert(failedPrepare == ArmSessionStatus::kInvalidProgram);
+        assert(sessionCpu.cpsr == savedCpsr);
+        assert(sessionCpu.registers[15] == savedPc);
+        assert(sessionExceptions.userSystem.sp == 0x13572468U);
+        assert(sessionExceptions.fiqR8R12[0] == 0x24681357U);
     }
 
 }
