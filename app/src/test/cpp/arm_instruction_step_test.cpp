@@ -44,6 +44,8 @@ int main() {
     assert(readArmStatusFlag(multiply, ArmStatusFlag::Zero));
 
     // A failed A32 EQ condition must leave multiply state untouched when Z is clear.
+    // The preceding zero-result MULS set Z, so explicitly clear it first.
+    writeArmStatusFlag(multiply, ArmStatusFlag::Zero, false);
     multiply.registers[0] = 0xA5A5A5A5U;
     const ArmCpuState conditionSnapshot = multiply;
     auto skippedMul = executeArmA32Instruction(0x00A00291U, CpuTarget::kArm11, multiply); // MUL(EQ)
