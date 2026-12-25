@@ -311,6 +311,15 @@ int main() {
         unknown.execution.lastSoftwareInterruptImmediate=0x2BU;
         assert(handlePrototypeThreeDsxInterrupt(unknown,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kInvalidPayload);
         assert(calls==0 && (cpu.cpsr & 0x1F)==0x13);
+        // A rejected handler must not restore the CPU or consume the exception.
+        PrototypeServiceBridge<1,8> rejectingBridge;
+        auto reject = +[](const std::uint8_t*, std::size_t, void*) noexcept { return false; };
+        assert(rejectingBridge.registry().registerService("tes",reject)==ServiceDispatchStatus::kDispatched);
+        GuestServiceAdapter<1,8> rejectingAdapter(rejectingBridge);
+        const auto savedPc = cpu.registers[kArmProgramCounter];
+        const auto savedCpsr = cpu.cpsr;
+        assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,rejectingAdapter)==ServiceDispatchStatus::kHandlerRejected);
+        assert(cpu.registers[kArmProgramCounter]==savedPc && cpu.cpsr==savedCpsr && calls==0);
         assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
         assert(calls==1 && cpu.registers[kArmProgramCounter]==base.code+4);
         assert((cpu.cpsr & 0x1F)==0x1F);
