@@ -112,5 +112,15 @@ int main() {
         0U, ArmInstructionSetState::kA32, cpu, exceptions, quiet, 2U, 2U, 0U);
     assert(rejected.preparation.status == ThreeDsxPrepareStatus::kLoadFailed);
     assert(!rejected.sessionStarted && cpu.registers[0] == saved.registers[0]);
+    // A prepared session can yield on SVC for host inspection.
+    auto svcImage = executable;
+    put32(svcImage, 56U, 0xEF00002AU); // SVC #0x2A
+    auto yielded = prepareAndRunThreeDsxSession(svcImage.data(), svcImage.size(),
+        buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
+        quiet, 2U, 2U, 0U, nullptr, true);
+    assert(yielded.preparation.status == ThreeDsxPrepareStatus::kReady);
+    assert(yielded.sessionStarted);
+    assert(yielded.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
+    assert(yielded.session.execution.lastSoftwareInterruptImmediate == 0x2AU);
     return 0;
 }

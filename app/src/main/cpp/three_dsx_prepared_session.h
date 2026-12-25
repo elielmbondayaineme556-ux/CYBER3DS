@@ -18,14 +18,14 @@ inline ThreeDsxPreparedSessionResult prepareAndRunThreeDsxSession(
         ArmCpuState& cpu, ArmExceptionContext& exceptions,
         const ArmInterruptLines* samples, std::size_t sampleCount,
         std::uint32_t cycles, std::uint32_t vectorBase,
-        const ThreeDsxStack* stack = nullptr) noexcept {
+        const ThreeDsxStack* stack = nullptr, bool stopOnSoftwareInterrupt = false) noexcept {
     ThreeDsxInfo info{};
     const auto preparation = prepareThreeDsxImage(bytes, length, buffers, bases, info);
     ThreeDsxPreparedSessionResult result{preparation, false,
         {ThreeDsxSessionStatus::kExecutionStopped, {}}};
     if (preparation.status != ThreeDsxPrepareStatus::kReady) return result;
     result.session = runThreeDsxSession(info, buffers, bases, entryOffset,
-        instructionSet, cpu, exceptions, samples, sampleCount, cycles, vectorBase, stack);
+        instructionSet, cpu, exceptions, samples, sampleCount, cycles, vectorBase, stack, stopOnSoftwareInterrupt);
     result.sessionStarted = result.session.status == ThreeDsxSessionStatus::kBudgetReached ||
         result.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt ||
         result.session.execution.completedCycles != 0U;
