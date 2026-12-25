@@ -1,0 +1,61 @@
+#include "exefs_inspector.h"
+
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+using namespace cyber3ds;
+
+static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) {
+    for (unsigned i = 0U; i < 4U; ++i)
+        b[p + i] = static_cast<std::uint8_t>(v >> (i * 8U));
+}
+
+static std::vector<std::uint8_t> validImage() {
+    std::vector<std::uint8_t> image(0x240U, 0U);
+    image[0] = 'c'; image[1] = 'o'; image[2] = 'd'; image[3] = 'e';
+    put32(image, 8U, 0U);
+    put32(image, 12U, 0x20U);
+    return image;
+}
+
+int main() {
+    ExeFsInfo info{};
+    assert(inspectExeFs(nullptr, 0U, info) == ExeFsStatus::kInvalidBuffer);
+    std::vector<std::uint8_t> shortHeader(0x1FFU, 0U);
+    assert(inspectExeFs(shortHeader.data(), shortHeader.size(), info) ==
+           ExeFsStatus::kTruncatedHeader);
+
+    auto image = validImage();
+    assert(inspectExeFs(image.data(), image.size(), info) == ExeFsStatus::kValid);
+    assert(info.fileCount == 1U);
+    assert(info.files[0].present && info.files[0].sizeBytes == 0x20U);
+    assert(info.dataSizeBytes == 0x40U);
+
+    auto outOfBounds = image;
+    put32(outOfBounds, 12U, 0x41U);
+    assert(inspectExeFs(outOfBounds.data(), outOfBounds.size(), info) ==
+           ExeFsStatus::kEntryOutOfBounds);
+
+    auto overlap = image;
+    overlap[0x10U] = 'd'; overlap[0x11U] = 'a'; overlap[0x12U] = 't';
+    put32(overlap, 0x18U, 0x10U);
+    put32(overlap, 0x1CU, 0x10U);
+    assert(inspectExeFs(overlap.data(), overlap.size(), info) ==
+           ExeFsStatus::kOverlappingEntries);
+
+    auto duplicate = image;
+    duplicate[0x10U] = 'c'; duplicate[0x11U] = 'o';
+    duplicate[0x12U] = 'd'; duplicate[0x13U] = 'e';
+    put32(duplicate, 0x18U, 0x20U);
+    put32(duplicate, 0x1CU, 0x10U);
+    assert(inspectExeFs(duplicate.data(), duplicate.size(), info) ==
+           ExeFsStatus::kDuplicateName);
+
+    auto malformedEmpty = std::vector<std::uint8_t>(0x210U, 0U);
+    put32(malformedEmpty, 8U, 1U);
+    assert(inspectExeFs(malformedEmpty.data(), malformedEmpty.size(), info) ==
+           ExeFsStatus::kInvalidEntry);
+    return 0;
+}
