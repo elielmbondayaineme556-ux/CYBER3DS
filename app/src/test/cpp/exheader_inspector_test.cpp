@@ -33,6 +33,7 @@ int main() {
            ExHeaderStatus::kInvalidDeclaredSize);
 
     ncch.exHeaderSizeBytes = 0x400U;
+    ncch.contentSizeBytes = bytes.size();
     assert(inspectExHeader(partition, ncch, views) == ExHeaderStatus::kValid);
     assert(views.totalSizeBytes == 0x400U);
     assert(views.systemControlInfo.baseOffset() == 0x200U);
