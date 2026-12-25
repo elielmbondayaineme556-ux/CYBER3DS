@@ -30,4 +30,41 @@ int main() {
             nullptr, 0U, 1U, 0U).status == ArmInterruptRunStatus::kInvalidArguments);
     assert(runArmWithInterrupts(CpuTarget::kArm11, cpu, memory, context,
             lines.data(), lines.size(), 0U, 0U).status == ArmInterruptRunStatus::kInvalidArguments);
+    // Session-level integration: exception banks persist across bounded runs,
+    // and an IRQ handler can retry the interrupted instruction.
+    {
+        std::array<std::uint8_t, 256> program{};
+        std::array<std::uint8_t, 256> code{};
+        std::array<std::uint8_t, 256> ram{};
+        auto put32 = [&](std::size_t at, std::uint32_t value) {
+            program[at] = static_cast<std::uint8_t>(value);
+            program[at + 1U] = static_cast<std::uint8_t>(value >> 8U);
+            program[at + 2U] = static_cast<std::uint8_t>(value >> 16U);
+            program[at + 3U] = static_cast<std::uint8_t>(value >> 24U);
+        };
+        put32(24U, 0xE25EF004U); // IRQ handler: SUBS PC, LR, #4
+        put32(64U, 0xE0810002U); // Main: ADD R0, R1, R2
+        ArmMemoryBus sessionBus(nullptr, 0U);
+        ArmCpuState sessionCpu{};
+        ArmExceptionContext sessionExceptions{};
+        assert(prepareArmInterruptSession(program.data(), program.size(),
+                code.data(), code.size(), 0U, 64U, ArmInstructionSetState::kA32,
+                ram.data(), ram.size(), 0x1000U, sessionBus, sessionCpu,
+                sessionExceptions) == ArmSessionStatus::kReady);
+        sessionCpu.registers[1] = 7U;
+        sessionCpu.registers[2] = 9U;
+        const std::array<ArmInterruptLines, 3> sessionLines{{
+            {true, false}, {false, false}, {false, false}
+        }};
+        const auto sessionRun = runArmInterruptSession(CpuTarget::kArm11,
+                sessionCpu, sessionBus, sessionExceptions,
+                sessionLines.data(), sessionLines.size(), 3U, 0U);
+        assert(sessionRun.status == ArmInterruptRunStatus::kCycleLimitReached);
+        assert(sessionRun.takenExceptions == 1U);
+        assert(sessionRun.executedInstructions == 2U);
+        assert(sessionCpu.registers[0] == 16U);
+        assert(sessionCpu.registers[15] == 68U);
+        assert((sessionCpu.cpsr & 0x1FU) == 0x1FU);
+    }
+
 }
