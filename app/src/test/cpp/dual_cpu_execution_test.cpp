@@ -51,6 +51,21 @@ int main() {
     assert(mismatchedResult.arm9Cycles == 0U && mismatchedResult.arm11Cycles == 0U);
     assert(mismatchedState.arm9.registers[15] == 0U);
 
+    // An uninitialized ARM11 module is also rejected before ARM9 executes.
+    CpuModule uninitializedArm11Module;
+    DualCpuState uninitializedState{};
+    uninitializedState.arm9.cpsr = 0x1FU;
+    uninitializedState.arm9.registers[15] = 0U;
+    DualCpuExecution uninitializedRunner(1U);
+    const auto uninitializedResult = uninitializedRunner.run(
+            uninitializedState, arm9Module, uninitializedArm11Module,
+            arm9Memory, arm11Memory, inputs, 2U);
+    assert(uninitializedResult.stopped);
+    assert(uninitializedResult.slicesCompleted == 0U);
+    assert(uninitializedResult.arm9Cycles == 0U &&
+           uninitializedResult.arm11Cycles == 0U);
+    assert(uninitializedState.arm9.registers[15] == 0U);
+
     // Missing samples stop safely without entering the next slice.
     // ARM9 has one sample; ARM11 has none, so its next slice must stop.
     DualCpuInterruptInputs incomplete{lines.data(), 1U, lines.data(), 0U, 0U, 0U};
