@@ -134,8 +134,13 @@ int main() {
     assert(threeRegions.read32(0x00102000U, v32) && v32 == 0xA1B2C3D4U);
     assert(!threeRegions.write32(0x00100000U, 0U));
     assert(!threeRegions.write32(0x00101000U, 0U));
-    assert(!threeRegions.mapBank(bank.data(), bank.size(), 0x00103000U, true));
-    assert(!threeRegions.read32(0x00103000U, v32));
+    // A fourth region is available for the optional process stack.
+    assert(threeRegions.mapBank(bank.data(), bank.size(), 0x00103000U, true));
+    assert(threeRegions.write32(0x00103000U, 0x12345678U));
+    assert(threeRegions.read32(0x00103000U, v32) && v32 == 0x12345678U);
+    std::array<std::uint8_t, 8U> excessRegion{};
+    assert(!threeRegions.mapBank(excessRegion.data(), excessRegion.size(), 0x00104000U, true));
+    assert(!threeRegions.read32(0x00104000U, v32));
     ArmMemoryBus invalid(primary.data(), primary.size(), &port, base);
     assert(!invalid.mapBank(secondary.data(), secondary.size(), 4U, true));
     assert(!invalid.mapBank(secondary.data(), secondary.size(), base, true));
