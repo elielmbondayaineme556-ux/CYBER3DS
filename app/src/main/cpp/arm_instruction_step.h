@@ -55,4 +55,9 @@ ArmInstructionStepResult executeArmThumbShiftImmediate(
 ArmInstructionStepResult executeArmThumbAddSubtract(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+
+ // Thumb high-register ADD/CMP/MOV; BX/BLX handled separately.
+ArmInstructionStepResult executeArmThumbHighRegister(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
