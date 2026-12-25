@@ -33,5 +33,14 @@ int main() {
     assert(state.arm9.registers[0] == 123 && state.arm9.registers[15] == 0);
     assert(submitCpuServiceRequest(state.arm11, otherBus, adapter) == ServiceDispatchStatus::kInvalidName);
     assert(calls == 1);
+    // Reject oversized and out-of-bounds payloads without invoking the service.
+    state.arm11.registers[2] = 9;
+    assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
+    state.arm11.registers[1] = 255;
+    state.arm11.registers[2] = 2;
+    assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
+    state.arm11.registers[1] = 0xffffffffU;
+    assert(submitCpuServiceRequest(state.arm11, bus, adapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(calls == 1);
     return 0;
 }
