@@ -16,10 +16,10 @@ inline bool enterArmException(ArmCpuState& cpu, ArmExceptionContext& context,
     // ARM exception vectors execute in ARM state with IRQ masked. FIQ
     // entry additionally masks FIQ; reject malformed plans before any bank
     // or CPU register is changed.
+    const std::uint32_t expectedCpsr = (cpu.cpsr & ~0x3FU) | newMode | 0x80U |
+            (newMode == 0x11U ? 0x40U : 0U);
     if (!plan.valid || plan.savedCpsr != cpu.cpsr || !exceptionBank(context.banks, newMode) ||
-        (plan.vector & 0x3U) != 0U || (plan.newCpsr & 0x20U) != 0U ||
-        (plan.newCpsr & 0x80U) == 0U ||
-        (newMode == 0x11U && (plan.newCpsr & 0x40U) == 0U))
+        (plan.vector & 0x3U) != 0U || plan.newCpsr != expectedCpsr)
         return false;
     ArmExceptionBank* outgoing = exceptionBank(context.banks, oldMode);
     if (!outgoing) {
