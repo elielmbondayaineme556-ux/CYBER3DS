@@ -23,6 +23,7 @@ inline RomFsAccessStatus readRomFsNameUtf16(
     std::uint64_t nameOffsetInLevel3, std::uint32_t nameLengthBytes,
     char16_t* destination, std::size_t destinationCodeUnits,
     std::size_t& writtenCodeUnits) noexcept {
+    writtenCodeUnits = 0U;
     if (!section.valid()) return RomFsAccessStatus::kInvalidReader;
     if (!romFsRangeFits(info.level3OffsetBytes, info.level3SizeBytes,
                         section.sizeBytes()) ||
