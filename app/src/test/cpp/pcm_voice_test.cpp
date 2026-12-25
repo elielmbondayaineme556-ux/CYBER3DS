@@ -47,4 +47,16 @@ int main() {
     assert(!voice.playing());
     assert(!voice.render(nullptr, 1));
     assert(voice.render(nullptr, 0));
+
+    // Optional Q16.16 linear interpolation at half-sample pitch.
+    voice.setInterpolation(true);
+    voice.setPan(0);
+    assert(voice.setPitchQ16(1u << 15));
+    assert(voice.play());
+    assert(voice.render(output, 5));
+    assert(output[0].left == 12000);
+    assert(output[1].left == 0);
+    assert(output[2].left == -12000);
+    assert(output[3].left == -3000);
+    assert(output[4].left == 6000);
 }
