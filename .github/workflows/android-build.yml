@@ -93,6 +93,10 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror \
             -Iapp/src/main/cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
             app/src/main/cpp/arm_stack_init.cpp \
             app/src/test/cpp/arm_stack_init_test.cpp \
             -o /tmp/cyber3ds-arm-stack-init-test
