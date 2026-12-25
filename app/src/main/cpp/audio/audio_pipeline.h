@@ -1,5 +1,7 @@
 #pragma once
 #include "pcm_render.h"
+#include "pcm_rate_adapter.h"
+#include <array>
 
 namespace cyber3ds {
 // Single-threaded host-side audio prototype; not a hardware DSP.
@@ -15,6 +17,20 @@ public:
     }
     bool enqueueBlockB(const Frame* frames, std::size_t count) noexcept {
         return enqueueBlock(b_, frames, count);
+    }
+    // Host-rate conversion is kept separate for each stream. A failed
+    // conversion (including insufficient queue space) preserves its phase.
+    void configureRateA(std::uint32_t inputRate, std::uint32_t outputRate) noexcept {
+        rateA_ = PcmRateAdapter(inputRate, outputRate);
+    }
+    void configureRateB(std::uint32_t inputRate, std::uint32_t outputRate) noexcept {
+        rateB_ = PcmRateAdapter(inputRate, outputRate);
+    }
+    bool enqueueResampledBlockA(const Frame* frames, std::size_t count) noexcept {
+        return enqueueResampledBlock(a_, rateA_, frames, count);
+    }
+    bool enqueueResampledBlockB(const Frame* frames, std::size_t count) noexcept {
+        return enqueueResampledBlock(b_, rateB_, frames, count);
     }
     void setGain(unsigned gain) noexcept { gain_ = std::min(gain, 256u); }
     unsigned gain() const noexcept { return gain_; }
@@ -35,7 +51,19 @@ private:
             queue.push({frames[i].left, frames[i].right});
         return true;
     }
+    static bool enqueueResampledBlock(PcmQueue<Capacity>& queue,
+                                      PcmRateAdapter& adapter,
+                                      const Frame* frames,
+                                      std::size_t count) noexcept {
+        std::array<Frame, Capacity> converted{};
+        std::size_t convertedCount = 0;
+        if (!adapter.convert(frames, count, converted.data(),
+                             Capacity - queue.size(), convertedCount)) return false;
+        return enqueueBlock(queue, converted.data(), convertedCount);
+    }
     PcmQueue<Capacity> a_, b_;
+    PcmRateAdapter rateA_{44100, 44100};
+    PcmRateAdapter rateB_{44100, 44100};
     unsigned gain_ = 256;
 };
 }
