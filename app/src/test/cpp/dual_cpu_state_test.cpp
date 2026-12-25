@@ -35,4 +35,26 @@ int main() {
     state.pending(CpuId::Arm11).fiq = false;
     assert(!state.pending(CpuId::Arm9).irq);
     assert(!state.pending(CpuId::Arm11).fiq);
+
+    // Deliver IRQ and FIQ through their own CPU/exception contexts.
+    DualCpuState delivery{};
+    delivery.cpu(CpuId::Arm9).cpsr = 0x10U;  // User mode, IRQ/FIQ unmasked.
+    delivery.cpu(CpuId::Arm11).cpsr = 0x10U;
+    delivery.cpu(CpuId::Arm9).registers[15] = 0x1000U;
+    delivery.cpu(CpuId::Arm11).registers[15] = 0x2000U;
+    assert(deliverArmInterrupt(delivery.cpu(CpuId::Arm9),
+        delivery.exceptions(CpuId::Arm9), ArmExceptionKind::kIrq,
+        0U, 0x1004U) == ArmInterruptDelivery::kDelivered);
+    assert(delivery.cpu(CpuId::Arm9).registers[15] == 0x18U);
+    assert((delivery.cpu(CpuId::Arm9).cpsr & 0x1FU) == 0x12U);
+    assert(delivery.cpu(CpuId::Arm11).registers[15] == 0x2000U);
+    assert(delivery.cpu(CpuId::Arm11).cpsr == 0x10U);
+
+    assert(deliverArmInterrupt(delivery.cpu(CpuId::Arm11),
+        delivery.exceptions(CpuId::Arm11), ArmExceptionKind::kFiq,
+        0U, 0x2004U) == ArmInterruptDelivery::kDelivered);
+    assert(delivery.cpu(CpuId::Arm11).registers[15] == 0x1CU);
+    assert((delivery.cpu(CpuId::Arm11).cpsr & 0x1FU) == 0x11U);
+    assert(delivery.cpu(CpuId::Arm9).registers[15] == 0x18U);
+    assert((delivery.cpu(CpuId::Arm9).cpsr & 0x1FU) == 0x12U);
 }
