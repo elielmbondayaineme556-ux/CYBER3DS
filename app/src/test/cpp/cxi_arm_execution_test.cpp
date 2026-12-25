@@ -69,6 +69,8 @@ int main() {
     text[0] = 0x02; text[1] = 0x00; text[2] = 0x81; text[3] = 0xE0;
     // ADD R0,R0,R2: execute a dependent instruction next.
     text[4] = 0x02; text[5] = 0x00; text[6] = 0x80; text[7] = 0xE0;
+    // Third ADD uses the result of the preceding instruction.
+    text[8] = 0x02; text[9] = 0x00; text[10] = 0x80; text[11] = 0xE0;
     CxiProcessImagePlan plan{};
     plan.segments[0] = {0x1000, 1, 4, 4096};
     plan.segments[1] = {0x3000, 1, 4, 4096};
@@ -94,6 +96,10 @@ int main() {
     assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
     assert(result.executedInstructions == 1U && result.takenExceptions == 0U);
     assert(cpu.registers[0] == 26U && cpu.registers[15] == 0x1008U);
+    result = module.runInterruptAware(cpu, bus, context, &quiet, 1U, 1U, 0U);
+    assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(result.executedInstructions == 1U && result.takenExceptions == 0U);
+    assert(cpu.registers[0] == 29U && cpu.registers[15] == 0x100CU);
     assert(!bus.write32(0x1000U, 0U));
     assert(!bus.write32(0x3000U, 0U));
     assert(bus.write32(0x5000U, 0x12345678U));
