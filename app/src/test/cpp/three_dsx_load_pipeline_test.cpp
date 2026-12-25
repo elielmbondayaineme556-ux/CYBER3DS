@@ -640,6 +640,7 @@ int main() {
             stackCpu, stackContext, quiet.data(), quiet.size(), 1U, 0U, &stack);
     assert(stackResume.status == ThreeDsxSessionStatus::kBudgetReached);
     assert(stackCpu.registers[kArmStackPointer] == stack.base + stack.size - 4U);
+    {
     // Invalid service-run budgets must not execute guest code or dispatch.
     PrototypeServiceBridge<1U, 8U> bridge;
     GuestServiceAdapter<1U, 8U> adapter(bridge);
@@ -663,7 +664,7 @@ int main() {
     assert(serviceCpu.cpsr == beforeService.cpsr);
     // An unrecognized SVC must stop the prototype runner, not dispatch.
     // This is a synthetic test, not a Nintendo kernel service.
-    put32(code, 0U, 0xEF00002BU);
+    code[0] = 0x2BU; code[1] = 0x00U; code[2] = 0x00U; code[3] = 0xEFU;
     ArmCpuState rejectedCpu{};
     ArmExceptionContext rejectedContext{};
     const auto yielded = runThreeDsxSession(info, buffers, bases, 0U,
@@ -700,5 +701,6 @@ int main() {
     assert(rejectedRun.takenExceptions == 1U);
     assert(rejectedRun.lastDispatch == ServiceDispatchStatus::kInvalidPayload);
     assert(rejectedRun.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
+    }
     return 0;
 }
