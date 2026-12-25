@@ -51,3 +51,10 @@ jobs:
             app/src/test/cpp/cxi_process_image_loader_test.cpp \
             -o /tmp/cxi_process_image_loader_test
           /tmp/cxi_process_image_loader_test
+      - name: Compile and run CXI segment mapping regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/cxi_segment_mapping_test.cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            -o /tmp/cxi_segment_mapping_test
+          /tmp/cxi_segment_mapping_test
