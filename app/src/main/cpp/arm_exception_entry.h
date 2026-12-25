@@ -42,6 +42,40 @@ inline bool enterArmException(ArmCpuState& cpu, ArmExceptionContext& context,
     cpu.cpsr = plan.newCpsr;
     return true;
 }
+// Mode-aware access to architecturally banked general-purpose registers.
+// R8-R12 are shared by every non-FIQ mode and banked for FIQ; R13-R14
+// use the exception bank or the shared User/System bank. The active mode
+// always reads/writes the live CPU registers.
+inline bool isSupportedArmRegisterMode(std::uint32_t mode) noexcept {
+    return mode == 0x10U || mode == 0x1FU || exceptionBankIndex(mode) >= 0;
+}
+inline bool readArmBankedRegister(const ArmCpuState& cpu,
+        const ArmExceptionContext& context, std::uint32_t mode,
+        std::uint8_t index, std::uint32_t& value) noexcept {
+    if (index < 8U || index > 14U || !isSupportedArmRegisterMode(mode)) return false;
+    if ((cpu.cpsr & 0x1FU) == mode) { value = cpu.registers[index]; return true; }
+    if (index <= 12U) {
+        const auto& bank = mode == 0x11U ? context.fiqR8R12 : context.sharedR8R12;
+        value = bank[index - 8U]; return true;
+    }
+    const int slot = exceptionBankIndex(mode);
+    const ArmExceptionBank* bank = slot < 0 ? &context.userSystem : &context.banks.banks[static_cast<unsigned>(slot)];
+    value = index == 13U ? bank->sp : bank->lr; return true;
+}
+inline bool writeArmBankedRegister(ArmCpuState& cpu,
+        ArmExceptionContext& context, std::uint32_t mode,
+        std::uint8_t index, std::uint32_t value) noexcept {
+    if (index < 8U || index > 14U || !isSupportedArmRegisterMode(mode)) return false;
+    if ((cpu.cpsr & 0x1FU) == mode) { cpu.registers[index] = value; return true; }
+    if (index <= 12U) {
+        auto& bank = mode == 0x11U ? context.fiqR8R12 : context.sharedR8R12;
+        bank[index - 8U] = value; return true;
+    }
+    const int slot = exceptionBankIndex(mode);
+    ArmExceptionBank* bank = slot < 0 ? &context.userSystem : &context.banks.banks[static_cast<unsigned>(slot)];
+    if (index == 13U) bank->sp = value; else bank->lr = value;
+    return true;
+}
 // External interrupt delivery at an instruction boundary. The caller supplies
 // the architecture-specific return address and vector base. Masked interrupts
 // are not consumed; pending interrupt controller state belongs to the caller.
