@@ -73,6 +73,7 @@ jobs:
             app/src/main/cpp/arm_thumb_executor.cpp \
             app/src/main/cpp/arm_thumb_memory.cpp \
             app/src/main/cpp/arm_thumb_step.cpp \
+            app/src/main/cpp/arm_mixed_program_run.cpp \
             app/src/test/cpp/arm_program_run_test.cpp \
             -o /tmp/cyber3ds-arm-program-run-test
           /tmp/cyber3ds-arm-program-run-test
