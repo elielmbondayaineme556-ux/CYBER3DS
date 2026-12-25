@@ -51,6 +51,9 @@ public class MainActivity extends Activity {
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
+    private native boolean nativeStartAudioTestTone();
+    private native int nativeReadAudio(short[] output);
+    private AndroidPcmAudioOutput audioOutput;
 
     private TextView deviceInfo;
     private TextView graphicsInfo;
@@ -104,6 +107,26 @@ public class MainActivity extends Activity {
         gpuTestButton.setText("Tester le GPU");
         gpuTestButton.setOnClickListener(view -> startGpuTest());
         content.addView(gpuTestButton);
+        Button audioTestButton = new Button(this);
+        audioTestButton.setText("Tester la sortie audio Android");
+        audioTestButton.setOnClickListener(view -> {
+            if (!NATIVE_LIBRARY_LOADED) {
+                statusInfo.setText("Test audio indisponible : noyau natif non chargé.");
+                return;
+            }
+            if (audioOutput == null) {
+                audioOutput = new AndroidPcmAudioOutput(new AndroidPcmAudioOutput.Source() {
+                    @Override public boolean startTestTone() { return nativeStartAudioTestTone(); }
+                    @Override public int read(short[] destination) { return nativeReadAudio(destination); }
+                });
+            }
+            if (audioOutput.startTestTone()) {
+                statusInfo.setText("Signal de test envoyé vers AudioTrack. Ce test ne représente pas encore le son d'un jeu 3DS.");
+            } else {
+                statusInfo.setText("Impossible de démarrer le test audio Android.");
+            }
+        });
+        content.addView(audioTestButton);
         Button previewButton = new Button(this);
         previewButton.setText("Afficher les deux écrans de test");
         android.widget.ImageView preview = new android.widget.ImageView(this);
@@ -249,6 +272,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (audioOutput != null) audioOutput.stop();
         diagnosticsExecutor.shutdownNow();
         super.onDestroy();
     }
