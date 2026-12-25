@@ -90,6 +90,40 @@ ArmInstructionStepResult executeArmA32Instruction(
         return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
     }
 
+    // A32 MUL/MLA (ARMv5TE and ARMv6K): 32-bit result, optional N/Z update.
+    // Keep this ahead of the data-processing decoder because multiply occupies
+    // the register-operand encoding space but is not a data-processing opcode.
+    if ((instruction_word & 0x0FC000F0U) == 0x00000090U) {
+        if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+            return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+        const auto condition = static_cast<std::uint8_t>(instruction_word >> 28U);
+        if (condition == 0x0FU)
+            return {ArmDecodeStatus::kInvalidCondition, ArmExecutionStatus::kInvalidInstruction, 0U};
+        const bool accumulate = ((instruction_word >> 21U) & 1U) != 0U;
+        const bool setFlags = ((instruction_word >> 20U) & 1U) != 0U;
+        const auto rd = static_cast<std::uint8_t>((instruction_word >> 16U) & 0x0FU);
+        const auto rn = static_cast<std::uint8_t>((instruction_word >> 12U) & 0x0FU);
+        const auto rs = static_cast<std::uint8_t>((instruction_word >> 8U) & 0x0FU);
+        const auto rm = static_cast<std::uint8_t>(instruction_word & 0x0FU);
+        if (readArmInstructionSetState(state) != ArmInstructionSetState::kA32 ||
+            rd == kArmProgramCounter || rs == kArmProgramCounter ||
+            rm == kArmProgramCounter || (accumulate && rn == kArmProgramCounter) ||
+            (!accumulate && rn != 0U) || rd == rm)
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        if (!evaluateArmConditionForState(condition, state))
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kConditionFailed, 0U};
+
+        std::uint32_t result = state.registers[rm] * state.registers[rs];
+        if (accumulate) result += state.registers[rn];
+        state.registers[rd] = result;
+        if (setFlags) {
+            writeArmStatusFlag(state, ArmStatusFlag::Negative, (result & 0x80000000U) != 0U);
+            writeArmStatusFlag(state, ArmStatusFlag::Zero, result == 0U);
+            // ARM MUL/MLA leave C and V unchanged.
+        }
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, result};
+    }
+
     ArmCpuProfile profile{};
     if (!armCpuProfileForTarget(target, &profile)) {
         return {ArmDecodeStatus::kUnsupportedTarget,
