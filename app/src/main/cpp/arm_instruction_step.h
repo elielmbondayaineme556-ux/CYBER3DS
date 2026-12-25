@@ -26,4 +26,8 @@ ArmInstructionStepResult executeArmA32Instruction(
 ArmInstructionStepResult executeArmThumbBranch(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+// Execute Thumb-1 conditional B (conditions 0..13).
+ArmInstructionStepResult executeArmThumbConditionalBranch(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
