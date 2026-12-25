@@ -66,5 +66,15 @@ int main() {
     assert(cpu.registers[kArmProgramCounter] == 68U);
     assert(cpu.registers[0] == 16U);
     module.shutdown();
+    // Recovery after a rejected target must permit a fresh valid execution.
+    assert(module.initialize({CpuTarget::kArm11}));
+    cpu.registers[kArmProgramCounter] = 64U;
+    cpu.registers[0] = 0U;
+    const auto recovered = module.runMixed(cpu, memory, 1U);
+    assert(recovered.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(recovered.completedSteps == 1U);
+    assert(cpu.registers[0] == 16U);
+    assert(cpu.registers[kArmProgramCounter] == 68U);
+    module.shutdown();
     return 0;
 }
