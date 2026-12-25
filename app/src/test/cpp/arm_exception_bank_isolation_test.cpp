@@ -144,4 +144,39 @@ int main() {
     assert(bankedCpu.registers[14] == 0x8181U);
 
 
+    // Exception return must exchange R8-R12 only when crossing FIQ.
+    ArmCpuState returnCpu{};
+    ArmExceptionContext returnContext{};
+    returnCpu.cpsr = 0x12U; // IRQ, non-FIQ bank active.
+    auto* irqBank = exceptionBank(returnContext.banks, 0x12U);
+    auto* fiqBank = exceptionBank(returnContext.banks, 0x11U);
+    assert(irqBank && fiqBank);
+    irqBank->spsr = 0x11U; // Return to FIQ.
+    fiqBank->sp = 0xF013U;
+    fiqBank->lr = 0xF014U;
+    for (unsigned i = 0; i < 5; ++i) {
+        returnCpu.registers[8U + i] = 0xA000U + i;
+        returnContext.fiqR8R12[i] = 0xB000U + i;
+    }
+    assert(returnFromArmException(returnCpu, returnContext, 0x100U));
+    assert((returnCpu.cpsr & 0x1FU) == 0x11U);
+    assert(returnCpu.registers[13] == 0xF013U && returnCpu.registers[14] == 0xF014U);
+    for (unsigned i = 0; i < 5; ++i) {
+        assert(returnContext.sharedR8R12[i] == 0xA000U + i);
+        assert(returnCpu.registers[8U + i] == 0xB000U + i);
+    }
+
+    // Returning from FIQ to System restores the saved shared R8-R12 bank.
+    fiqBank->spsr = 0x1FU;
+    returnContext.userSystem.sp = 0x5100U;
+    returnContext.userSystem.lr = 0x5200U;
+    for (unsigned i = 0; i < 5; ++i) returnCpu.registers[8U + i] = 0xC000U + i;
+    assert(returnFromArmException(returnCpu, returnContext, 0x200U));
+    assert((returnCpu.cpsr & 0x1FU) == 0x1FU);
+    assert(returnCpu.registers[13] == 0x5100U && returnCpu.registers[14] == 0x5200U);
+    for (unsigned i = 0; i < 5; ++i) {
+        assert(returnContext.fiqR8R12[i] == 0xC000U + i);
+        assert(returnCpu.registers[8U + i] == 0xA000U + i);
+    }
+
 }
