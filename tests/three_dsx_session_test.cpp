@@ -147,4 +147,20 @@ int main() {
     assert(submitCpuServiceRequest(guestCpu,guestMemory.bus(),adapter)
         == ServiceDispatchStatus::kDispatched);
     assert(calls == 2);
+
+    // A request must not dispatch when its payload crosses the mapped data end.
+    guestCpu.registers[1] = guestBases.data + guestData.size() - 1;
+    guestCpu.registers[2] = 2;
+    assert(submitCpuServiceRequest(guestCpu,guestMemory.bus(),adapter)
+        == ServiceDispatchStatus::kInvalidPayload);
+    assert(calls == 2);
+    // A name without a terminator in mapped memory is invalid.
+    guestData[7] = 'x';
+    guestCpu.registers[0] = guestBases.data + 7;
+    guestCpu.registers[1] = guestBases.data + 4;
+    guestCpu.registers[2] = 2;
+    assert(submitCpuServiceRequest(guestCpu,guestMemory.bus(),adapter)
+        == ServiceDispatchStatus::kInvalidName);
+    assert(calls == 2);
+    guestData[7] = 0;
 }
