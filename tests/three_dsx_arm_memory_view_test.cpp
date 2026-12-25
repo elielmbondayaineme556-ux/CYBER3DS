@@ -35,4 +35,19 @@ int main() {
     b.data = stackStorage + 16;
     cyber3ds::ThreeDsxArmMemoryView stackAlias(info,b,bases,&stack);
     assert(!stackAlias.valid());
+    b.data = data;
+    b.code = stackStorage + 32;
+    cyber3ds::ThreeDsxArmMemoryView codeAlias(info,b,bases,&stack);
+    assert(!codeAlias.valid());
+    b.code = code;
+    b.readOnly = stackStorage + 64;
+    cyber3ds::ThreeDsxArmMemoryView readOnlyAlias(info,b,bases,&stack);
+    assert(!readOnlyAlias.valid());
+    b.readOnly = ro;
+    stack.base = bases.data;
+    cyber3ds::ThreeDsxArmMemoryView guestOverlap(info,b,bases,&stack);
+    assert(!guestOverlap.valid());
+    stack.base = 0x200000;
+    cyber3ds::ThreeDsxArmMemoryView restored(info,b,bases,&stack);
+    assert(restored.valid());
 }
