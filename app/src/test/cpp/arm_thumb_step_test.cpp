@@ -343,5 +343,26 @@ int main() {
     assert(state.cpsr == beforeLdm.cpsr);
     for (unsigned i = 0; i < 16U; ++i)
         assert(state.registers[i] == beforeLdm.registers[i]);
+    // PUSH crossing the end of memory must leave the entire frame unchanged.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[13] = 20U;
+    state.registers[14] = 0x12345679U;
+    assert(memory.write16(0U, 0xB503U)); // PUSH {r0,r1,lr}
+    const auto beforePush = state;
+    const auto beforePushBytes = bytes;
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(bytes == beforePushBytes && state.cpsr == beforePush.cpsr);
+    for (unsigned i = 0; i < 16U; ++i)
+        assert(state.registers[i] == beforePush.registers[i]);
+    // POP crossing the end of memory must not partially restore registers.
+    state.registers[13] = 8U;
+    assert(memory.write16(0U, 0xBD03U)); // POP {r0,r1,pc}
+    const auto beforePop = state;
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(state.cpsr == beforePop.cpsr);
+    for (unsigned i = 0; i < 16U; ++i)
+        assert(state.registers[i] == beforePop.registers[i]);
     return 0;
 }
