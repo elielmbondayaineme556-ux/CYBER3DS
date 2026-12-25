@@ -124,12 +124,12 @@ int main() {
     assert(carryUmlal.execution_status == ArmExecutionStatus::kExecuted);
     assert(longEdges.registers[0] == 0U && longEdges.registers[1] == 1U);
 
-    longEdges.registers[2] = 0x80000000U;
-    longEdges.registers[3] = 1U;
+    longEdges.registers[2] = 0xFFFFFFFFU;
+    longEdges.registers[3] = 0xFFFFFFFFU;
     auto negativeUmulls = executeArmA32Instruction(
             0xE0910392U, CpuTarget::kArm11, longEdges); // UMULLS r1,r0,r2,r3
     assert(negativeUmulls.execution_status == ArmExecutionStatus::kExecuted);
-    assert(longEdges.registers[0] == 0x80000000U && longEdges.registers[1] == 0U);
+    assert(longEdges.registers[0] == 1U && longEdges.registers[1] == 0xFFFFFFFEU);
     assert(readArmStatusFlag(longEdges, ArmStatusFlag::Negative));
     assert(!readArmStatusFlag(longEdges, ArmStatusFlag::Zero));
 
