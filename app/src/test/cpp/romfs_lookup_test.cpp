@@ -29,8 +29,8 @@ int main() {
     put32(bytes, h + 4U, 0x28U); put32(bytes, h + 8U, 0U);
     put32(bytes, h + 0x0CU, 0x28U); put32(bytes, h + 0x10U, 0x18U);
     put32(bytes, h + 0x14U, 0x40U); put32(bytes, h + 0x18U, 0U);
-    put32(bytes, h + 0x1CU, 0x40U); put32(bytes, h + 0x20U, 0x24U);
-    put32(bytes, h + 0x24U, 0x64U);
+    put32(bytes, h + 0x1CU, 0x40U); put32(bytes, h + 0x20U, 0x28U);
+    put32(bytes, h + 0x24U, 0x68U);
 
     // Root directory record: first child file is at offset 0; no child dirs.
     const std::size_t dir = h + 0x28U;
@@ -54,8 +54,8 @@ int main() {
         bytes[file + 0x20U + i*2U] = static_cast<std::uint8_t>(chars[i]);
         bytes[file + 0x21U + i*2U] = 0U;
     }
-    bytes[h + 0x64U] = 0xA1U; bytes[h + 0x65U] = 0xB2U;
-    bytes[h + 0x66U] = 0xC3U; bytes[h + 0x67U] = 0xD4U;
+    bytes[h + 0x68U] = 0xA1U; bytes[h + 0x69U] = 0xB2U;
+    bytes[h + 0x6AU] = 0xC3U; bytes[h + 0x6BU] = 0xD4U;
 
     MemoryByteSource source(bytes.data(), bytes.size());
     BoundedReader section(source, 0U, bytes.size());
