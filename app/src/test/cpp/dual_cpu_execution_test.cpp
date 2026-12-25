@@ -35,6 +35,22 @@ int main() {
     assert(state.arm9.registers[0] == 12U);
     assert(state.arm11.registers[0] == 23U);
 
+    // A module configured for the wrong CPU target must be rejected before
+    // either CPU executes or the scheduler advances its round-robin state.
+    CpuModule wrongArm9Module;
+    assert(wrongArm9Module.initialize({CpuTarget::kArm11}));
+    DualCpuState mismatchedState{};
+    mismatchedState.arm9.cpsr = 0x1FU;
+    mismatchedState.arm9.registers[15] = 0U;
+    DualCpuExecution mismatchedRunner(1U);
+    const auto mismatchedResult = mismatchedRunner.run(
+            mismatchedState, wrongArm9Module, arm11Module,
+            arm9Memory, arm11Memory, inputs, 2U);
+    assert(mismatchedResult.stopped);
+    assert(mismatchedResult.slicesCompleted == 0U);
+    assert(mismatchedResult.arm9Cycles == 0U && mismatchedResult.arm11Cycles == 0U);
+    assert(mismatchedState.arm9.registers[15] == 0U);
+
     // Missing samples stop safely without entering the next slice.
     // ARM9 has one sample; ARM11 has none, so its next slice must stop.
     DualCpuInterruptInputs incomplete{lines.data(), 1U, lines.data(), 0U, 0U, 0U};
