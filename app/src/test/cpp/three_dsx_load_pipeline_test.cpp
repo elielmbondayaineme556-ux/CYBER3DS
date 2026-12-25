@@ -527,5 +527,24 @@ int main() {
     assert(rejectedResume.execution.status == ArmInterruptRunStatus::kInvalidArguments);
     assert(sessionCpu.registers[0] == beforeResume.registers[0]);
     assert(sessionCpu.registers[kArmProgramCounter] == beforeResume.registers[kArmProgramCounter]);
+    // Splitting a run must match a continuous run on the same image.
+    ArmCpuState continuous{};
+    ArmExceptionContext continuousExceptions{};
+    const auto full = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, continuous, continuousExceptions,
+            quiet.data(), quiet.size(), 2U, 0U);
+    assert(full.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(full.execution.executedInstructions == 2U);
+    assert(full.execution.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(continuous.registers[i] == sessionCpu.registers[i]);
+    assert(continuous.cpsr == sessionCpu.cpsr);
+    // Invalid mappings must not change the resumed CPU.
+    const auto invalidMapping = resumeThreeDsxSession(info, buffers, overlappingView,
+            sessionCpu, sessionExceptions, quiet.data(), quiet.size(), 1U, 0U);
+    assert(invalidMapping.status == ThreeDsxSessionStatus::kInvalidMemory);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(sessionCpu.registers[i] == beforeResume.registers[i]);
+    assert(sessionCpu.cpsr == beforeResume.cpsr);
     return 0;
 }
