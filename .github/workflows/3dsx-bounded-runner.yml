@@ -35,6 +35,11 @@ jobs:
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
             app/src/main/cpp/arm_program_run.cpp \
+            app/src/main/cpp/arm_thumb_fetch.cpp \
+            app/src/main/cpp/arm_thumb_decoder.cpp \
+            app/src/main/cpp/arm_thumb_executor.cpp \
+            app/src/main/cpp/arm_thumb_memory.cpp \
+            app/src/main/cpp/arm_thumb_step.cpp \
             app/src/test/cpp/three_dsx_arm_memory_test.cpp \
             -o /tmp/cyber3ds-3dsx-bounded-runner-test
           /tmp/cyber3ds-3dsx-bounded-runner-test
