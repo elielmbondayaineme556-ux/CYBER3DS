@@ -21,7 +21,7 @@ ArmInstructionStepResult executeArmA32Instruction(
                                ((instruction_word >> 23U) & 2U);
         if ((offset & 0x02000000U) != 0U) offset |= 0xFC000000U;
         const std::uint32_t destination = pc + 8U + offset;
-        state.registers[14] = pc + 4U;
+        state.registers[14] = (pc + 4U) | 1U;
         writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
         state.registers[kArmProgramCounter] = destination;
         return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
