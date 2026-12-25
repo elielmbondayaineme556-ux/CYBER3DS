@@ -332,5 +332,19 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(rejected.registers[i] == beforeRejected.registers[i]);
     assert(rejected.cpsr == beforeRejected.cpsr);
+    // Invalid cycle budgets and missing samples must not execute instructions.
+    const auto zeroBudget = cpu.runInterruptAware(rejected, memory.bus(), rejectedContext,
+                                                  quiet.data(), 1U, 0U, 0U);
+    assert(zeroBudget.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(zeroBudget.completedCycles == 0U && zeroBudget.executedInstructions == 0U &&
+           zeroBudget.takenExceptions == 0U);
+    const auto missingSamples = cpu.runInterruptAware(rejected, memory.bus(), rejectedContext,
+                                                      nullptr, 1U, 1U, 0U);
+    assert(missingSamples.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(missingSamples.completedCycles == 0U && missingSamples.executedInstructions == 0U &&
+           missingSamples.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(rejected.registers[i] == beforeRejected.registers[i]);
+    assert(rejected.cpsr == beforeRejected.cpsr);
     return 0;
 }
