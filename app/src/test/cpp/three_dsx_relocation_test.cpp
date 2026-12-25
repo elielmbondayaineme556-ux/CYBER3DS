@@ -82,5 +82,15 @@ int main() {
     const ThreeDsxSegmentBases unaligned{0x00100001U, 0x00101000U, 0x00102000U};
     assert(applyThreeDsxRelocations(file.data(), file.size(), buffers, unaligned) ==
            ThreeDsxRelocationStatus::kInvalidSegmentBases);
+    // The combined preparation path publishes metadata only on success.
+    ThreeDsxInfo prepared{};
+    auto good = prepareThreeDsxImage(file.data(), file.size(), buffers, bases, prepared);
+    assert(good.status == ThreeDsxPrepareStatus::kReady);
+    assert(prepared.codeSize == 8U && readLe32(code.data()) == 0x00101000U);
+    prepared.codeSize = 123U;
+    auto failed = prepareThreeDsxImage(badPatch.data(), badPatch.size(), badBuffers, bases, prepared);
+    assert(failed.status == ThreeDsxPrepareStatus::kRelocationFailed && prepared.codeSize == 123U);
+    auto invalid = prepareThreeDsxImage(nullptr, 0U, buffers, bases, prepared);
+    assert(invalid.status == ThreeDsxPrepareStatus::kLoadFailed && prepared.codeSize == 123U);
     return 0;
 }

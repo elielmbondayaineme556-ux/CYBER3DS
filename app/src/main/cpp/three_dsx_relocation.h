@@ -284,4 +284,27 @@ inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
     return ThreeDsxRelocationStatus::kApplied;
 }
 
+// Load and relocate a 3DSX image for a subsequent execution session.
+// Output buffers may contain loaded segments if relocation fails; only use
+// loadedInfo after kReady. The source and destination must be disjoint.
+enum class ThreeDsxPrepareStatus { kReady, kLoadFailed, kRelocationFailed };
+struct ThreeDsxPrepareResult {
+    ThreeDsxPrepareStatus status;
+    ThreeDsxLoadStatus loadStatus;
+    ThreeDsxRelocationStatus relocationStatus;
+};
+inline ThreeDsxPrepareResult prepareThreeDsxImage(
+        const std::uint8_t* bytes, std::size_t length,
+        const ThreeDsxSegmentBuffers& buffers, const ThreeDsxSegmentBases& bases,
+        ThreeDsxInfo& loadedInfo) noexcept {
+    ThreeDsxInfo info{};
+    const auto load = loadThreeDsxSegments(bytes, length, buffers, &info);
+    if (load != ThreeDsxLoadStatus::kLoaded)
+        return {ThreeDsxPrepareStatus::kLoadFailed, load, ThreeDsxRelocationStatus::kInvalidFile};
+    const auto relocation = applyThreeDsxRelocations(bytes, length, buffers, bases);
+    if (relocation != ThreeDsxRelocationStatus::kApplied)
+        return {ThreeDsxPrepareStatus::kRelocationFailed, load, relocation};
+    loadedInfo = info;
+    return {ThreeDsxPrepareStatus::kReady, load, relocation};
+}
 } // namespace cyber3ds
