@@ -55,6 +55,8 @@ int main() {
     const auto rejected = module.runMixed(cpu, memory, 1U);
     assert(rejected.status == ArmMixedProgramRunStatus::kInvalidTarget);
     assert(rejected.completedSteps == 0U);
+    assert(rejected.requestedSteps == 1U);
+    assert(!rejected.hasLastStep);
     assert(cpu.registers[kArmProgramCounter] == 68U);
     assert(cpu.registers[0] == 16U);
     module.shutdown();
@@ -64,6 +66,8 @@ int main() {
     const auto revoked = module.runMixed(cpu, memory, 1U);
     assert(revoked.status == ArmMixedProgramRunStatus::kInvalidTarget);
     assert(revoked.completedSteps == 0U);
+    assert(revoked.requestedSteps == 1U);
+    assert(!revoked.hasLastStep);
     assert(cpu.registers[kArmProgramCounter] == 68U);
     assert(cpu.registers[0] == 16U);
     module.shutdown();
