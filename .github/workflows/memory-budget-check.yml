@@ -28,7 +28,7 @@ jobs:
           /tmp/app_memory_manager_test
       - name: Compile and run ARM memory bus regression test
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_memory_bus_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/arm_memory_bus_test
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/arm_memory_bus_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_state.cpp app/src/main/cpp/touch_input.cpp app/src/main/cpp/input_snapshot.cpp -o /tmp/arm_memory_bus_test
           /tmp/arm_memory_bus_test
       - name: Compile and run memory bank test
         run: |
