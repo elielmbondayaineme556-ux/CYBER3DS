@@ -85,6 +85,10 @@ static void testLoadedImageExecution() {
     assert(second.executedInstructions == 1U && second.takenExceptions == 0U);
     assert(cpu.registers[0] == 26U && cpu.registers[15] == 0x1008U);
     assert(bus.read32(0x3000U, value) && value == 0x12345678U);
+    // The loaded code ends here; do not treat page padding as a third instruction.
+    // Verify that the same CPU state can be resumed after a bounded run.
+    assert(cpu.registers[1] == 20U && cpu.registers[2] == 3U);
+    assert(bus.read32(0x3004U, value) && value == 0xAABBCCDDU);
 }
 
 int main() {
