@@ -22,6 +22,8 @@ struct ArmInterruptRunResult {
     std::uint32_t executedInstructions;
     std::uint32_t takenExceptions;
     ArmInterruptStepStatus lastStepStatus;
+    // Valid when lastStepStatus is kSoftwareInterruptTaken.
+    std::uint32_t lastSoftwareInterruptImmediate = 0U;
 };
 
 // Bounded integration loop. One interrupt-line sample is consumed per cycle;
@@ -52,6 +54,7 @@ inline ArmInterruptRunResult runArmWithInterrupts(
                 target, cpu, memory, context, lineSamples[cycle], vectorBase,
                 interruptReturnAddress);
         result.lastStepStatus = step.status;
+        result.lastSoftwareInterruptImmediate = step.softwareInterruptImmediate;
         if (step.status == ArmInterruptStepStatus::kStopped) {
             result.status = ArmInterruptRunStatus::kStoppedOnError;
             return result;

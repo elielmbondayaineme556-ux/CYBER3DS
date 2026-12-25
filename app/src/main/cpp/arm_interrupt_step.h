@@ -9,6 +9,8 @@ enum class ArmInterruptStepStatus { kInterruptTaken, kSoftwareInterruptTaken, kU
 struct ArmInterruptStepResult {
     ArmInterruptStepStatus status;
     ArmMixedProgramRunResult instruction;
+    // Immediate is meaningful only for a software interrupt.
+    std::uint32_t softwareInterruptImmediate = 0U;
 };
 // Caller supplies the return address appropriate to the interrupt boundary.
 // An accepted interrupt consumes a boundary, not an instruction.
@@ -71,6 +73,7 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
         bool swi = false;
         bool undefined = false;
         std::uint32_t advance = 0U;
+        std::uint32_t immediate = 0U;
         if (readArmInstructionSetState(cpu) == ArmInstructionSetState::kA32) {
             std::uint32_t op = 0U;
             if ((pc & 3U) == 0U && pc <= 0xFFFFFFFBU && memory.read32(pc, op)) {
@@ -136,6 +139,7 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
                     stopped.pcBefore = stopped.pcAfter = pc;
                     return {ArmInterruptStepStatus::kStopped, stopped};
                 }
+                immediate = op & 0x00FFFFFFU;
                 swi = isSwi;
                 undefined = isUdf;
                 advance = 4U;
@@ -143,6 +147,7 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
         } else {
             std::uint16_t op = 0U;
             if ((pc & 1U) == 0U && pc <= 0xFFFFFFFDU && memory.read16(pc, op)) {
+                immediate = op & 0xFFU;
                 swi = (op & 0xFF00U) == 0xDF00U;
                 undefined = (op & 0xFF00U) == 0xDE00U;
                 advance = 2U;
@@ -152,7 +157,7 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             if (enterArmException(cpu, context,
                     planArmException(undefined ? ArmExceptionKind::kUndefined : ArmExceptionKind::kSoftwareInterrupt,
                                      vectorBase, cpu.cpsr, pc + advance)))
-                return {undefined ? ArmInterruptStepStatus::kUndefinedInstructionTaken : ArmInterruptStepStatus::kSoftwareInterruptTaken, {}};
+                return {undefined ? ArmInterruptStepStatus::kUndefinedInstructionTaken : ArmInterruptStepStatus::kSoftwareInterruptTaken, {}, swi ? immediate : 0U};
             // Invalid processor mode: do not execute a synchronous exception as an ordinary instruction.
             ArmMixedProgramRunResult stopped{};
             stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;

@@ -18,6 +18,25 @@ static bool receiveEmptyPayload(const std::uint8_t*, std::size_t n, void* ctx) n
 
 int main() {
     using namespace cyber3ds;
+    // SVC immediates must reach the host through the bounded session result.
+    // A32 and Thumb use different immediate widths.
+    {
+        std::array<std::uint8_t, 4> svc{{0x56,0x34,0x12,0xEF}};
+        ThreeDsxInfo si{}; si.codeSize = 4;
+        ThreeDsxSegmentBuffers sb{svc.data(),svc.size(),nullptr,0,nullptr,0};
+        ThreeDsxSegmentBases base{0x100000,0x101000,0x102000};
+        ArmCpuState sc{}; ArmExceptionContext se{};
+        std::array<ArmInterruptLines,1> lines{};
+        auto a = runThreeDsxSession(si,sb,base,0,ArmInstructionSetState::kA32,
+            sc,se,lines.data(),lines.size(),1,0);
+        assert(a.execution.lastStepStatus == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+        assert(a.execution.lastSoftwareInterruptImmediate == 0x123456U);
+        svc = {{0x7A,0xDF,0,0}};
+        auto t = runThreeDsxSession(si,sb,base,0,ArmInstructionSetState::kThumb,
+            sc,se,lines.data(),lines.size(),1,0);
+        assert(t.execution.lastStepStatus == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+        assert(t.execution.lastSoftwareInterruptImmediate == 0x7AU);
+    }
     // Synthetic A32 program: MOV r0,#42; ADD r1,r0,#1.
     std::array<std::uint8_t, 8> code{{0x2A,0x00,0xA0,0xE3,0x01,0x10,0x80,0xE2}};
     std::array<std::uint8_t, 4> data{};
