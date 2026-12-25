@@ -1,0 +1,19 @@
+name: CYBER3DS ARM step 8 scheduler compatibility
+on:
+  push:
+    branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
+  workflow_dispatch:
+jobs:
+  scheduler-compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile scheduler stress regression
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_compat_scheduler_stress_test.cpp \
+            -o /tmp/cyber3ds-arm-compat-scheduler
+      - name: Run scheduler compatibility stress regression
+        run: /tmp/cyber3ds-arm-compat-scheduler
