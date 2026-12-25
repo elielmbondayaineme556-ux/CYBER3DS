@@ -197,6 +197,7 @@ int main() {
         cpu, exceptions, quiet, 2U, 1U, 0U, adapter);
     assert(stopped.status == PrototypeServiceRunStatus::kServiceRejected);
     assert(stopped.completedCycles == 1U && stopped.dispatchedServices == 0U);
+    assert(stopped.executedInstructions == 0U && stopped.takenExceptions == 1U);
     assert(stopped.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
     assert(calls == 16U && (cpu.cpsr & 0x1FU) == 0x13U);
     return 0;
