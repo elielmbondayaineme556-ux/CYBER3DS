@@ -102,4 +102,20 @@ ArmInstructionStepResult executeArmA32Instruction(
     return {decoded.status, executed.status, executed.value};
 }
 
+// Thumb-1 unconditional B (16-bit encoding). R15 is the current address.
+ArmInstructionStepResult executeArmThumbBranch(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xF800U) != 0xE000U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    std::uint32_t offset = (instruction & 0x07FFU) << 1U;
+    if ((offset & 0x0800U) != 0U) offset |= 0xFFFFF000U;
+    const std::uint32_t destination = state.registers[kArmProgramCounter] + 4U + offset;
+    state.registers[kArmProgramCounter] = destination;
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
+}
+
 }  // namespace cyber3ds
