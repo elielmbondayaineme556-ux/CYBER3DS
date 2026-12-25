@@ -43,7 +43,7 @@ ArmInstructionStepResult executeArmA32Instruction(
         if (!thumb && (address & 2U) != 0U)
             return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
         const std::uint32_t destination = address & (thumb ? ~1U : ~3U);
-        state.registers[14] = state.registers[kArmProgramCounter] + 4U;
+        state.registers[14] = (state.registers[kArmProgramCounter] + 4U) | (thumb ? 1U : 0U);
         writeArmInstructionSetState(state, thumb ? ArmInstructionSetState::kThumb : ArmInstructionSetState::kA32);
         state.registers[kArmProgramCounter] = destination;
         return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, destination};
