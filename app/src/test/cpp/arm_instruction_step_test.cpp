@@ -63,6 +63,21 @@ int main() {
     for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
     assert(state.cpsr == snapshot.cpsr);
 
+    // Unsupported PC operands must not partially update architectural state.
+    const std::uint32_t pcOperands[] = {
+        0xE3A0F001U, // MOV pc, #1
+        0xE28F0001U, // ADD r0, pc, #1
+        0xE1A0000FU, // MOV r0, pc
+        0xE1A00F12U  // MOV r0, r2, LSL pc
+    };
+    for (const auto word : pcOperands) {
+        const auto result = executeArmA32Instruction(word, CpuTarget::kArm11, state);
+        assert(result.decode_status == ArmDecodeStatus::kDecoded);
+        assert(result.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+        for (unsigned i = 0; i < 16U; ++i) assert(state.registers[i] == snapshot.registers[i]);
+        assert(state.cpsr == snapshot.cpsr);
+    }
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
