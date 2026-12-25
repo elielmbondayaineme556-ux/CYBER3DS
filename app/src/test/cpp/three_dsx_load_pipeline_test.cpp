@@ -1,5 +1,7 @@
 #include "three_dsx_arm_memory.h"
 #include "three_dsx_arm_entry.h"
+#include "cpu_module.h"
+#include "arm_interrupt_program_run.h"
 
 #include <array>
 #include <cassert>
@@ -275,5 +277,24 @@ int main() {
     ThreeDsxArmMemoryView samePageMemory(info, rejectedBuffers, samePage);
     assert(!samePageMemory.valid());
 
+    // Execute synthetic ARM instructions through the loaded 3DSX memory view.
+    // Replace the relocation test words only after all relocation checks.
+    code[0] = 0x02U; code[1] = 0x00U; code[2] = 0x81U; code[3] = 0xE0U;
+    code[4] = 0x02U; code[5] = 0x00U; code[6] = 0x80U; code[7] = 0xE0U;
+    ArmCpuState running{};
+    assert(initializeThreeDsxArmEntry(info, bases.code, 0U,
+           ArmInstructionSetState::kA32, running) == ThreeDsxArmEntryStatus::kReady);
+    running.cpsr = 0x1FU;
+    running.registers[1] = 20U;
+    running.registers[2] = 3U;
+    CpuModule cpu;
+    assert(cpu.initialize({CpuTarget::kArm11}));
+    ArmExceptionContext context{};
+    const ArmInterruptLines quiet{};
+    const auto result = cpu.runInterruptAware(running, memory.bus(), context,
+                                               &quiet, 2U, 2U, 0U);
+    assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(result.executedInstructions == 2U && result.takenExceptions == 0U);
+    assert(running.registers[0] == 26U && running.registers[15] == bases.code + 8U);
     return 0;
 }
