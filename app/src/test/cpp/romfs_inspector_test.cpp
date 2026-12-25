@@ -46,12 +46,22 @@ static std::vector<std::uint8_t> validRomFs() {
     put32(image, h + 4U, 0x28U);
     put32(image, h + 8U, 0x10U);
     put32(image, h + 0xCU, 0x38U);
-    put32(image, h + 0x10U, 0x18U);
-    put32(image, h + 0x14U, 0x50U);
+    put32(image, h + 0x10U, 0x1AU);
+    put32(image, h + 0x14U, 0x52U);
     put32(image, h + 0x18U, 0x10U);
-    put32(image, h + 0x1CU, 0x60U);
-    put32(image, h + 0x20U, 0x20U);
-    put32(image, h + 0x24U, 0x80U);
+    put32(image, h + 0x1CU, 0x62U);
+    put32(image, h + 0x20U, 0x24U);
+    put32(image, h + 0x24U, 0x86U);
+    put32(image, h + 0x38U + 0x14U, 2U);
+    image[h + 0x38U + 0x18U] = 'd';
+    image[h + 0x38U + 0x19U] = 0U;
+    put32(image, h + 0x62U + 0x1CU, 4U);
+    image[h + 0x62U + 0x20U] = 'f';
+    image[h + 0x62U + 0x21U] = 0U;
+    image[h + 0x62U + 0x22U] = 'i';
+    image[h + 0x62U + 0x23U] = 0U;
+    put64(image, h + 0x62U + 8U, 0U);
+    put64(image, h + 0x62U + 0x10U, 0x10U);
     return image;
 }
 
@@ -68,8 +78,36 @@ int main() {
     assert(info.level3SizeBytes == 0x1000U);
     assert(info.level3BlockSizeBytes == 0x1000U);
     assert(info.tables[0].offsetBytes == 0x28U);
-    assert(info.tables[3].offsetBytes == 0x60U);
-    assert(info.fileDataOffsetBytes == 0x80U);
+    assert(info.tables[3].offsetBytes == 0x62U);
+    assert(info.fileDataOffsetBytes == 0x86U);
+    RomFsDirectoryRecord directory{};
+    assert(readRomFsDirectoryRecord(section, info, 0U, directory));
+    assert(directory.nameLengthBytes == 2U);
+    assert(directory.nameOffsetInLevel3 == 0x38U + 0x18U);
+    RomFsFileRecord file{};
+    assert(readRomFsFileRecord(section, info, 0U, file));
+    assert(file.nameLengthBytes == 4U);
+    assert(file.dataSizeBytes == 0x10U);
+    assert(file.nameOffsetInLevel3 == 0x62U + 0x20U);
+
+    const auto previousFileSize = file.dataSizeBytes;
+    auto malformedName = image;
+    put32(malformedName, 0x1000U + 0x62U + 0x1CU, 3U);
+    MemoryByteSource malformedNameSource(malformedName.data(), malformedName.size());
+    BoundedReader malformedNameReader(malformedNameSource, 0U, malformedName.size());
+    RomFsInfo malformedNameInfo{};
+    assert(inspectRomFs(malformedNameReader, malformedNameInfo) == RomFsStatus::kValid);
+    assert(!readRomFsFileRecord(malformedNameReader, malformedNameInfo, 0U, file));
+    assert(file.dataSizeBytes == previousFileSize);
+
+    auto invalidFileData = image;
+    put64(invalidFileData, 0x1000U + 0x62U + 8U, UINT64_MAX);
+    MemoryByteSource invalidFileDataSource(invalidFileData.data(), invalidFileData.size());
+    BoundedReader invalidFileDataReader(invalidFileDataSource, 0U, invalidFileData.size());
+    RomFsInfo invalidFileDataInfo{};
+    assert(inspectRomFs(invalidFileDataReader, invalidFileDataInfo) == RomFsStatus::kValid);
+    assert(!readRomFsFileRecord(invalidFileDataReader, invalidFileDataInfo, 0U, file));
+    assert(file.dataSizeBytes == previousFileSize);
 
     const auto previousOffset = info.level3OffsetBytes;
     auto badMagic = image;
