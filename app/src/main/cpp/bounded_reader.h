@@ -28,6 +28,8 @@ public:
 
     bool valid() const noexcept { return valid_; }
     std::uint64_t sizeBytes() const noexcept { return valid_ ? length_ : 0U; }
+    std::uint64_t baseOffset() const noexcept { return base_; }
+    const ByteSource* source() const noexcept { return source_; }
 
     bool read(std::uint64_t offset, std::uint8_t* destination,
               std::size_t length) const noexcept {
