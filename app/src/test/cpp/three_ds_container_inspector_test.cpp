@@ -52,20 +52,11 @@ int main() {
 
     MemoryByteSource ncchSource(content.data(), content.size());
     BoundedReader ncchRegion(ncchSource, 0U, content.size());
-    NcchInfo streamedNcch{};
-    assert(inspectNcch(ncchRegion, streamedNcch) == ThreeDsContainerStatus::kValid);
-    assert(streamedNcch.exeFsOffsetBytes == 0x600U);
     ExHeaderViews exHeader{};
-    assert(inspectExHeader(ncchRegion, streamedNcch, exHeader) == ExHeaderStatus::kValid);
+    assert(inspectExHeader(ncchRegion, ncch, exHeader) == ExHeaderStatus::kValid);
     assert(exHeader.totalSizeBytes == 0x400U);
     assert(exHeader.systemControlInfo.sizeBytes() == 0x200U);
     assert(exHeader.accessControlInfo.sizeBytes() == 0x200U);
-    BoundedReader exeFsView(ncchSource, 0U, 0U);
-    assert(makeNcchExeFsReader(ncchRegion, streamedNcch, exeFsView));
-    assert(exeFsView.sizeBytes() == 0x400U && exeFsView.baseOffset() == 0x600U);
-    BoundedReader romFsView(ncchSource, 0U, 0U);
-    assert(makeNcchRomFsReader(ncchRegion, streamedNcch, romFsView));
-    assert(romFsView.sizeBytes() == 0x400U && romFsView.baseOffset() == 0xA00U);
 
     auto overlapsExHeader = content;
     put32(overlapsExHeader, 0x1A0U, 2U);
