@@ -261,4 +261,41 @@ ArmInstructionStepResult executeArmThumbAlu(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
 }
 
+
+ArmInstructionStepResult executeArmThumbShiftImmediate(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    const unsigned op = (instruction >> 11U) & 3U;
+    if ((instruction & 0xE000U) != 0U || op == 3U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const unsigned amount = (instruction >> 6U) & 31U;
+    const unsigned rs = (instruction >> 3U) & 7U, rd = instruction & 7U;
+    const std::uint32_t source = state.registers[rs];
+    std::uint32_t value = source;
+    bool carry = readArmStatusFlag(state, ArmStatusFlag::Carry);
+    if (op == 0U) {
+        if (amount != 0U) {
+            carry = ((source >> (32U - amount)) & 1U) != 0U;
+            value = source << amount;
+        }
+    } else {
+        const unsigned n = amount == 0U ? 32U : amount;
+        carry = ((source >> (n - 1U)) & 1U) != 0U;
+        const bool negative = (source & 0x80000000U) != 0U;
+        if (n == 32U) value = op == 2U && negative ? 0xFFFFFFFFU : 0U;
+        else {
+            value = source >> n;
+            if (op == 2U && negative) value |= 0xFFFFFFFFU << (32U - n);
+        }
+    }
+    state.registers[rd] = value;
+    writeArmStatusFlag(state, ArmStatusFlag::Negative, (value >> 31U) != 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, value == 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Carry, carry);
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
