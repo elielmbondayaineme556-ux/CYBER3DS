@@ -408,5 +408,20 @@ int main() {
         for (unsigned i = 0; i < 16U; ++i)
             assert(state.registers[i] == beforeEmpty.registers[i]);
     }
+    // Literal LDR at a halfword address uses aligned (PC + 4).
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    assert(memory.write16(2U, 0x4801U)); // LDR r0, [pc, #4]
+    assert(memory.write32(8U, 0xCAFEBABEU));
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 0xCAFEBABEU && state.registers[15] == 4U);
+    // A literal outside the bus must leave the CPU unchanged.
+    assert(memory.write16(2U, 0x4803U)); // address 16
+    const auto beforeLiteralFault = state;
+    result = executeArmThumbFetchedStep(2U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kDataAbort);
+    assert(state.cpsr == beforeLiteralFault.cpsr);
+    for (unsigned i = 0; i < 16U; ++i)
+        assert(state.registers[i] == beforeLiteralFault.registers[i]);
     return 0;
 }
