@@ -1,4 +1,5 @@
 #include "cpu_module.h"
+#include "arm_cpu_profile.h"
 
 
 namespace cyber3ds {
@@ -23,6 +24,11 @@ bool CpuModule::initialize(const CpuModuleConfig& config) noexcept {
 void CpuModule::shutdown() noexcept {
     state_ = CpuModuleState::kNotInitialized;
     target_ = CpuTarget::kUnknown;
+}
+
+bool CpuModule::architectureProfile(ArmCpuProfile& profile) const noexcept {
+    if (state_ != CpuModuleState::kReadyForBoundedExecution) return false;
+    return armCpuProfileForTarget(target_, &profile);
 }
 
 CpuModuleStatus CpuModule::status() const noexcept {
