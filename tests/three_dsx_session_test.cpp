@@ -426,4 +426,31 @@ int main() {
         assert((cpu.cpsr & 0x20U)==0 && calls==1);
     }
 
+
+    // Shared budget covers a second service and an ordinary instruction.
+    {
+        std::array<std::uint8_t,12> code{{0x2A,0,0,0xEF,0x2A,0,0,0xEF,0x07,0x10,0xA0,0xE3}};
+        std::array<std::uint8_t,4> name{{'t','e','s',0}};
+        ThreeDsxInfo info{}; info.codeSize=12; info.dataSize=4;
+        ThreeDsxSegmentBuffers buf{code.data(),12,nullptr,0,name.data(),4};
+        ThreeDsxSegmentBases base{0x100000,0x101000,0x102000};
+        ArmCpuState cpu{}; ArmExceptionContext ctx{};
+        std::array<ArmInterruptLines,3> lines{};
+        PrototypeServiceBridge<1,8> bridge; int calls=0;
+        assert(bridge.registry().registerService("tes",receiveEmptyPayload,&calls)==ServiceDispatchStatus::kDispatched);
+        GuestServiceAdapter<1,8> adapter(bridge);
+        auto first=runThreeDsxSession(info,buf,base,0,ArmInstructionSetState::kA32,
+            cpu,ctx,lines.data(),3,1,0,nullptr,true);
+        assert(first.status==ThreeDsxSessionStatus::kSoftwareInterrupt);
+        cpu.registers[0]=base.data; cpu.registers[2]=0;
+        assert(handlePrototypeThreeDsxInterrupt(first,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
+        auto result=resumePrototypeThreeDsxWithServices(info,buf,base,nullptr,cpu,ctx,lines.data(),3,2,0,adapter);
+        assert(result.status==PrototypeServiceRunStatus::kBudgetReached);
+        assert(result.completedCycles==2 && result.dispatchedServices==1 && calls==2);
+        assert(cpu.registers[1]==7 && cpu.registers[kArmProgramCounter]==base.code+12);
+        const auto saved=cpu;
+        auto invalid=resumePrototypeThreeDsxWithServices(info,buf,base,nullptr,cpu,ctx,lines.data(),1,2,0,adapter);
+        assert(invalid.status==PrototypeServiceRunStatus::kInvalidArguments);
+        assert(cpu.registers==saved.registers && cpu.cpsr==saved.cpsr && calls==2);
+    }
 }

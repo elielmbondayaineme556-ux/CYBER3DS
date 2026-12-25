@@ -46,4 +46,48 @@ ServiceDispatchStatus handlePrototypeThreeDsxInterrupt(
     }
     return status;
 }
+// Resume an initialized prototype with one shared cycle budget.
+enum class PrototypeServiceRunStatus { kBudgetReached, kSessionStopped, kServiceRejected, kInvalidArguments };
+struct PrototypeServiceRunResult {
+    PrototypeServiceRunStatus status;
+    std::uint32_t completedCycles;
+    std::uint32_t dispatchedServices;
+    ThreeDsxSessionResult lastSession;
+    ServiceDispatchStatus lastDispatch;
+};
+template <std::size_t Capacity, std::size_t MaxPayloadBytes>
+PrototypeServiceRunResult resumePrototypeThreeDsxWithServices(
+        const ThreeDsxInfo& info, const ThreeDsxSegmentBuffers& buffers,
+        const ThreeDsxSegmentBases& bases, const ThreeDsxStack* stack,
+        ArmCpuState& cpu, ArmExceptionContext& exceptions,
+        const ArmInterruptLines* samples, std::size_t sampleCount,
+        std::uint32_t cycles, std::uint32_t vectorBase,
+        const GuestServiceAdapter<Capacity, MaxPayloadBytes>& adapter) noexcept {
+    PrototypeServiceRunResult out{PrototypeServiceRunStatus::kInvalidArguments,
+        0U, 0U, {ThreeDsxSessionStatus::kExecutionStopped, {}}, ServiceDispatchStatus::kInvalidPayload};
+    if (!samples || cycles == 0U || cycles > kArmMaximumInterruptRunCycles || sampleCount < cycles) return out;
+    while (out.completedCycles < cycles) {
+        const auto remaining = cycles - out.completedCycles;
+        out.lastSession = resumeThreeDsxSession(info, buffers, bases, cpu, exceptions,
+            samples + out.completedCycles, sampleCount - out.completedCycles, remaining, vectorBase, stack, true);
+        out.completedCycles += out.lastSession.execution.completedCycles;
+        if (out.lastSession.status == ThreeDsxSessionStatus::kBudgetReached) {
+            out.status = PrototypeServiceRunStatus::kBudgetReached;
+            return out;
+        }
+        if (out.lastSession.status != ThreeDsxSessionStatus::kSoftwareInterrupt) {
+            out.status = PrototypeServiceRunStatus::kSessionStopped;
+            return out;
+        }
+        out.lastDispatch = handlePrototypeThreeDsxInterrupt(out.lastSession,
+            info, buffers, bases, stack, cpu, exceptions, adapter);
+        if (out.lastDispatch != ServiceDispatchStatus::kDispatched) {
+            out.status = PrototypeServiceRunStatus::kServiceRejected;
+            return out;
+        }
+        ++out.dispatchedServices;
+    }
+    out.status = PrototypeServiceRunStatus::kBudgetReached;
+    return out;
+}
 } // namespace cyber3ds
