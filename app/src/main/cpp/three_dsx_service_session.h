@@ -18,6 +18,8 @@ ServiceDispatchStatus submitThreeDsxServiceRequest(
     if (!memory.valid()) return ServiceDispatchStatus::kInvalidPayload;
     return submitCpuServiceRequest(cpu, memory.bus(), adapter);
 }
+// Reserved synthetic SVC number; not a Nintendo kernel service number.
+constexpr std::uint32_t kPrototypeServiceImmediate = 0x2AU;
 // Host-only prototype: handle a yielded SVC using the existing synthetic
 // r0/r1/r2 convention. This is not the Nintendo 3DS kernel SVC/IPC ABI.
 // Validate exception return before invoking a potentially stateful handler.
@@ -30,6 +32,7 @@ ServiceDispatchStatus handlePrototypeThreeDsxInterrupt(
         const GuestServiceAdapter<Capacity, MaxPayloadBytes>& adapter) noexcept {
     if (session.status != ThreeDsxSessionStatus::kSoftwareInterrupt ||
         session.execution.lastStepStatus != ArmInterruptStepStatus::kSoftwareInterruptTaken ||
+        session.execution.lastSoftwareInterruptImmediate != kPrototypeServiceImmediate ||
         (cpu.cpsr & 0x1FU) != 0x13U)
         return ServiceDispatchStatus::kInvalidPayload;
     ArmCpuState returned = cpu;

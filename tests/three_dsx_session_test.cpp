@@ -307,6 +307,10 @@ int main() {
         PrototypeServiceBridge<1,8> bridge; int calls=0;
         assert(bridge.registry().registerService("tes",receiveEmptyPayload,&calls)==ServiceDispatchStatus::kDispatched);
         GuestServiceAdapter<1,8> adapter(bridge);
+        auto unknown=session;
+        unknown.execution.lastSoftwareInterruptImmediate=0x2BU;
+        assert(handlePrototypeThreeDsxInterrupt(unknown,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kInvalidPayload);
+        assert(calls==0 && (cpu.cpsr & 0x1F)==0x13);
         assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
         assert(calls==1 && cpu.registers[kArmProgramCounter]==base.code+4);
         assert((cpu.cpsr & 0x1F)==0x1F);
