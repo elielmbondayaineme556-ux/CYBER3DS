@@ -40,4 +40,9 @@ ArmInstructionStepResult executeArmThumbExchange(
 ArmInstructionStepResult executeArmThumbImmediate(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
 
+
+ // Thumb-1 register ALU operations (low registers); does not advance R15.
+ArmInstructionStepResult executeArmThumbAlu(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept;
+
 }  // namespace cyber3ds
