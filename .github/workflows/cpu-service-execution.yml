@@ -7,5 +7,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and run
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/cpu_service_execution_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/dual_cpu_*.cpp app/src/main/cpp/input_port.cpp -o /tmp/cpu_service_execution
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/cpu_service_execution_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/input_port.cpp -o /tmp/cpu_service_execution
           /tmp/cpu_service_execution
