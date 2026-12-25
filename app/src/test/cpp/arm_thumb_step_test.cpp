@@ -300,5 +300,27 @@ int main() {
                 assert(state.registers[i] == beforeBranch.registers[i]);
         }
     }
+    // Signed register-offset loads: sign extension at both boundaries.
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[1] = 8U;
+    state.registers[2] = 0U;
+    assert(memory.write16(0U, 0x5688U)); // LDRSB r0, [r1, r2]
+    assert(memory.write8(8U, 0x80U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFFFF80U && state.registers[15] == 2U);
+    assert(memory.write8(8U, 0x7FU));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 0x7FU);
+    assert(memory.write16(0U, 0x5E88U)); // LDRSH r0, [r1, r2]
+    assert(memory.write16(8U, 0x8000U));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 0xFFFF8000U);
+    assert(memory.write16(8U, 0x7FFFU));
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[0] == 0x7FFFU);
     return 0;
 }
