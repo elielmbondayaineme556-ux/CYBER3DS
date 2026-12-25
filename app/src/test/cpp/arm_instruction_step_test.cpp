@@ -89,6 +89,23 @@ int main() {
     assert(readArmStatusFlag(longMultiply, ArmStatusFlag::Carry));
     assert(readArmStatusFlag(longMultiply, ArmStatusFlag::Overflow));
 
+    // SMLAL accumulates a signed product into the existing 64-bit pair.
+    longMultiply.registers[2] = 0xFFFFFFFFU; // -1
+    longMultiply.registers[3] = 2U;
+    longMultiply.registers[1] = 0U;
+    longMultiply.registers[0] = 10U;
+    auto smlal = executeArmA32Instruction(0xE0E10392U, CpuTarget::kArm11, longMultiply);
+    assert(smlal.execution_status == ArmExecutionStatus::kExecuted);
+    assert(longMultiply.registers[0] == 8U && longMultiply.registers[1] == 0U);
+
+    // A failed condition must not alter either destination register.
+    writeArmStatusFlag(longMultiply, ArmStatusFlag::Zero, false);
+    const auto longBeforeSkip = longMultiply;
+    auto skippedLong = executeArmA32Instruction(0x00810392U, CpuTarget::kArm9, longMultiply); // UMULL(EQ)
+    assert(skippedLong.execution_status == ArmExecutionStatus::kConditionFailed);
+    assert(longMultiply.registers == longBeforeSkip.registers &&
+           longMultiply.cpsr == longBeforeSkip.cpsr);
+
     const ArmCpuState longSnapshot = longMultiply;
     auto badLong = executeArmA32Instruction(0xE08F0392U, CpuTarget::kArm11, longMultiply); // RdHi=PC
     assert(badLong.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
