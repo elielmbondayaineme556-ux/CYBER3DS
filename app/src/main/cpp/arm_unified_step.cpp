@@ -62,6 +62,17 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                 0U, result.targetAddress};
     }
 
+    // BLX immediate uses the unconditional A32 encoding (cond=0xF),
+    // so route it before the ordinary B/BL class rejects that condition.
+    if ((word & 0xFE000000U) == 0xFA000000U) {
+        const ArmInstructionStepResult result =
+                executeArmA32Instruction(word, target, state);
+        return {ArmUnifiedStepKind::kBranch,
+                result.decode_status, result.execution_status,
+                ArmMemoryTransferStatus::kUnsupportedEncoding,
+                0U, result.value};
+    }
+
     if ((word & 0x0E000000U) == 0x0A000000U) {
         const ArmBranchResult result =
                 executeArmA32Branch(state.registers[kArmProgramCounter],
