@@ -46,7 +46,8 @@ inline CxiExecutableStatus inspectReadableCxiExecutable(
         return CxiExecutableStatus::kHeaderReadFailure;
 
     CxiExecutableViews candidate{};
-    if (inspectNcch(header.data(), header.size(), candidate.ncch) !=
+    if (inspectNcchHeader(header.data(), header.size(),
+                          partition.sizeBytes(), candidate.ncch) !=
         ThreeDsContainerStatus::kValid)
         return CxiExecutableStatus::kInvalidNcch;
 
