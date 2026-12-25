@@ -413,4 +413,37 @@ int main() {
     assert(!streamResult.stopped && streamResult.slicesCompleted == 4U);
     assert(streamState.arm9.registers[15] == 24U); // second ARM9 sample asserted IRQ
     assert(streamState.arm11.registers[15] == 8U);
+
+    // Long-run integration stress: execute real bounded instructions through
+    // both CPU modules for 10,000 scheduler slices. This checks the connected
+    // execution path, not just the scheduler's abstract round-robin counter.
+    constexpr std::uint32_t kStressInstructionsPerCpu = 5000U;
+    constexpr std::uint32_t kStressSlices = kStressInstructionsPerCpu * 2U;
+    std::array<std::uint8_t, kStressInstructionsPerCpu * 4U> stressArm9Bytes{};
+    std::array<std::uint8_t, kStressInstructionsPerCpu * 4U> stressArm11Bytes{};
+    ArmMemoryBus stressArm9Memory(stressArm9Bytes.data(), stressArm9Bytes.size());
+    ArmMemoryBus stressArm11Memory(stressArm11Bytes.data(), stressArm11Bytes.size());
+    for (std::uint32_t i = 0U; i < kStressInstructionsPerCpu; ++i) {
+        const std::uint32_t address = i * 4U;
+        assert(stressArm9Memory.write32(address, 0xE1A00000U)); // MOV R0,R0
+        assert(stressArm11Memory.write32(address, 0xE1A00000U));
+    }
+    std::array<ArmInterruptLines, kStressInstructionsPerCpu> stressLines{};
+    DualCpuInterruptInputs stressInputs{
+            stressLines.data(), kStressInstructionsPerCpu,
+            stressLines.data(), kStressInstructionsPerCpu, 0U, 0U};
+    DualCpuState stressState{};
+    stressState.arm9.cpsr = 0x1FU;
+    stressState.arm11.cpsr = 0x1FU;
+    DualCpuExecution stressRunner(1U);
+    const auto stressResult = stressRunner.run(
+            stressState, arm9Module, arm11Module,
+            stressArm9Memory, stressArm11Memory, stressInputs, kStressSlices);
+    assert(!stressResult.stopped);
+    assert(stressResult.slicesCompleted == kStressSlices);
+    assert(stressResult.arm9Cycles == kStressInstructionsPerCpu);
+    assert(stressResult.arm11Cycles == kStressInstructionsPerCpu);
+    assert(stressState.arm9.registers[15] == stressArm9Bytes.size());
+    assert(stressState.arm11.registers[15] == stressArm11Bytes.size());
+
 }
