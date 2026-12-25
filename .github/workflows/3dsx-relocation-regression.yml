@@ -49,3 +49,8 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/arm_bus_address_boundary_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/bus_boundary_test
           /tmp/bus_boundary_test
+
+      - name: Verify prototype service bridge
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/prototype_service_bridge_test.cpp -o /tmp/service_bridge_test
+          /tmp/service_bridge_test
