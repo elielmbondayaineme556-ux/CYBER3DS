@@ -88,6 +88,16 @@ jobs:
             -o /tmp/cyber3ds-arm-cpu-state-test
           /tmp/cyber3ds-arm-cpu-state-test
 
+      - name: Test native ARM stack initialization
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/arm_stack_init.cpp \
+            app/src/test/cpp/arm_stack_init_test.cpp \
+            -o /tmp/cyber3ds-arm-stack-init-test
+          /tmp/cyber3ds-arm-stack-init-test
+
       - name: Test native ARM CPSR condition bridge
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
