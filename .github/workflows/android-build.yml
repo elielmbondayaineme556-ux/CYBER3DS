@@ -1647,6 +1647,14 @@ jobs:
             -o /tmp/cyber3ds-container-inspector-test
           /tmp/cyber3ds-container-inspector-test
 
+      - name: Test native CIA container metadata
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/cia_inspector_test.cpp \
+            -o /tmp/cyber3ds-cia-inspector-test
+          /tmp/cyber3ds-cia-inspector-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
