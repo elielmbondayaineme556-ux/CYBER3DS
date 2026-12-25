@@ -204,6 +204,29 @@ int main() {
     assert(wrongMode.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(tb.registers == as.registers && tb.cpsr == as.cpsr);
 
+    // Thumb conditional branches: EQ taken, NE skipped, signed offset.
+    ArmCpuState cb{};
+    writeArmInstructionSetState(cb, ArmInstructionSetState::kThumb);
+    writeArmStatusFlag(cb, ArmStatusFlag::Zero, true);
+    cb.registers[15] = 0x1000U;
+    const auto eq = executeArmThumbConditionalBranch(0xD001U, CpuTarget::kArm11, cb);
+    assert(eq.execution_status == ArmExecutionStatus::kExecuted && cb.registers[15] == 0x1006U);
+    const ArmCpuState cbSnapshot = cb;
+    const auto ne = executeArmThumbConditionalBranch(0xD101U, CpuTarget::kArm11, cb);
+    assert(ne.execution_status == ArmExecutionStatus::kConditionFailed);
+    assert(cb.registers == cbSnapshot.registers && cb.cpsr == cbSnapshot.cpsr);
+    const auto back = executeArmThumbConditionalBranch(0xD0FDU, CpuTarget::kArm9, cb);
+    assert(back.execution_status == ArmExecutionStatus::kExecuted && cb.registers[15] == 0x1004U);
+    const ArmCpuState reservedSnapshot = cb;
+    for (const auto word : {0xDE00U, 0xDF00U}) {
+        const auto reserved = executeArmThumbConditionalBranch(static_cast<std::uint16_t>(word), CpuTarget::kArm11, cb);
+        assert(reserved.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+        assert(cb.registers == reservedSnapshot.registers && cb.cpsr == reservedSnapshot.cpsr);
+    }
+    const auto unknown = executeArmThumbConditionalBranch(0xD000U, CpuTarget::kUnknown, cb);
+    assert(unknown.decode_status == ArmDecodeStatus::kUnsupportedTarget);
+    assert(cb.registers == reservedSnapshot.registers && cb.cpsr == reservedSnapshot.cpsr);
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
