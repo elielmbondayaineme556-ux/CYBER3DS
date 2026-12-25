@@ -661,5 +661,25 @@ int main() {
     assert(missingSamples.completedCycles == 0U && missingSamples.dispatchedServices == 0U);
     assert(serviceCpu.registers == beforeService.registers);
     assert(serviceCpu.cpsr == beforeService.cpsr);
+    // An unrecognized SVC must stop the prototype runner, not dispatch.
+    // This is a synthetic test, not a Nintendo kernel service.
+    put32(code, 0U, 0xEF00002BU);
+    ArmCpuState rejectedCpu{};
+    ArmExceptionContext rejectedContext{};
+    const auto yielded = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, rejectedCpu, rejectedContext,
+            quiet.data(), quiet.size(), 1U, 0U, &stack, true);
+    assert(yielded.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
+    assert(yielded.execution.lastSoftwareInterruptImmediate == 0x2BU);
+    const auto rejected = handlePrototypeThreeDsxInterrupt(yielded, info, buffers,
+            bases, &stack, rejectedCpu, rejectedContext, adapter);
+    assert(rejected == ServiceDispatchStatus::kInvalidPayload);
+    const auto rejectedState = rejectedCpu;
+    const auto rejectedRun = resumePrototypeThreeDsxWithServices(info, buffers,
+            bases, &stack, rejectedCpu, rejectedContext, quiet.data(), quiet.size(),
+            0U, 0U, adapter);
+    assert(rejectedRun.status == PrototypeServiceRunStatus::kInvalidArguments);
+    assert(rejectedCpu.registers == rejectedState.registers);
+    assert(rejectedCpu.cpsr == rejectedState.cpsr);
     return 0;
 }
