@@ -132,6 +132,18 @@ int main() {
     assert(badLong.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(longMultiply.registers == longSnapshot.registers && longMultiply.cpsr == longSnapshot.cpsr);
 
+    // Long-multiply destination/source alias restrictions must be atomic.
+    const auto rejectLongWithoutMutation = [&](std::uint32_t encoding) {
+        const ArmCpuState before = longMultiply;
+        const auto result = executeArmA32Instruction(encoding, CpuTarget::kArm11, longMultiply);
+        assert(result.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+        assert(longMultiply.registers == before.registers && longMultiply.cpsr == before.cpsr);
+    };
+    rejectLongWithoutMutation(0xE0800392U); // RdHi == RdLo
+    rejectLongWithoutMutation(0xE0820392U); // RdHi == Rm
+    rejectLongWithoutMutation(0xE0812392U); // RdLo == Rm
+    rejectLongWithoutMutation(0xE0810F92U); // Rs == PC
+
     // Long multiply edge cases: carry from the low accumulator word and N flag.
     ArmCpuState longEdges{};
     longEdges.registers[2] = 1U;
