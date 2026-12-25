@@ -460,5 +460,38 @@ int main() {
         for (unsigned i = 0; i < 16U; ++i)
             assert(state.registers[i] == beforeWrap.registers[i]);
     }
+    // Immediate byte and halfword transfers preserve adjacent bytes.
+    state.registers[1] = 8U;
+    state.registers[0] = 0xABCD80EFU;
+    assert(memory.write16(0U, 0x7048U)); // STRB r0, [r1, #1]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    std::uint8_t byte = 0U;
+    assert(memory.read8(9U, byte) && byte == 0xEFU);
+    assert(memory.write16(0U, 0x784AU)); // LDRB r2, [r1, #1]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0xEFU);
+    assert(memory.write16(0U, 0x8048U)); // STRH r0, [r1, #2]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    std::uint16_t half = 0U;
+    assert(memory.read16(10U, half) && half == 0x80EFU);
+    assert(memory.write16(0U, 0x884AU)); // LDRH r2, [r1, #2]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0x80EFU);
+    // Misaligned halfword accesses must not modify state or memory.
+    state.registers[1] = 9U;
+    for (const std::uint16_t opcode : {std::uint16_t(0x8008U), std::uint16_t(0x8808U)}) {
+        assert(memory.write16(0U, opcode));
+        const auto beforeHalf = state;
+        const auto beforeHalfBytes = bytes;
+        result = executeArmThumbFetchedStep(0U, state, memory);
+        assert(result.executeStatus == ArmThumbExecuteStatus::kUnsupported);
+        assert(bytes == beforeHalfBytes && state.cpsr == beforeHalf.cpsr);
+        for (unsigned i = 0; i < 16U; ++i)
+            assert(state.registers[i] == beforeHalf.registers[i]);
+    }
     return 0;
 }
