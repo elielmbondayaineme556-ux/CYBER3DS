@@ -71,6 +71,13 @@ PrototypeServiceRunResult resumePrototypeThreeDsxWithServices(
         out.lastSession = resumeThreeDsxSession(info, buffers, bases, cpu, exceptions,
             samples + out.completedCycles, sampleCount - out.completedCycles, remaining, vectorBase, stack, true);
         out.completedCycles += out.lastSession.execution.completedCycles;
+        // A yielded session must consume budget before another iteration.
+        // Never dispatch a potentially stateful service on a zero-progress yield.
+        if (out.lastSession.status == ThreeDsxSessionStatus::kSoftwareInterrupt &&
+            out.lastSession.execution.completedCycles == 0U) {
+            out.status = PrototypeServiceRunStatus::kSessionStopped;
+            return out;
+        }
         if (out.lastSession.status == ThreeDsxSessionStatus::kBudgetReached) {
             out.status = PrototypeServiceRunStatus::kBudgetReached;
             return out;
