@@ -29,6 +29,10 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/three_dsx_permissions_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/permissions_test
           /tmp/permissions_test
+      - name: Verify complete 3DSX load, relocation, and ARM memory pipeline
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/three_dsx_load_pipeline_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/three_dsx_pipeline_test
+          /tmp/three_dsx_pipeline_test
       - name: Verify 32-bit bus address boundaries
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/arm_bus_address_boundary_test.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/bus_boundary_test
