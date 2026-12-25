@@ -86,6 +86,17 @@ int main() {
             CpuTarget::kArm11, state, memory);
     assert(skippedBranch.kind == ArmUnifiedStepKind::kBranch);
     assert(skippedBranch.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers[kArmProgramCounter] == 16U);
+
+    // BL commits its branch target and writes the architectural return address.
+    state.registers[kArmProgramCounter] = 0x100U;
+    const auto branchLink = executeArmA32UnifiedStep(0xEB000001U,
+            CpuTarget::kArm11, state, memory);
+    assert(branchLink.kind == ArmUnifiedStepKind::kBranch);
+    assert(branchLink.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(branchLink.value == 0x10CU);
+    assert(state.registers[kArmProgramCounter] == 0x10CU);
+    assert(state.registers[14] == 0x104U);
 
     // A32 BX r4 switches to Thumb using target bit 0.
     state.registers[4] = 0x00000021U;
