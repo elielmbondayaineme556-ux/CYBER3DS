@@ -137,4 +137,42 @@ inline RomFsLookupStatus findRomFsFileInDirectory(
     return RomFsLookupStatus::kNotFound;
 }
 
+
+struct RomFsPathComponent {
+    const char16_t* name{nullptr};
+    std::size_t codeUnits{0U};
+};
+
+// Resolves a path represented as UTF-16 components. Every component except
+// the last names a directory; the last names a file. The root record offset
+// is supplied by the caller (normally zero). No heap allocation is performed.
+inline RomFsLookupStatus resolveRomFsFilePath(
+    const BoundedReader& section, const RomFsInfo& info,
+    std::uint32_t rootDirectoryRecordOffset,
+    const RomFsPathComponent* components, std::size_t componentCount,
+    RomFsFileRecord& out) noexcept {
+    if (!section.valid()) return RomFsLookupStatus::kInvalidReader;
+    if (components == nullptr || componentCount == 0U)
+        return RomFsLookupStatus::kInvalidMetadata;
+
+    std::uint32_t currentDirectory = rootDirectoryRecordOffset;
+    for (std::size_t i = 0U; i + 1U < componentCount; ++i) {
+        if (components[i].name == nullptr || components[i].codeUnits == 0U)
+            return RomFsLookupStatus::kInvalidMetadata;
+        RomFsDirectoryRecord next{};
+        const RomFsLookupStatus status = findRomFsDirectoryInDirectory(
+            section, info, currentDirectory, components[i].name,
+            components[i].codeUnits, next);
+        if (status != RomFsLookupStatus::kFound) return status;
+        currentDirectory = static_cast<std::uint32_t>(
+            next.nameOffsetInLevel3 - info.tables[1U].offsetBytes - 0x18U);
+    }
+
+    const RomFsPathComponent& leaf = components[componentCount - 1U];
+    if (leaf.name == nullptr || leaf.codeUnits == 0U)
+        return RomFsLookupStatus::kInvalidMetadata;
+    return findRomFsFileInDirectory(section, info, currentDirectory,
+                                    leaf.name, leaf.codeUnits, out);
+}
+
 } // namespace cyber3ds
