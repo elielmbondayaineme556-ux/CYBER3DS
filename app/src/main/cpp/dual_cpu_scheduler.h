@@ -17,6 +17,8 @@ public:
         next_ = current == CpuId::Arm9 ? CpuId::Arm11 : CpuId::Arm9;
         return {current, quantum_};
     }
+    // Restore a slice that the execution layer declined to run.
+    void retry(CpuId id) noexcept { next_ = id; }
     void reset() noexcept { next_ = CpuId::Arm9; }
 private:
     std::uint32_t quantum_;
