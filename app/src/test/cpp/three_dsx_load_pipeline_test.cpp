@@ -655,6 +655,13 @@ int main() {
     assert(invalidServiceRun.dispatchedServices == 0U);
     assert(serviceCpu.registers == beforeService.registers);
     assert(serviceCpu.cpsr == beforeService.cpsr);
+    const auto oversizedServiceRun = resumePrototypeThreeDsxWithServices(
+            info, buffers, bases, &stack, serviceCpu, serviceContext,
+            quiet.data(), quiet.size(), kArmMaximumInterruptRunCycles + 1U, 0U, adapter);
+    assert(oversizedServiceRun.status == PrototypeServiceRunStatus::kInvalidArguments);
+    assert(oversizedServiceRun.completedCycles == 0U && oversizedServiceRun.dispatchedServices == 0U);
+    assert(serviceCpu.registers == beforeService.registers);
+    assert(serviceCpu.cpsr == beforeService.cpsr);
     const auto missingSamples = resumePrototypeThreeDsxWithServices(
             info, buffers, bases, &stack, serviceCpu, serviceContext,
             nullptr, 0U, 1U, 0U, adapter);
