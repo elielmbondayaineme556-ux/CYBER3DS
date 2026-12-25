@@ -396,6 +396,31 @@ int main() {
     auto unaligned = executeArmThumbWordTransfer(0x684AU, CpuTarget::kArm11, mem, rd, wr, &bus);
     assert(unaligned.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(mem.registers == memSnapshot.registers && mem.cpsr == memSnapshot.cpsr);
+
+    // Thumb byte store/load: unaligned byte address, truncation and zero extension.
+    struct ByteBus { std::uint8_t value; } byteBus{0U};
+    auto bw = [](void* ctx, std::uint32_t addr, std::uint8_t value) noexcept {
+        if (addr != 0x1003U) return false;
+        static_cast<ByteBus*>(ctx)->value = value;
+        return true;
+    };
+    auto br = [](void* ctx, std::uint32_t addr, std::uint8_t& value) noexcept {
+        if (addr != 0x1003U) return false;
+        value = static_cast<ByteBus*>(ctx)->value;
+        return true;
+    };
+    ArmCpuState bytes{};
+    writeArmInstructionSetState(bytes, ArmInstructionSetState::kThumb);
+    bytes.registers[1] = 0x1000U;
+    bytes.registers[0] = 0x123456ABU;
+    auto bs = executeArmThumbByteTransfer(0x70C8U, CpuTarget::kArm11, bytes, br, bw, &byteBus);
+    assert(bs.execution_status == ArmExecutionStatus::kExecuted && byteBus.value == 0xABU);
+    auto bl = executeArmThumbByteTransfer(0x78CAU, CpuTarget::kArm9, bytes, br, bw, &byteBus);
+    assert(bl.execution_status == ArmExecutionStatus::kExecuted && bytes.registers[2] == 0xABU);
+    const ArmCpuState byteSnapshot = bytes;
+    auto bf = executeArmThumbByteTransfer(0x7902U, CpuTarget::kArm11, bytes, br, bw, &byteBus);
+    assert(bf.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(bytes.registers == byteSnapshot.registers && bytes.cpsr == byteSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
