@@ -17,7 +17,8 @@ enum class ThreeDsxArmEntryStatus : std::uint8_t {
     kEntryOutsideCode,
     kMisalignedEntry,
     kInvalidInstructionSet,
-    kTruncatedInstruction
+    kTruncatedInstruction,
+    kCodeAddressOverflow
 };
 
 inline ThreeDsxArmEntryStatus initializeThreeDsxArmEntry(
@@ -25,6 +26,9 @@ inline ThreeDsxArmEntryStatus initializeThreeDsxArmEntry(
         std::uint32_t entryOffset, ArmInstructionSetState instructionSet,
         ArmCpuState& state) noexcept {
     if (info.codeSize == 0U) return ThreeDsxArmEntryStatus::kInvalidCodeSegment;
+    // The entire code segment must fit in the 32-bit guest address space.
+    if (static_cast<std::uint64_t>(codeBase) + info.codeSize > (1ULL << 32U))
+        return ThreeDsxArmEntryStatus::kCodeAddressOverflow;
     if (entryOffset >= info.codeSize ||
         codeBase > std::numeric_limits<std::uint32_t>::max() - entryOffset)
         return ThreeDsxArmEntryStatus::kEntryOutsideCode;
