@@ -21,4 +21,17 @@ int main() {
     assert(p.enqueueB({10,10}));
     assert(!p.render(nullptr,1));
     assert(p.render(out,1) && out[0].left==10);
+    cyber3ds::AudioPipeline<2> batch;
+    cyber3ds::AudioPipeline<2>::Frame frames[2]{{11,-11},{22,-22}};
+    assert(batch.enqueueBlockA(nullptr,0));
+    assert(!batch.enqueueBlockA(nullptr,1));
+    assert(batch.enqueueBlockA(frames,2));
+    assert(!batch.enqueueBlockA(frames,1));
+    assert(batch.pendingA()==2);
+    assert(batch.enqueueBlockB(frames,1));
+    assert(!batch.enqueueBlockB(frames,2));
+    assert(batch.pendingB()==1);
+    assert(batch.render(out,2));
+    assert(out[0].left==22 && out[0].right==-22);
+    assert(out[1].left==22 && out[1].right==-22);
 }
