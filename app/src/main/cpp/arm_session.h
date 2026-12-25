@@ -58,6 +58,10 @@ inline ArmSessionStatus prepareArmInterruptSession(
             codeBase, entry, instructionSet, ram, ramSize, ramBase,
             candidateBus, candidateState);
     if (status != ArmSessionStatus::kReady) return status;
+    // A fresh interrupt-aware execution context must begin in a valid
+    // privileged mode so IRQ/FIQ entry has a defined architectural source
+    // mode and can later restore it through the target mode's SPSR.
+    candidateState.cpsr = (candidateState.cpsr & ~0x1FU) | 0x1FU;
     bus = candidateBus;
     state = candidateState;
     exceptions = ArmExceptionContext{};
