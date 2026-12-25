@@ -10,6 +10,12 @@ static bool receiveSessionPayload(const std::uint8_t* p, std::size_t n, void* ct
     return true;
 }
 
+static bool receiveEmptyPayload(const std::uint8_t*, std::size_t n, void* ctx) noexcept {
+    if (n != 0) return false;
+    ++*static_cast<int*>(ctx);
+    return true;
+}
+
 int main() {
     using namespace cyber3ds;
     // Synthetic A32 program: MOV r0,#42; ADD r1,r0,#1.
@@ -177,4 +183,25 @@ int main() {
     assert(submitThreeDsxServiceRequest(requestInfo,guestBuffers,badServiceBases,
         &guestStack,guestCpu,adapter) == ServiceDispatchStatus::kInvalidPayload);
     assert(calls == 3);
+
+    // Empty requests are valid, including an eight-character service name.
+    // The payload address is not dereferenced when its length is zero.
+    std::array<std::uint8_t, 9> emptyName{{'t','e','s','t','s','v','c','1',0}};
+    ThreeDsxSegmentBuffers emptyBuffers{guestCode.data(),guestCode.size(),
+        nullptr,0,emptyName.data(),emptyName.size()};
+    PrototypeServiceBridge<1,8> emptyBridge;
+    int emptyCalls = 0;
+    assert(emptyBridge.registry().registerService("testsvc1",receiveEmptyPayload,&emptyCalls)
+        == ServiceDispatchStatus::kDispatched);
+    GuestServiceAdapter<1,8> emptyAdapter(emptyBridge);
+    guestCpu.registers[0] = guestBases.data;
+    guestCpu.registers[1] = 0xFFFFFFFFU;
+    guestCpu.registers[2] = 0;
+    assert(submitThreeDsxServiceRequest(requestInfo,emptyBuffers,guestBases,
+        &guestStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kDispatched);
+    assert(emptyCalls == 1);
+    guestCpu.registers[2] = 2;
+    assert(submitThreeDsxServiceRequest(requestInfo,emptyBuffers,guestBases,
+        &guestStack,guestCpu,emptyAdapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(emptyCalls == 1);
 }
