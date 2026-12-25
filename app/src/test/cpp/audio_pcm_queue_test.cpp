@@ -40,4 +40,27 @@ int main() {
     assert(!invalid.valid());
     cyber3ds::PcmQueue invalidChannels(4U, 3U);
     assert(!invalidChannels.valid());
+
+    // Mono mode and zero-length operations are valid no-ops, including null buffers.
+    cyber3ds::PcmQueue mono(2U, 1U);
+    assert(mono.valid());
+    assert(mono.push(nullptr, 0U));
+    assert(mono.pop(nullptr, 0U));
+    const std::array<std::int16_t, 2> monoInput{{-123, 456}};
+    assert(mono.push(monoInput.data(), monoInput.size()));
+    std::array<std::int16_t, 2> monoOutput{};
+    assert(mono.pop(monoOutput.data(), monoOutput.size()));
+    assert(monoOutput == monoInput);
+
+    // A failed oversized read must not consume any queued samples.
+    assert(queue.push(first.data(), 2U));
+    assert(!queue.pop(all.data(), 4U));
+    assert(queue.queuedFrames() == 2U);
+    assert(queue.pop(all.data(), 2U));
+    assert(all[0] == 10 && all[1] == 11 && all[2] == 20 && all[3] == 21);
+
+    // Reject frame/channel multiplication overflow before allocating storage.
+    cyber3ds::PcmQueue overflow(static_cast<std::size_t>(-1), 2U);
+    assert(!overflow.valid());
+
 }
