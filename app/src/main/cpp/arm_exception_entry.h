@@ -53,7 +53,12 @@ inline bool readArmBankedRegister(const ArmCpuState& cpu,
         const ArmExceptionContext& context, std::uint32_t mode,
         std::uint8_t index, std::uint32_t& value) noexcept {
     if (index < 8U || index > 14U || !isSupportedArmRegisterMode(mode)) return false;
-    if ((cpu.cpsr & 0x1FU) == mode) { value = cpu.registers[index]; return true; }
+    const auto activeMode = cpu.cpsr & 0x1FU;
+    const bool userSystemAlias = (mode == 0x10U || mode == 0x1FU) &&
+            (activeMode == 0x10U || activeMode == 0x1FU);
+    if (activeMode == mode || (index >= 13U && userSystemAlias)) {
+        value = cpu.registers[index]; return true;
+    }
     if (index <= 12U) {
         const bool activeFiq = (cpu.cpsr & 0x1FU) == 0x11U;
         if (mode != 0x11U && !activeFiq) {
@@ -71,7 +76,12 @@ inline bool writeArmBankedRegister(ArmCpuState& cpu,
         ArmExceptionContext& context, std::uint32_t mode,
         std::uint8_t index, std::uint32_t value) noexcept {
     if (index < 8U || index > 14U || !isSupportedArmRegisterMode(mode)) return false;
-    if ((cpu.cpsr & 0x1FU) == mode) { cpu.registers[index] = value; return true; }
+    const auto activeMode = cpu.cpsr & 0x1FU;
+    const bool userSystemAlias = (mode == 0x10U || mode == 0x1FU) &&
+            (activeMode == 0x10U || activeMode == 0x1FU);
+    if (activeMode == mode || (index >= 13U && userSystemAlias)) {
+        cpu.registers[index] = value; return true;
+    }
     if (index <= 12U) {
         const bool activeFiq = (cpu.cpsr & 0x1FU) == 0x11U;
         if (mode != 0x11U && !activeFiq) {
