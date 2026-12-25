@@ -154,9 +154,20 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             }
         }
         if (swi || undefined) {
+            // Reject an unrepresentable return address before changing CPU state.
+            std::uint32_t exceptionReturn = 0U;
+            if (!checkedArmExceptionReturnAddress(pc, advance, exceptionReturn)) {
+                ArmMixedProgramRunResult stopped{};
+                stopped.status = ArmMixedProgramRunStatus::kStoppedOnError;
+                stopped.requestedSteps = 1U;
+                stopped.hasLastStep = true;
+                stopped.lastInstructionSet = readArmInstructionSetState(cpu);
+                stopped.pcBefore = stopped.pcAfter = pc;
+                return {ArmInterruptStepStatus::kStopped, stopped};
+            }
             if (enterArmException(cpu, context,
                     planArmException(undefined ? ArmExceptionKind::kUndefined : ArmExceptionKind::kSoftwareInterrupt,
-                                     vectorBase, cpu.cpsr, pc + advance)))
+                                     vectorBase, cpu.cpsr, exceptionReturn)))
                 return {undefined ? ArmInterruptStepStatus::kUndefinedInstructionTaken : ArmInterruptStepStatus::kSoftwareInterruptTaken, {}, swi ? immediate : 0U};
             // Invalid processor mode: do not execute a synchronous exception as an ordinary instruction.
             ArmMixedProgramRunResult stopped{};

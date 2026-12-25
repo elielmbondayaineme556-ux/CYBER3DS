@@ -554,4 +554,23 @@ int main() {
         assert(stopped.status == ArmInterruptStepStatus::kStopped);
         assert(high.cpsr == before.cpsr && high.registers == before.registers);
     }
+    // SVC at the address-space limit must not wrap the exception return address.
+    for (bool thumb : {false, true}) {
+        std::array<std::uint8_t, 4> code{};
+        ArmMemoryBus highMemory(nullptr, 0U);
+        const std::uint32_t pc = thumb ? 0xFFFFFFFEU : 0xFFFFFFFCU;
+        assert(highMemory.mapBank(code.data(), thumb ? 2U : 4U, pc, true));
+        if (thumb) assert(highMemory.write16(pc, 0xDF01U));
+        else assert(highMemory.write32(pc, 0xEF000001U));
+        ArmCpuState cpu{};
+        ArmExceptionContext banks{};
+        cpu.cpsr = thumb ? 0x3FU : 0x1FU;
+        cpu.registers[15] = pc;
+        const auto before = cpu;
+        auto stopped = stepArmWithInterrupts(CpuTarget::kArm11, cpu, highMemory,
+                                              banks, {}, 0U, 0U);
+        assert(stopped.status == ArmInterruptStepStatus::kStopped);
+        assert(cpu.cpsr == before.cpsr && cpu.registers == before.registers);
+    }
+
 }
