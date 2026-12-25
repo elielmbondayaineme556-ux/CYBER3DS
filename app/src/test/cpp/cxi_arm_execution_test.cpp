@@ -60,6 +60,13 @@ static void testLoadedImageExecution() {
     assert(bus.write32(0x3004U, 0xAABBCCDDU));
     assert(bus.read32(0x3004U, value) && value == 0xAABBCCDDU);
     assert(!bus.write32(0x1000U, 0U));
+    // Verify that an unmapped gap and the zero-filled tail remain distinct
+    // from writable initialized data after executing the loaded image.
+    assert(!bus.read32(0x2000U, value));
+    assert(bus.read32(0x3008U, value) && value == 0U);
+    assert(bus.write32(0x3008U, 0xCAFEBABEU));
+    assert(bus.read32(0x3008U, value) && value == 0xCAFEBABEU);
+    assert(bus.read32(0x3000U, value) && value == 0x12345678U);
     CpuModule module;
     assert(module.initialize({CpuTarget::kArm11}));
     ArmCpuState cpu{};
