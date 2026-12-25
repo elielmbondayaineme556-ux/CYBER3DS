@@ -748,6 +748,25 @@ int main() {
     assert(readArmStatusFlag(signedEdges, ArmStatusFlag::Zero));
     assert(!readArmStatusFlag(signedEdges, ArmStatusFlag::Negative));
 
+    // CP15 MRC/MCR are deliberately not emulated yet. They must never be
+    // mistaken for ordinary data-processing instructions or mutate CPU state.
+    for (const CpuTarget cp15Target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        ArmCpuState cp15State{};
+        cp15State.registers[0] = 0x13579BDFU;
+        cp15State.cpsr = 0x600000D3U;
+        const ArmCpuState cp15Before = cp15State;
+        const auto mrc = executeArmA32Instruction(
+                0xEE100F10U, cp15Target, cp15State); // MRC p15,0,r0,c0,c0,0
+        assert(mrc.execution_status != ArmExecutionStatus::kExecuted);
+        assert(cp15State.registers == cp15Before.registers &&
+               cp15State.cpsr == cp15Before.cpsr);
+        const auto mcr = executeArmA32Instruction(
+                0xEE000F10U, cp15Target, cp15State); // MCR p15,0,r0,c0,c0,0
+        assert(mcr.execution_status != ArmExecutionStatus::kExecuted);
+        assert(cp15State.registers == cp15Before.registers &&
+               cp15State.cpsr == cp15Before.cpsr);
+    }
+
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
