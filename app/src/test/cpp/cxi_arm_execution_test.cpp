@@ -40,6 +40,16 @@ static void testLoadedImageExecution() {
         text[i] = image[loaded.segments[0].imageOffsetBytes + i];
     for (std::size_t i = 0; i < loaded.segments[2].byteSize; ++i)
         data[i] = image[loaded.segments[2].imageOffsetBytes + i];
+    // Copy the staged BSS to its guest-relative location, rather than
+    // assuming the host image is laid out like the guest address space.
+    assert(loaded.bssVirtualAddress >= plan.segments[2].virtualAddress);
+    const std::size_t bssOffset =
+        loaded.bssVirtualAddress - plan.segments[2].virtualAddress;
+    assert(bssOffset <= data.size() && loaded.bssBytes <= data.size() - bssOffset);
+    assert(loaded.bssOffsetBytes <= image.size() &&
+           loaded.bssBytes <= image.size() - loaded.bssOffsetBytes);
+    for (std::size_t i = 0; i < loaded.bssBytes; ++i)
+        data[bssOffset + i] = image[loaded.bssOffsetBytes + i];
     std::array<CxiSegmentBacking, 3> backing{{{text.data(), text.size()},
         {nullptr, 0U}, {data.data(), data.size()}}};
     ArmMemoryBus bus(nullptr, 0);
@@ -47,6 +57,9 @@ static void testLoadedImageExecution() {
     std::uint32_t value = 0U;
     assert(bus.read32(0x3000U, value) && value == 0x12345678U);
     assert(bus.read32(0x3004U, value) && value == 0U);
+    assert(bus.write32(0x3004U, 0xAABBCCDDU));
+    assert(bus.read32(0x3004U, value) && value == 0xAABBCCDDU);
+    assert(!bus.write32(0x1000U, 0U));
     CpuModule module;
     assert(module.initialize({CpuTarget::kArm11}));
     ArmCpuState cpu{};
