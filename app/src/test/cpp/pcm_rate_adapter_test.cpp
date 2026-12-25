@@ -29,4 +29,19 @@ int main() {
     atomic.reset();
     assert(atomic.convert(source, 1, output, 2, count));
     assert(count == 2 && output[0].left == 100 && output[1].left == 100);
+
+    // Fractional conversion keeps its phase across successive blocks.
+    PcmRateAdapter fractional(3, 2);
+    const Frame first[3]{{10, -10}, {20, -20}, {30, -30}};
+    const Frame second[3]{{40, -40}, {50, -50}, {60, -60}};
+    assert(fractional.convert(first, 3, output, 2, count));
+    assert(count == 2);
+    assert(output[0].left == 20 && output[1].left == 30);
+    assert(fractional.convert(second, 3, output, 2, count));
+    assert(count == 2);
+    assert(output[0].left == 50 && output[1].left == 60);
+
+    // Empty blocks are valid and do not disturb the fractional phase.
+    assert(fractional.convert(nullptr, 0, nullptr, 0, count));
+    assert(count == 0);
 }
