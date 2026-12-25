@@ -70,6 +70,19 @@ bool ArmMemoryBus::mapBank(std::uint8_t* data, std::size_t size,
     return false;
 }
 
+bool ArmMemoryBus::mapBanksAtomically(
+        const std::array<BankMapping, 2U>& mappings, std::size_t count) noexcept {
+    if (count > mappings.size()) return false;
+    ArmMemoryBus candidate = *this;
+    for (std::size_t i = 0U; i < count; ++i) {
+        const BankMapping& m = mappings[i];
+        if (!candidate.mapBank(m.data, m.sizeBytes, m.base, m.writable))
+            return false;
+    }
+    *this = candidate;
+    return true;
+}
+
 bool ArmMemoryBus::contains(std::uint32_t address, std::size_t width) const noexcept {
     return resolve(address, width, false) != nullptr;
 }
