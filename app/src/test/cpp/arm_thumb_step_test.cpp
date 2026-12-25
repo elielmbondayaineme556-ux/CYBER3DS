@@ -565,5 +565,24 @@ int main() {
         for (unsigned i = 0; i < 16U; ++i)
             assert(state.registers[i] == beforeOverflow.registers[i]);
     }
+    // A load may overwrite its own base or offset after address calculation.
+    state.registers[1] = 8U;
+    state.registers[3] = 4U;
+    assert(memory.write32(12U, 0x10203040U));
+    assert(memory.write16(0U, 0x58C9U)); // LDR r1, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[1] == 0x10203040U && state.registers[3] == 4U);
+    state.registers[1] = 8U;
+    assert(memory.write16(0U, 0x58CBU)); // LDR r3, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[3] == 0x10203040U && state.registers[1] == 8U);
+    // A store with Rd equal to Rb writes the original base value.
+    state.registers[3] = 4U;
+    assert(memory.write16(0U, 0x50C9U)); // STR r1, [r1, r3]
+    result = executeArmThumbFetchedStep(0U, state, memory);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(memory.read32(12U, regWord) && regWord == 8U);
     return 0;
 }
