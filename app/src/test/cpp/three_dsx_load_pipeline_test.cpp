@@ -695,6 +695,9 @@ int main() {
             1U, 0U, adapter);
     assert(rejectedRun.status == PrototypeServiceRunStatus::kServiceRejected);
     assert(rejectedRun.completedCycles == 1U && rejectedRun.dispatchedServices == 0U);
+    // A rejected SVC still counts as one executed instruction and one exception.
+    assert(rejectedRun.executedInstructions == 1U);
+    assert(rejectedRun.takenExceptions == 1U);
     assert(rejectedRun.lastDispatch == ServiceDispatchStatus::kInvalidPayload);
     assert(rejectedRun.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
     return 0;
