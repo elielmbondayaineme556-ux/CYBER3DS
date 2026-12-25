@@ -19,4 +19,10 @@ int main() {
     assert(!exceptionBank(banks, 0x10U));
     assert(!exceptionBank(banks, 0x1FU));
     assert(!exceptionBank(banks, 0U));
+    // High bits must not be silently masked into a valid exception mode.
+    assert(exceptionBankIndex(0x31U) == -1);
+    assert(exceptionBankIndex(0x91U) == -1);
+    assert(exceptionBankIndex(0x112U) == -1);
+    assert(!exceptionBank(banks, 0x31U));
+    assert(!exceptionBank(banks, 0x91U));
 }
