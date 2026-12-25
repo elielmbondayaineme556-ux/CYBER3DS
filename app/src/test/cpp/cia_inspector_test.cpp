@@ -24,7 +24,7 @@ int main() {
     assert(inspectCia(shortFile.data(), shortFile.size(), info) ==
            CiaStatus::kTruncatedHeader);
 
-    std::vector<std::uint8_t> cia(0x20C0U, 0U);
+    std::vector<std::uint8_t> cia(0x2121U, 0U);
     put32(cia, 0U, 0x2020U);
     put32(cia, 8U, 1U);
     put32(cia, 0xCU, 1U);
