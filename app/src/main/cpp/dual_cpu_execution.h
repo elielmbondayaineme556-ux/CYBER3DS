@@ -56,6 +56,9 @@ public:
             if (samples == nullptr || sampleOffset > count ||
                 count - sampleOffset < slice.ticks ||
                 slice.ticks == 0U || slice.ticks > kArmMaximumInterruptRunCycles) {
+                // No cycle has run yet, so this slice is safe to retry when
+                // the caller supplies a complete interrupt-sample window.
+                scheduler_.retry(slice.cpu);
                 result.stopped = true;
                 return result;
             }
