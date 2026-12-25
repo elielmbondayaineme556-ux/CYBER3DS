@@ -378,5 +378,19 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(overflowPc.registers[i] == beforeOverflow.registers[i]);
     assert(overflowPc.cpsr == beforeOverflow.cpsr);
+    // An unaligned vector must stop an eligible IRQ without executing an opcode.
+    ArmCpuState badVector = beforeRejected;
+    const ArmCpuState beforeBadVector = badVector;
+    ArmExceptionContext badVectorContext{};
+    const ArmInterruptLines irq{true, false};
+    const auto badVectorResult = cpu.runInterruptAware(badVector, memory.bus(),
+            badVectorContext, &irq, 1U, 1U, 1U);
+    assert(badVectorResult.status == ArmInterruptRunStatus::kStoppedOnError);
+    assert(badVectorResult.completedCycles == 0U &&
+           badVectorResult.executedInstructions == 0U &&
+           badVectorResult.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(badVector.registers[i] == beforeBadVector.registers[i]);
+    assert(badVector.cpsr == beforeBadVector.cpsr);
     return 0;
 }
