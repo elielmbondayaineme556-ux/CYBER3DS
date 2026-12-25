@@ -150,5 +150,22 @@ int main() {
         assert(thumbCpu.registers[kArmProgramCounter] == 16U);
         module.shutdown();
     }
+    // An unaligned Thumb fetch must stop without changing architectural state.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        std::array<std::uint8_t, 16> bytes{};
+        ArmMemoryBus memory(bytes.data(), bytes.size());
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x3FU;
+        cpu.registers[kArmProgramCounter] = 3U;
+        cpu.registers[0] = 42U;
+        assert(module.initialize({target}));
+        const auto stopped = module.runMixed(cpu, memory, 1U);
+        assert(stopped.status == ArmMixedProgramRunStatus::kStoppedOnError);
+        assert(stopped.completedSteps == 0U && stopped.hasLastStep);
+        assert(stopped.thumbFetchStatus == ArmThumbFetchStatus::kUnalignedAddress);
+        assert(stopped.pcBefore == 3U && stopped.pcAfter == 3U);
+        assert(cpu.registers[0] == 42U && cpu.cpsr == 0x3FU);
+        module.shutdown();
+    }
     return 0;
 }
