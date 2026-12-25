@@ -47,6 +47,28 @@ int main() {
     assert(!bus.write8(0x1000U, 0U));
     assert(!bus.write8(0x3000U, 0U));
     assert(!bus.read8(0xFFFFF000U, value));
+    // Empty segments must have no backing, and a data-only image remains writable.
+    auto sparse = p;
+    sparse.segments[0] = {};
+    sparse.segments[1] = {};
+    auto sparseBacking = b;
+    sparseBacking[0] = {};
+    sparseBacking[1] = {};
+    assert(mapCxiSegments(sparse, sparseBacking, bus));
+    assert(!bus.read8(0x1000U, value));
+    assert(bus.write8(0x5000U, 0x33U));
+    assert(bus.read8(0x5000U, value) && value == 0x33U);
+    assert(!mapCxiSegments(sparse, b, bus));
+    assert(bus.read8(0x5000U, value) && value == 0x33U);
+    auto empty = sparse;
+    empty.segments[2] = {};
+    std::array<CxiSegmentBacking, 3> noBacking{};
+    assert(!mapCxiSegments(empty, noBacking, bus));
+    assert(bus.read8(0x5000U, value) && value == 0x33U);
+    auto compressed = p;
+    compressed.compressedCode = true;
+    assert(!mapCxiSegments(compressed, b, bus));
+    assert(bus.read8(0x5000U, value) && value == 0x33U);
     // A valid final page may end exactly at the 32-bit address boundary.
     auto top = p;
     top.segments[2].virtualAddress = 0xFFFFF000U;
