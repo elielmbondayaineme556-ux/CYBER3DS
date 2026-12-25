@@ -49,5 +49,13 @@ int main() {
     assert(cpu.registers[0] == 16U);
     assert(cpu.registers[kArmProgramCounter] == 68U);
     module.shutdown();
+    // An unsupported target must not leave the adapter ready to run.
+    assert(!module.initialize({CpuTarget::kUnknown}));
+    const auto rejected = module.runMixed(cpu, memory, 1U);
+    assert(rejected.status == ArmMixedProgramRunStatus::kInvalidTarget);
+    assert(rejected.completedSteps == 0U);
+    assert(cpu.registers[kArmProgramCounter] == 68U);
+    assert(cpu.registers[0] == 16U);
+    module.shutdown();
     return 0;
 }
