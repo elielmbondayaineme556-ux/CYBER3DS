@@ -20,6 +20,9 @@ public:
 // proportional to the game image is performed.
 class BoundedReader {
 public:
+    BoundedReader() noexcept
+        : source_(nullptr), base_(0U), length_(0U), valid_(false) {}
+
     BoundedReader(const ByteSource& source, std::uint64_t baseOffset,
                   std::uint64_t regionLength) noexcept
         : source_(&source), base_(baseOffset), length_(regionLength),
