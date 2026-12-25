@@ -29,3 +29,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/pcm_render_test.cpp -o /tmp/pcm_render_test
           /tmp/pcm_render_test
+      - name: Compile and run audio pipeline test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror app/src/test/cpp/audio_pipeline_test.cpp -o /tmp/audio_pipeline_test
+          /tmp/audio_pipeline_test
