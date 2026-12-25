@@ -97,6 +97,17 @@ static void testNestedRomFsPath() {
     std::uint8_t actual[4]{};
     assert(payload.read(0U, actual, sizeof(actual)));
     assert(actual[0] == 0x11U && actual[3] == 0x44U);
+
+    // A malformed payload range must be rejected without replacing the
+    // caller's previously valid bounded reader.
+    RomFsFileRecord invalidPayload = resolved;
+    invalidPayload.dataOffsetBytes = info.level3SizeBytes;
+    invalidPayload.dataSizeBytes = 1U;
+    assert(createRomFsFileReader(section, info, invalidPayload, payload) ==
+           RomFsAccessStatus::kInvalidMetadata);
+    std::uint8_t preserved[4]{};
+    assert(payload.read(0U, preserved, sizeof(preserved)));
+    assert(preserved[0] == 0x11U && preserved[3] == 0x44U);
 }
 
 int main() {
