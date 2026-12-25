@@ -57,6 +57,35 @@ int main() {
     assert(branch.status == ArmBranchStatus::kLinkAddressOutOfRange);
     assert(readArmRegister(state, 14U, value) && value == 0x55U);
 
+    // BLX Rm (ARMv5T+) enters Thumb and stores a Thumb return address.
+    state.registers[4] = 0x00000121U;
+    auto blx = executeArmA32BranchLinkExchange(
+            0x200U, 0xFF2FFF34U, CpuTarget::kArm11, state);
+    assert(blx.status == ArmBranchStatus::kExecuted);
+    assert(blx.targetAddress == 0x120U);
+    assert(state.registers[kArmProgramCounter] == 0x120U);
+    assert(state.registers[14] == 0x205U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
+
+    // BLX Rm can also enter ARM state; the return address remains Thumb-tagged.
+    state.registers[4] = 0x00000144U;
+    blx = executeArmA32BranchLinkExchange(
+            0x300U, 0xFF2FFF34U, CpuTarget::kArm9, state);
+    assert(blx.status == ArmBranchStatus::kExecuted);
+    assert(blx.targetAddress == 0x144U);
+    assert(state.registers[14] == 0x305U);
+    assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+
+    // R15 is unpredictable as BLX Rm; reject it atomically.
+    state.registers[kArmProgramCounter] = 0x400U;
+    const auto beforeBlxRegisters = state.registers;
+    const auto beforeBlxCpsr = state.cpsr;
+    blx = executeArmA32BranchLinkExchange(
+            0x400U, 0xFF2FFF3FU, CpuTarget::kArm11, state);
+    assert(blx.status == ArmBranchStatus::kInvalidEncoding);
+    assert(state.registers == beforeBlxRegisters);
+    assert(state.cpsr == beforeBlxCpsr);
+
     std::cout << "ARM bounded branch tests passed\n";
     return 0;
 }
