@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cpu_module.h"
+#include "arm_cpu_profile.h"
 
 #include <cstdint>
 
@@ -34,5 +35,9 @@ struct DecodedArmInstruction {
 // It never executes instructions or changes CPU state.
 DecodedArmInstruction decodeArmA32(std::uint32_t word,
                                    CpuTarget target) noexcept;
+
+// Validates the CPU architecture profile before decoding the shared A32 subset.
+DecodedArmInstruction decodeArmA32(std::uint32_t word,
+                                   const ArmCpuProfile& profile) noexcept;
 
 }  // namespace cyber3ds
