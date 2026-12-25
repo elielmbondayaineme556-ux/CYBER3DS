@@ -155,6 +155,27 @@ int main() {
     assert(!priorityState.arm9Pending.fiq);
     assert(priorityState.arm9Pending.irq); // lower-priority request is retained
 
+    // If FIQ is masked but IRQ is not, the pending IRQ remains eligible.
+    // The masked FIQ must remain latched for a later boundary.
+    std::array<std::uint8_t, 128> maskedFiqPriorityBytes{};
+    ArmMemoryBus maskedFiqPriorityMemory(
+            maskedFiqPriorityBytes.data(), maskedFiqPriorityBytes.size());
+    assert(maskedFiqPriorityMemory.write32(24U, 0xE1A00000U));
+    assert(maskedFiqPriorityMemory.write32(28U, 0xE1A00000U));
+    DualCpuState maskedFiqPriorityState{};
+    maskedFiqPriorityState.arm9.cpsr = 0x5FU; // FIQ masked, IRQ unmasked
+    maskedFiqPriorityState.arm9.registers[15] = 64U;
+    maskedFiqPriorityState.arm9Pending.fiq = true;
+    maskedFiqPriorityState.arm9Pending.irq = true;
+    DualCpuExecution maskedFiqPriorityRunner(1U);
+    const auto maskedFiqPriorityResult = maskedFiqPriorityRunner.run(
+            maskedFiqPriorityState, arm9Module, arm11Module,
+            maskedFiqPriorityMemory, arm11Memory, priorityInputs, 1U);
+    assert(!maskedFiqPriorityResult.stopped);
+    assert(maskedFiqPriorityResult.slicesCompleted == 1U);
+    assert(maskedFiqPriorityState.arm9.registers[15] == 24U);
+    assert(!maskedFiqPriorityState.arm9Pending.irq);
+    assert(maskedFiqPriorityState.arm9Pending.fiq);
 
     // Two CPU bus views can address the same caller-owned shared RAM.
     // This verifies backing-store visibility only, not 3DS arbitration/timing.
