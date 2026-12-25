@@ -152,6 +152,21 @@ inline ThreeDsContainerStatus inspectNcch(const std::uint8_t* bytes,
         info.romFsOffsetBytes < info.exeFsOffsetBytes + info.exeFsSizeBytes)
         return ThreeDsContainerStatus::kInvalidSection;
 
+    // ExHeader occupies the region immediately following the NCCH header.
+    // Executable and filesystem sections must not alias that metadata.
+    if (info.exHeaderSizeBytes != 0U) {
+        const std::uint64_t exHeaderStart = 0x200U;
+        const std::uint64_t exHeaderEnd = exHeaderStart + info.exHeaderSizeBytes;
+        const bool exeOverlaps = info.exeFsSizeBytes != 0U &&
+            info.exeFsOffsetBytes < exHeaderEnd &&
+            exHeaderStart < info.exeFsOffsetBytes + info.exeFsSizeBytes;
+        const bool romOverlaps = info.romFsSizeBytes != 0U &&
+            info.romFsOffsetBytes < exHeaderEnd &&
+            exHeaderStart < info.romFsOffsetBytes + info.romFsSizeBytes;
+        if (exeOverlaps || romOverlaps)
+            return ThreeDsContainerStatus::kInvalidSection;
+    }
+
     out = info;
     return ThreeDsContainerStatus::kValid;
 }
