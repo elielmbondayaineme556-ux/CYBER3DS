@@ -11,6 +11,7 @@ enum class ServiceDispatchStatus : std::uint8_t {
     kDispatched,
     kInvalidName,
     kInvalidPayload,
+    kInvalidHandler,
     kDuplicateService,
     kRegistryFull,
     kUnknownService,
@@ -33,8 +34,9 @@ public:
                                           ServiceHandler handler,
                                           void* context = nullptr) noexcept {
         std::array<char, 9U> normalized{};
-        if (!normalizeName(name, normalized) || handler == nullptr)
+        if (!normalizeName(name, normalized))
             return ServiceDispatchStatus::kInvalidName;
+        if (handler == nullptr) return ServiceDispatchStatus::kInvalidHandler;
         for (std::size_t i = 0; i < count_; ++i) {
             if (std::strcmp(entries_[i].name.data(), normalized.data()) == 0)
                 return ServiceDispatchStatus::kDuplicateService;
