@@ -202,5 +202,23 @@ int main() {
     assert(stopped.executedInstructions == 0U && stopped.takenExceptions == 1U);
     assert(stopped.lastSession.execution.lastSoftwareInterruptImmediate == 0x2BU);
     assert(calls == 16U && (cpu.cpsr & 0x1FU) == 0x13U);
+    // A malformed saved mode must not invoke a stateful service.
+    put32(svcImage, 56U, 0xEF00002AU);
+    auto badReturn = prepareAndRunThreeDsxSession(svcImage.data(), svcImage.size(),
+        buffers, bases, 0U, ArmInstructionSetState::kA32, cpu, exceptions,
+        quiet, 2U, 1U, 0U, nullptr, true);
+    assert(badReturn.session.status == ThreeDsxSessionStatus::kSoftwareInterrupt);
+    cpu.registers[0] = bases.data;
+    cpu.registers[1] = bases.data + 2U;
+    cpu.registers[2] = 1U;
+    auto* svcBank = exceptionBank(exceptions.banks, 0x13U);
+    assert(svcBank != nullptr);
+    svcBank->spsr = (svcBank->spsr & ~0x1FU) | 0U;
+    const auto beforeBadReturn = cpu;
+    assert(handlePrototypeThreeDsxInterrupt(badReturn.session, prepared, buffers, bases,
+           nullptr, cpu, exceptions, adapter) == ServiceDispatchStatus::kInvalidPayload);
+    assert(calls == 16U && cpu.cpsr == beforeBadReturn.cpsr);
+    assert(cpu.registers == beforeBadReturn.registers);
+    assert((svcBank->spsr & 0x1FU) == 0U);
     return 0;
 }
