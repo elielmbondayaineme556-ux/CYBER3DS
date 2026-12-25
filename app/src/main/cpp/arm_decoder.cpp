@@ -83,4 +83,15 @@ DecodedArmInstruction decodeArmA32(std::uint32_t word,
             rotate, operand2, immediate, setFlags};
 }
 
+
+DecodedArmInstruction decodeArmA32(std::uint32_t word,
+                                   const ArmCpuProfile& profile) noexcept {
+    ArmCpuProfile expected{};
+    if (!armCpuProfileForTarget(profile.target, &expected) ||
+        profile.architecture != expected.architecture) {
+        return rejected(ArmDecodeStatus::kUnsupportedTarget);
+    }
+    return decodeArmA32(word, profile.target);
+}
+
 }  // namespace cyber3ds
