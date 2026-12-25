@@ -506,6 +506,21 @@ int main() {
                                          rd, wr, br, bw, hr, hw, &bus);
     assert(rl.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
     assert(reg.registers == regSnapshot.registers && reg.cpsr == regSnapshot.cpsr);
+    ArmCpuState sp{};
+    writeArmInstructionSetState(sp, ArmInstructionSetState::kThumb);
+    sp.registers[13] = 0x1000U;
+    sp.registers[0] = 0x12345678U;
+    const auto flags = sp.cpsr;
+    auto ss = executeArmThumbSpTransfer(0x9001U, CpuTarget::kArm11, sp, rd, wr, &bus);
+    assert(ss.execution_status == ArmExecutionStatus::kExecuted && bus.value == 0x12345678U);
+    auto sl = executeArmThumbSpTransfer(0x9A01U, CpuTarget::kArm9, sp, rd, wr, &bus);
+    assert(sl.execution_status == ArmExecutionStatus::kExecuted && sp.registers[2] == 0x12345678U);
+    assert(sp.cpsr == flags && sp.registers[13] == 0x1000U);
+    sp.registers[13] = 0x1001U;
+    const ArmCpuState spSnapshot = sp;
+    sl = executeArmThumbSpTransfer(0x9A01U, CpuTarget::kArm11, sp, rd, wr, &bus);
+    assert(sl.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(sp.registers == spSnapshot.registers && sp.cpsr == spSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
