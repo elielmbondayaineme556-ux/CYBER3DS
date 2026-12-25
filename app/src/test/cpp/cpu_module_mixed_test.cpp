@@ -204,5 +204,24 @@ int main() {
         assert(cpu.registers[0] == 42U && cpu.cpsr == 0x1FU);
         module.shutdown();
     }
+    // A rejected step limit must leave a pending Thumb instruction executable.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        std::array<std::uint8_t, 16> bytes{};
+        ArmMemoryBus memory(bytes.data(), bytes.size());
+        ArmCpuState cpu{};
+        cpu.cpsr = 0x3FU;
+        cpu.registers[kArmProgramCounter] = 4U;
+        assert(memory.write16(4U, 0x2007U)); // MOVS R0, #7
+        assert(module.initialize({target}));
+        const auto rejected = module.runMixed(cpu, memory, 0U);
+        assert(rejected.status == ArmMixedProgramRunStatus::kInvalidStepLimit);
+        assert(rejected.completedSteps == 0U && !rejected.hasLastStep);
+        assert(cpu.registers[kArmProgramCounter] == 4U && cpu.cpsr == 0x3FU);
+        const auto resumed = module.runMixed(cpu, memory, 1U);
+        assert(resumed.status == ArmMixedProgramRunStatus::kStepLimitReached);
+        assert(resumed.completedSteps == 1U);
+        assert(cpu.registers[0] == 7U && cpu.registers[kArmProgramCounter] == 6U);
+        module.shutdown();
+    }
     return 0;
 }
