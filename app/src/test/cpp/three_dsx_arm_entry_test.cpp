@@ -56,6 +56,18 @@ int main() {
             static_cast<ArmInstructionSetState>(255U), state) ==
             ThreeDsxArmEntryStatus::kInvalidInstructionSet);
     assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+    // Even an in-range entry cannot rescue a segment that wraps the address space.
+    info.codeSize = 0x100U;
+    assert(initializeThreeDsxArmEntry(info, 0xFFFFFFF0U, 0U,
+            ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kCodeAddressOverflow);
+    assert(state.registers == saved.registers && state.cpsr == saved.cpsr);
+    // A segment ending exactly at the address-space boundary is valid.
+    info.codeSize = 0x10U;
+    assert(initializeThreeDsxArmEntry(info, 0xFFFFFFF0U, 0xCU,
+            ArmInstructionSetState::kA32, state) ==
+            ThreeDsxArmEntryStatus::kReady);
+    state = saved;
     info.codeSize = 0U;
     assert(initializeThreeDsxArmEntry(
             info, 0x00100000U, 0U, ArmInstructionSetState::kA32, state) ==
