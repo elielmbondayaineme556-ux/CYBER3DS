@@ -94,4 +94,10 @@ ArmInstructionStepResult executeArmThumbHalfwordTransfer(
         std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
         ArmReadHalfword read_halfword, ArmWriteHalfword write_halfword, void* context) noexcept;
 
+// Thumb register-offset LDRSB/LDRSH. Signed loads; aligned halfwords only.
+// Failed reads leave CPU state unchanged. R15 and flags are unchanged.
+ArmInstructionStepResult executeArmThumbSignedLoad(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadByte read_byte, ArmReadHalfword read_halfword, void* context) noexcept;
+
 }  // namespace cyber3ds
