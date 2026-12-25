@@ -57,4 +57,26 @@ int main() {
     assert(invalidCpu.registers[14] == invalidLrBefore);
     assert(irqBank->sp == 0x1111U && irqBank->lr == 0x2222U);
 }
+
+    // Exception return aligns the restored PC to the restored instruction set.
+    ArmCpuState armReturnCpu{};
+    ArmExceptionContext armReturnCtx{};
+    armReturnCpu.cpsr = 0x12U; // IRQ mode
+    auto* armIrqBank = exceptionBank(armReturnCtx.banks, 0x12U);
+    assert(armIrqBank != nullptr);
+    armIrqBank->spsr = 0x1FU; // System mode, ARM state
+    assert(returnFromArmException(armReturnCpu, armReturnCtx, 0x1237U));
+    assert(armReturnCpu.registers[15] == 0x1234U);
+    assert(armReturnCpu.cpsr == 0x1FU);
+
+    ArmCpuState thumbReturnCpu{};
+    ArmExceptionContext thumbReturnCtx{};
+    thumbReturnCpu.cpsr = 0x12U; // IRQ mode
+    auto* thumbIrqBank = exceptionBank(thumbReturnCtx.banks, 0x12U);
+    assert(thumbIrqBank != nullptr);
+    thumbIrqBank->spsr = 0x3FU; // System mode, Thumb state
+    assert(returnFromArmException(thumbReturnCpu, thumbReturnCtx, 0x1237U));
+    assert(thumbReturnCpu.registers[15] == 0x1236U);
+    assert(thumbReturnCpu.cpsr == 0x3FU);
+
 }
