@@ -102,4 +102,35 @@ PrototypeServiceRunResult resumePrototypeThreeDsxWithServices(
     out.status = PrototypeServiceRunStatus::kBudgetReached;
     return out;
 }
+// Start a fresh prototype session and handle synthetic services within one budget.
+// Invalid memory, entry or run arguments leave the caller's CPU and banks unchanged.
+template <std::size_t Capacity, std::size_t MaxPayloadBytes>
+PrototypeServiceRunResult runPrototypeThreeDsxWithServices(
+        const ThreeDsxInfo& info, const ThreeDsxSegmentBuffers& buffers,
+        const ThreeDsxSegmentBases& bases, const ThreeDsxStack* stack,
+        std::uint32_t entryOffset, ArmInstructionSetState instructionSet,
+        ArmCpuState& cpu, ArmExceptionContext& exceptions,
+        const ArmInterruptLines* samples, std::size_t sampleCount,
+        std::uint32_t cycles, std::uint32_t vectorBase,
+        const GuestServiceAdapter<Capacity, MaxPayloadBytes>& adapter) noexcept {
+    PrototypeServiceRunResult out{PrototypeServiceRunStatus::kInvalidArguments,
+        0U, 0U, {ThreeDsxSessionStatus::kInvalidMemory, {}}, ServiceDispatchStatus::kInvalidPayload};
+    ThreeDsxArmMemoryView memory(info, buffers, bases, stack);
+    if (!memory.valid()) return out;
+    ArmCpuState initial{};
+    if (initializeThreeDsxArmEntry(info, bases.code, entryOffset, instructionSet, initial) !=
+            ThreeDsxArmEntryStatus::kReady) {
+        out.lastSession.status = ThreeDsxSessionStatus::kInvalidEntry;
+        return out;
+    }
+    if (!samples || cycles == 0U || cycles > kArmMaximumInterruptRunCycles || sampleCount < cycles)
+        return out;
+    initial.cpsr = (initial.cpsr & ~0x1FU) | 0x1FU;
+    if (stack != nullptr)
+        initial.registers[kArmStackPointer] = stack->base + static_cast<std::uint32_t>(stack->size);
+    cpu = initial;
+    exceptions = ArmExceptionContext{};
+    return resumePrototypeThreeDsxWithServices(info, buffers, bases, stack, cpu,
+            exceptions, samples, sampleCount, cycles, vectorBase, adapter);
+}
 } // namespace cyber3ds
