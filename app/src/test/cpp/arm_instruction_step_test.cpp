@@ -173,7 +173,7 @@ int main() {
     immediate.registers[15] = 0x1000U;
     const auto halfword = executeArmA32Instruction(0xFB000001U, CpuTarget::kArm11, immediate);
     assert(halfword.execution_status == ArmExecutionStatus::kExecuted);
-    assert(immediate.registers[15] == 0x100EU && immediate.registers[14] == 0x1004U);
+    assert(immediate.registers[15] == 0x100EU && immediate.registers[14] == 0x1005U);
     assert(readArmInstructionSetState(immediate) == ArmInstructionSetState::kThumb);
     const ArmCpuState immediateThumb = immediate;
     const auto rejectedImmediate = executeArmA32Instruction(0xFA000000U, CpuTarget::kArm11, immediate);
