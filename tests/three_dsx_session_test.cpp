@@ -117,4 +117,34 @@ int main() {
     assert(calls == 1);
     requestCpu.registers[2] = 2;
     assert(requestCpu.registers == requestRegisters);
+
+    // Prepare the entire prototype request in guest instructions, without
+    // injecting a register value from the host. Dispatch remains host-invoked.
+    std::array<std::uint8_t, 12> guestCode{{
+        0x02,0x06,0xA0,0xE3, // MOV r0,#0x200000
+        0x04,0x10,0x80,0xE2, // ADD r1,r0,#4
+        0x02,0x20,0xA0,0xE3  // MOV r2,#2
+    }};
+    std::array<std::uint8_t, 8> guestData{{'s','v','c',0,7,9,0,0}};
+    ThreeDsxSegmentBases guestBases{0x100000,0x101000,0x200000};
+    ThreeDsxStack guestStack{stackBytes.data(),stackBytes.size(),0x300000};
+    ThreeDsxSegmentBuffers guestBuffers{guestCode.data(),guestCode.size(),
+        nullptr,0,guestData.data(),guestData.size()};
+    ArmCpuState guestCpu{};
+    ArmExceptionContext guestExceptions{};
+    auto guestRun = runThreeDsxSession(requestInfo,guestBuffers,guestBases,0,
+        ArmInstructionSetState::kA32,guestCpu,guestExceptions,
+        samples.data(),samples.size(),2,0,&guestStack);
+    assert(guestRun.status == ThreeDsxSessionStatus::kBudgetReached);
+    auto guestResume = resumeThreeDsxSession(requestInfo,guestBuffers,guestBases,
+        guestCpu,guestExceptions,samples.data(),samples.size(),1,0,&guestStack);
+    assert(guestResume.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(guestCpu.registers[0] == guestBases.data);
+    assert(guestCpu.registers[1] == guestBases.data + 4);
+    assert(guestCpu.registers[2] == 2);
+    ThreeDsxArmMemoryView guestMemory(requestInfo,guestBuffers,guestBases,&guestStack);
+    assert(guestMemory.valid());
+    assert(submitCpuServiceRequest(guestCpu,guestMemory.bus(),adapter)
+        == ServiceDispatchStatus::kDispatched);
+    assert(calls == 2);
 }
