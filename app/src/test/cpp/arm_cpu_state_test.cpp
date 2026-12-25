@@ -51,6 +51,8 @@ int main() {
             state, static_cast<ArmProcessorMode>(0x16U)));
     assert(state.cpsr == savedCpsr);
     assert(!cyber3ds::isValidArmProcessorMode(0x16U));
+    assert(!cyber3ds::isValidArmProcessorMode(0x30U));
+    assert(!cyber3ds::isValidArmProcessorMode(0x90U));
 
     std::cout << "ARM CPU state tests passed\n";
     return 0;
