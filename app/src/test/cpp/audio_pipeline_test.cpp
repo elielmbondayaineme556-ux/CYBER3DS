@@ -72,4 +72,22 @@ int main() {
     assert(resampled.enqueueResampledBlockB(stereoInput, 1));
     assert(resampled.render(rateOutput, 2));
     assert(rateOutput[0].left == 7 && rateOutput[1].left == 7);
+    // Voice mixer integration: queue backpressure must not consume voice data.
+    cyber3ds::AudioPipeline<1> voicePipeline;
+    cyber3ds::PcmVoiceMixer<1, 2, 1> voiceMixer;
+    const std::int16_t voiceSamples[2]{1000, 2000};
+    assert(voiceMixer.voice(0)->load(voiceSamples, 2));
+    voiceMixer.voice(0)->setPan(0);
+    assert(voiceMixer.voice(0)->play());
+    assert(voicePipeline.enqueueA({9, 9}));
+    assert(!voicePipeline.renderVoicesToA(voiceMixer, 1));
+    assert(voicePipeline.render(out, 1));
+    assert(out[0].left == 9);
+    assert(voicePipeline.renderVoicesToA(voiceMixer, 1));
+    assert(voicePipeline.render(out, 1));
+    assert(out[0].left == 1000 && out[0].right == 0);
+    assert(voicePipeline.renderVoicesToA(voiceMixer, 1));
+    assert(voicePipeline.render(out, 1));
+    assert(out[0].left == 2000 && out[0].right == 0);
+
 }
