@@ -48,7 +48,7 @@ int main() {
     assert(run.status == ArmProgramRunStatus::kStepLimitReached);
     assert(run.completedSteps == 3U);
     assert(run.hasLastStep);
-    assert(run.lastStep.status == ArmProgramStepStatus::kExecuted);
+    assert(run.lastStep == ArmProgramStepStatus::kExecuted);
     assert(runState.registers[0] == 7U);
     assert(runState.registers[1] == 9U);
     assert(runState.registers[kArmProgramCounter] == 32U);
