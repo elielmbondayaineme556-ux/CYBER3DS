@@ -54,6 +54,8 @@ int main() {
     assert(calls == 2 && cpu.registers == validRegisters && cpu.cpsr == 0x30U);
     // Invalid guest names must be rejected without dispatch or CPU mutation.
     ram[0] = ' ';
+    // Use an empty payload so payload validation does not take precedence.
+    cpu.registers[2] = 0;
     cpu.registers[1] = 0xffffffffU;
     const auto invalidRegisters = cpu.registers;
     assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidName);
