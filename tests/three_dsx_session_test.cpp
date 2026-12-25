@@ -333,4 +333,28 @@ int main() {
         assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kInvalidPayload);
         assert(calls==1);
     }
+
+    // A handled synthetic SVC can resume into the next instruction.
+    {
+        std::array<std::uint8_t,8> code{{0x2A,0,0,0xEF,0x2A,0,0,0xEF}};
+        std::array<std::uint8_t,4> name{{'t','e','s',0}};
+        ThreeDsxInfo info{}; info.codeSize=8; info.dataSize=4;
+        ThreeDsxSegmentBuffers buf{code.data(),8,nullptr,0,name.data(),4};
+        ThreeDsxSegmentBases base{0x100000,0x101000,0x102000};
+        ArmCpuState cpu{}; ArmExceptionContext ctx{};
+        std::array<ArmInterruptLines,1> lines{};
+        PrototypeServiceBridge<1,8> bridge; int calls=0;
+        assert(bridge.registry().registerService("tes",receiveEmptyPayload,&calls)==ServiceDispatchStatus::kDispatched);
+        GuestServiceAdapter<1,8> adapter(bridge);
+        auto first=runThreeDsxSession(info,buf,base,0,ArmInstructionSetState::kA32,
+            cpu,ctx,lines.data(),1,1,0,nullptr,true);
+        assert(first.status==ThreeDsxSessionStatus::kSoftwareInterrupt);
+        cpu.registers[0]=base.data; cpu.registers[2]=0;
+        assert(handlePrototypeThreeDsxInterrupt(first,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
+        assert(calls==1 && cpu.registers[kArmProgramCounter]==base.code+4);
+        auto second=resumeThreeDsxSession(info,buf,base,cpu,ctx,lines.data(),1,1,0,nullptr,true);
+        assert(second.status==ThreeDsxSessionStatus::kSoftwareInterrupt);
+        assert(handlePrototypeThreeDsxInterrupt(second,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
+        assert(calls==2 && cpu.registers[kArmProgramCounter]==base.code+8);
+    }
 }
