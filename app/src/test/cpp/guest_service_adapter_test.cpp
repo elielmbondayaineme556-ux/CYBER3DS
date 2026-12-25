@@ -91,5 +91,22 @@ int main() {
     GuestServiceAdapter<1, 8> snapshotAdapter(snapshotBridge);
     assert(snapshotAdapter.submit(bus, 0, 5, 3) == ServiceDispatchStatus::kDispatched);
     assert(snapshotContext.calls == 1 && ram[5] == 99);
+    // A payload crossing two adjacent banks is copied only if every byte
+    // is mapped; a gap must reject the request without invoking the handler.
+    std::uint8_t splitA[] = {'t','e','s','t',0,10};
+    std::uint8_t splitB[] = {11,12};
+    std::uint8_t mainBank[4]{};
+    ArmMemoryBus splitBus(mainBank, sizeof mainBank);
+    assert(splitBus.mapBank(splitA, sizeof splitA, 64, false));
+    assert(splitBus.mapBank(splitB, sizeof splitB, 70, false));
+    PrototypeServiceBridge<1, 8> splitBridge;
+    Counter splitCounter;
+    assert(splitBridge.registry().registerService("test", handle, &splitCounter)
+        == ServiceDispatchStatus::kDispatched);
+    GuestServiceAdapter<1, 8> splitAdapter(splitBridge);
+    assert(splitAdapter.submit(splitBus, 64, 69, 3) == ServiceDispatchStatus::kDispatched);
+    assert(splitCounter.calls == 1 && splitCounter.sum == 33);
+    assert(splitAdapter.submit(splitBus, 64, 69, 4) == ServiceDispatchStatus::kInvalidPayload);
+    assert(splitCounter.calls == 1 && splitCounter.sum == 33);
     return 0;
 }
