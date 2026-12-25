@@ -37,6 +37,22 @@ int main() {
         assert(t.execution.lastStepStatus == ArmInterruptStepStatus::kSoftwareInterruptTaken);
         assert(t.execution.lastSoftwareInterruptImmediate == 0x7AU);
     }
+    // Yield at SVC rather than executing the exception vector. The default
+    // remains unchanged for callers that do not request a yield.
+    {
+        std::array<std::uint8_t, 8> svcCode{{0x2A,0,0,0xEF,0x01,0,0xA0,0xE3}};
+        ThreeDsxInfo si{}; si.codeSize = svcCode.size();
+        ThreeDsxSegmentBuffers sb{svcCode.data(),svcCode.size(),nullptr,0,nullptr,0};
+        ThreeDsxSegmentBases base{0x100000,0x101000,0x102000};
+        ArmCpuState sc{}; ArmExceptionContext se{};
+        std::array<ArmInterruptLines,2> lines{};
+        auto y = runThreeDsxSession(si,sb,base,0,ArmInstructionSetState::kA32,
+            sc,se,lines.data(),lines.size(),2,0,nullptr,true);
+        assert(y.execution.status == ArmInterruptRunStatus::kSoftwareInterrupt);
+        assert(y.execution.completedCycles == 1 && y.execution.takenExceptions == 1);
+        assert(y.execution.lastSoftwareInterruptImmediate == 0x2AU);
+        assert(sc.registers[kArmProgramCounter] == 8U);
+    }
     // Synthetic A32 program: MOV r0,#42; ADD r1,r0,#1.
     std::array<std::uint8_t, 8> code{{0x2A,0x00,0xA0,0xE3,0x01,0x10,0x80,0xE2}};
     std::array<std::uint8_t, 4> data{};

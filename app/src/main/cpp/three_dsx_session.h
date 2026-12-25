@@ -24,7 +24,7 @@ inline ThreeDsxSessionResult runThreeDsxSession(
         ArmInstructionSetState instructionSet, ArmCpuState& cpu,
         ArmExceptionContext& exceptions, const ArmInterruptLines* samples,
         std::size_t sampleCount, std::uint32_t cycles,
-        std::uint32_t vectorBase, const ThreeDsxStack* stack = nullptr) noexcept {
+        std::uint32_t vectorBase, const ThreeDsxStack* stack = nullptr, bool stopOnSoftwareInterrupt = false) noexcept {
     ThreeDsxSessionResult result{ThreeDsxSessionStatus::kInvalidMemory, {}};
     ThreeDsxArmMemoryView memory(info, buffers, bases, stack);
     if (!memory.valid()) return result;
@@ -48,7 +48,7 @@ inline ThreeDsxSessionResult runThreeDsxSession(
     cpu = initial;
     exceptions = ArmExceptionContext{};
     result.execution = runArmWithInterrupts(CpuTarget::kArm11, cpu,
-            memory.bus(), exceptions, samples, sampleCount, cycles, vectorBase);
+            memory.bus(), exceptions, samples, sampleCount, cycles, vectorBase, stopOnSoftwareInterrupt);
     result.status = result.execution.status == ArmInterruptRunStatus::kCycleLimitReached
             ? ThreeDsxSessionStatus::kBudgetReached
             : ThreeDsxSessionStatus::kExecutionStopped;
@@ -61,12 +61,12 @@ inline ThreeDsxSessionResult resumeThreeDsxSession(
         const ThreeDsxSegmentBases& bases, ArmCpuState& cpu,
         ArmExceptionContext& exceptions, const ArmInterruptLines* samples,
         std::size_t sampleCount, std::uint32_t cycles,
-        std::uint32_t vectorBase, const ThreeDsxStack* stack = nullptr) noexcept {
+        std::uint32_t vectorBase, const ThreeDsxStack* stack = nullptr, bool stopOnSoftwareInterrupt = false) noexcept {
     ThreeDsxSessionResult result{ThreeDsxSessionStatus::kInvalidMemory, {}};
     ThreeDsxArmMemoryView memory(info, buffers, bases, stack);
     if (!memory.valid()) return result;
     result.execution = runArmWithInterrupts(CpuTarget::kArm11, cpu,
-            memory.bus(), exceptions, samples, sampleCount, cycles, vectorBase);
+            memory.bus(), exceptions, samples, sampleCount, cycles, vectorBase, stopOnSoftwareInterrupt);
     result.status = result.execution.status == ArmInterruptRunStatus::kCycleLimitReached
             ? ThreeDsxSessionStatus::kBudgetReached
             : ThreeDsxSessionStatus::kExecutionStopped;

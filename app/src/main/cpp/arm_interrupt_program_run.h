@@ -12,7 +12,8 @@ constexpr std::uint32_t kArmMaximumInterruptRunCycles = 4096U;
 enum class ArmInterruptRunStatus : std::uint8_t {
     kCycleLimitReached = 0,
     kStoppedOnError = 1,
-    kInvalidArguments = 2
+    kInvalidArguments = 2,
+    kSoftwareInterrupt = 3
 };
 
 struct ArmInterruptRunResult {
@@ -33,7 +34,7 @@ inline ArmInterruptRunResult runArmWithInterrupts(
         CpuTarget target, ArmCpuState& cpu, ArmMemoryBus& memory,
         ArmExceptionContext& context, const ArmInterruptLines* lineSamples,
         std::size_t lineSampleCount, std::uint32_t maxCycles,
-        std::uint32_t vectorBase) noexcept {
+        std::uint32_t vectorBase, bool stopOnSoftwareInterrupt = false) noexcept {
     ArmInterruptRunResult result{ArmInterruptRunStatus::kInvalidArguments,
             maxCycles, 0U, 0U, 0U, ArmInterruptStepStatus::kStopped};
     if (maxCycles == 0U || maxCycles > kArmMaximumInterruptRunCycles ||
@@ -68,6 +69,11 @@ inline ArmInterruptRunResult runArmWithInterrupts(
         else if (step.status == ArmInterruptStepStatus::kInstructionExecuted)
             ++result.executedInstructions;
         ++result.completedCycles;
+        // Yield before executing the exception vector so the host can inspect SVC.
+        if (stopOnSoftwareInterrupt && step.status == ArmInterruptStepStatus::kSoftwareInterruptTaken) {
+            result.status = ArmInterruptRunStatus::kSoftwareInterrupt;
+            return result;
+        }
     }
     return result;
 }
