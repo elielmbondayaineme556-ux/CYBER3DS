@@ -57,6 +57,28 @@ int main() {
                                destination.data(), destination.size(), loaded) ==
            CxiImageLoadStatus::kInvalidInput);
     plan.segments[2].reservedBytes = 0x1000U;
+
+    // The loader must distrust caller-built plans: reserved page counts,
+    // 32-bit virtual ranges and inter-segment overlap are revalidated here.
+    plan.segments[2].pageCount = 2U;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    plan.segments[2].pageCount = 1U;
+    plan.segments[2].virtualAddress = 0x00100000U;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    plan.segments[2].virtualAddress = 0xFFFFF000U;
+    plan.segments[2].pageCount = 2U;
+    plan.segments[2].reservedBytes = 0x2000U;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    plan.segments[2].virtualAddress = 0x00102000U;
+    plan.segments[2].pageCount = 1U;
+    plan.segments[2].reservedBytes = 0x1000U;
+
     plan.compressedCode = true;
     assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
                                destination.data(), destination.size(), loaded) ==
