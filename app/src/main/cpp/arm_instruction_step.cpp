@@ -192,4 +192,73 @@ ArmInstructionStepResult executeArmThumbImmediate(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, result.value};
 }
 
+
+ArmInstructionStepResult executeArmThumbAlu(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xFC00U) != 0x4000U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const unsigned op = (instruction >> 6U) & 15U;
+    const unsigned rs = (instruction >> 3U) & 7U;
+    const unsigned rd = instruction & 7U;
+    const std::uint32_t a = state.registers[rd], b = state.registers[rs];
+    const bool carry = readArmStatusFlag(state, ArmStatusFlag::Carry);
+    std::uint32_t value = 0U;
+    ArmAluResult arithmetic{};
+    bool updateCV = false, updateC = false, write = true;
+    switch (op) {
+        case 0: value = a & b; break; // AND
+        case 1: value = a ^ b; break; // EOR
+        case 5: arithmetic = armAddWithCarry(a, b, carry); updateCV = true; break;
+        case 6: arithmetic = armSubtractWithCarry(a, b, carry); updateCV = true; break;
+        case 8: value = a & b; write = false; break; // TST
+        case 9: arithmetic = armSubtractWithCarry(0U, b, true); updateCV = true; break;
+        case 10: arithmetic = armSubtractWithCarry(a, b, true); updateCV = true; write = false; break;
+        case 11: arithmetic = armAddWithCarry(a, b, false); updateCV = true; write = false; break;
+        case 12: value = a | b; break;
+        case 13: value = a * b; break; // MUL: preserve C/V
+        case 14: value = a & ~b; break;
+        case 15: value = ~b; break;
+        default: // register shifts
+        {
+            const unsigned n = b & 255U;
+            bool c = carry;
+            value = a;
+            if (n != 0U) {
+                updateC = true;
+                if (op == 2U) {
+                    c = n <= 32U && ((a >> (32U - n)) & 1U);
+                    value = n < 32U ? a << n : 0U;
+                } else if (op == 3U) {
+                    c = n <= 32U && ((a >> (n - 1U)) & 1U);
+                    value = n < 32U ? a >> n : 0U;
+                } else if (op == 4U) {
+                    const bool sign = (a & 0x80000000U) != 0U;
+                    c = n >= 32U ? sign : ((a >> (n - 1U)) & 1U);
+                    value = n >= 32U ? (sign ? 0xFFFFFFFFU : 0U) : a >> n;
+                    if (sign && n < 32U) value |= 0xFFFFFFFFU << (32U - n);
+                } else {
+                    const unsigned r = n & 31U;
+                    value = r ? (a >> r) | (a << (32U - r)) : a;
+                    c = (value >> 31U) != 0U;
+                }
+            }
+            if (updateC) writeArmStatusFlag(state, ArmStatusFlag::Carry, c);
+            break;
+        }
+    }
+    if (updateCV) {
+        value = arithmetic.value;
+        writeArmStatusFlag(state, ArmStatusFlag::Carry, arithmetic.carry);
+        writeArmStatusFlag(state, ArmStatusFlag::Overflow, arithmetic.overflow);
+    }
+    if (write) state.registers[rd] = value;
+    writeArmStatusFlag(state, ArmStatusFlag::Negative, (value >> 31U) != 0U);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, value == 0U);
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
