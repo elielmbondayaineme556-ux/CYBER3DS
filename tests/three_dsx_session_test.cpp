@@ -378,4 +378,25 @@ int main() {
         assert(ctx.banks.banks[2].spsr==savedContext.banks.banks[2].spsr);
         assert(calls==2);
     }
+    // Thumb synthetic SVC must return to Thumb, with halfword PC alignment.
+    {
+        std::array<std::uint8_t,4> code{{0x2A,0xDF,0x00,0xBF}};
+        std::array<std::uint8_t,4> name{{'t','e','s',0}};
+        ThreeDsxInfo info{}; info.codeSize=4; info.dataSize=4;
+        ThreeDsxSegmentBuffers buf{code.data(),4,nullptr,0,name.data(),4};
+        ThreeDsxSegmentBases base{0x100000,0x101000,0x102000};
+        ArmCpuState cpu{}; ArmExceptionContext ctx{};
+        std::array<ArmInterruptLines,1> lines{};
+        PrototypeServiceBridge<1,8> bridge; int calls=0;
+        assert(bridge.registry().registerService("tes",receiveEmptyPayload,&calls)==ServiceDispatchStatus::kDispatched);
+        GuestServiceAdapter<1,8> adapter(bridge);
+        auto session=runThreeDsxSession(info,buf,base,0,ArmInstructionSetState::kThumb,
+            cpu,ctx,lines.data(),1,1,0,nullptr,true);
+        assert(session.status==ThreeDsxSessionStatus::kSoftwareInterrupt);
+        cpu.registers[0]=base.data; cpu.registers[2]=0;
+        assert(handlePrototypeThreeDsxInterrupt(session,info,buf,base,nullptr,cpu,ctx,adapter)==ServiceDispatchStatus::kDispatched);
+        assert(calls==1 && (cpu.cpsr & 0x20U)!=0);
+        assert(cpu.registers[kArmProgramCounter]==base.code+2);
+    }
+
 }
