@@ -365,5 +365,18 @@ int main() {
     for (unsigned i = 0U; i < 16U; ++i)
         assert(rejected.registers[i] == beforeRejected.registers[i]);
     assert(rejected.cpsr == beforeRejected.cpsr);
+    // An interrupt return address must not wrap at the 32-bit boundary.
+    ArmCpuState overflowPc = beforeRejected;
+    overflowPc.registers[kArmProgramCounter] = 0xFFFFFFFCU;
+    const ArmCpuState beforeOverflow = overflowPc;
+    ArmExceptionContext overflowContext{};
+    const auto overflow = cpu.runInterruptAware(overflowPc, memory.bus(), overflowContext,
+                                                quiet.data(), 1U, 1U, 0U);
+    assert(overflow.status == ArmInterruptRunStatus::kStoppedOnError);
+    assert(overflow.completedCycles == 0U && overflow.executedInstructions == 0U &&
+           overflow.takenExceptions == 0U);
+    for (unsigned i = 0U; i < 16U; ++i)
+        assert(overflowPc.registers[i] == beforeOverflow.registers[i]);
+    assert(overflowPc.cpsr == beforeOverflow.cpsr);
     return 0;
 }
