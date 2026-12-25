@@ -12,7 +12,7 @@ struct DualCpuRunResult {
 
 // The execution core supplies these values at a genuine instruction boundary.
 // In particular, it owns architecture-specific exception return-address rules.
-struct DualCpuExecutionResult {
+struct DualCpuBoundaryExecutionResult {
     bool executed{false};
     std::uint32_t vectorBase{0U};
     std::uint32_t interruptReturnAddress{0U};
