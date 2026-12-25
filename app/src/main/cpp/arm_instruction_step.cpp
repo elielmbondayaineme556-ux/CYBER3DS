@@ -402,4 +402,28 @@ ArmInstructionStepResult executeArmThumbWordTransfer(
     return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
 }
 
+
+ArmInstructionStepResult executeArmThumbByteTransfer(
+        std::uint16_t instruction, CpuTarget target, ArmCpuState& state,
+        ArmReadByte read_byte, ArmWriteByte write_byte, void* context) noexcept {
+    if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
+        return {ArmDecodeStatus::kUnsupportedTarget, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if ((instruction & 0xF000U) != 0x7000U)
+        return {ArmDecodeStatus::kUnsupportedEncoding, ArmExecutionStatus::kInvalidInstruction, 0U};
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    const bool load = (instruction & 0x0800U) != 0U;
+    const unsigned rn = (instruction >> 3U) & 7U, rd = instruction & 7U;
+    const std::uint32_t address = state.registers[rn] + ((instruction >> 6U) & 31U);
+    std::uint8_t value = static_cast<std::uint8_t>(state.registers[rd]);
+    if (load) {
+        if (!read_byte || !read_byte(context, address, value))
+            return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+        state.registers[rd] = value;
+    } else if (!write_byte || !write_byte(context, address, value)) {
+        return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kUnsupportedInstruction, 0U};
+    }
+    return {ArmDecodeStatus::kDecoded, ArmExecutionStatus::kExecuted, value};
+}
+
 }  // namespace cyber3ds
