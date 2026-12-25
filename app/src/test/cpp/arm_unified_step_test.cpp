@@ -79,6 +79,8 @@ int main() {
     assert(branch.kind == ArmUnifiedStepKind::kBranch);
     assert(branch.executionStatus == ArmExecutionStatus::kExecuted);
     assert(branch.value == 16U);
+    // Unified execution commits the immediate branch destination to R15.
+    assert(state.registers[kArmProgramCounter] == 16U);
 
     const auto skippedBranch = executeArmA32UnifiedStep(0x0A000002U,
             CpuTarget::kArm11, state, memory);
