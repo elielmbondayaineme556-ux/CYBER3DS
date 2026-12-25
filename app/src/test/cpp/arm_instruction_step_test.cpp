@@ -535,6 +535,23 @@ int main() {
     ar = executeArmThumbAddressGenerate(0xB083U, CpuTarget::kArm11, ag);
     assert(ar.execution_status == ArmExecutionStatus::kExecuted && ag.registers[13] == 0x2000U);
     assert(ag.cpsr == agFlags && ag.registers[15] == 0x1002U);
+    // Thumb address generation: maximum offsets, wraparound and rejected state.
+    ag.registers[13] = 0xFFFFFFFCU;
+    ar = executeArmThumbAddressGenerate(0xA9FFU, CpuTarget::kArm11, ag);
+    assert(ar.execution_status == ArmExecutionStatus::kExecuted && ag.registers[1] == 0x000003F8U);
+    ar = executeArmThumbAddressGenerate(0xB07FU, CpuTarget::kArm11, ag);
+    assert(ar.execution_status == ArmExecutionStatus::kExecuted && ag.registers[13] == 0x000001F8U);
+    ar = executeArmThumbAddressGenerate(0xB0FFU, CpuTarget::kArm11, ag);
+    assert(ar.execution_status == ArmExecutionStatus::kExecuted && ag.registers[13] == 0xFFFFFFFCU);
+    const ArmCpuState agSnapshot = ag;
+    ar = executeArmThumbAddressGenerate(0xB100U, CpuTarget::kArm11, ag);
+    assert(ar.decode_status == ArmDecodeStatus::kUnsupportedEncoding);
+    assert(ag.registers == agSnapshot.registers && ag.cpsr == agSnapshot.cpsr);
+    writeArmInstructionSetState(ag, ArmInstructionSetState::kArm);
+    const ArmCpuState armSnapshot = ag;
+    ar = executeArmThumbAddressGenerate(0xA101U, CpuTarget::kArm11, ag);
+    assert(ar.execution_status == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(ag.registers == armSnapshot.registers && ag.cpsr == armSnapshot.cpsr);
     std::cout << "ARM A32 single-step pipeline tests passed\n";
     return 0;
 }
