@@ -37,4 +37,15 @@ int main() {
     assert(out[0].left==22 && out[0].right==-22);
     assert(out[1].left==22 && out[1].right==-22);
     assert(batch.availableA()==2 && batch.availableB()==2);
+    // Reset must discard both pending streams and restore the master gain.
+    assert(batch.enqueueA({100, -100}));
+    assert(batch.enqueueB({200, -200}));
+    batch.setGain(0);
+    batch.reset();
+    assert(batch.pendingA()==0 && batch.pendingB()==0);
+    assert(batch.availableA()==2 && batch.availableB()==2);
+    assert(batch.gain()==256);
+    assert(batch.render(out,2));
+    assert(out[0].left==0 && out[0].right==0);
+    assert(out[1].left==0 && out[1].right==0);
 }
