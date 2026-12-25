@@ -842,5 +842,52 @@ int main() {
     assert(unhandledSvc.completedCycles == 1U && unhandledSvc.dispatchedServices == 0U);
     assert(processCpu.registers[0] == 0U);
     assert(unhandledSvc.lastSession.execution.lastSoftwareInterruptImmediate == 0x04U);
+    // End-to-end prepared image: inspect, load, relocate, map, then execute
+    // a tiny synthetic ARM11 program until its ExitProcess SVC.
+    std::vector<std::uint8_t> executable(64U, 0U);
+    executable[0] = '3'; executable[1] = 'D';
+    executable[2] = 'S'; executable[3] = 'X';
+    put16(executable, 4U, 32U);
+    put16(executable, 6U, 8U);
+    put32(executable, 16U, 8U);
+    put32(executable, 20U, 0U);
+    put32(executable, 24U, 0U);
+    put32(executable, 28U, 0U);
+    // MOV R0, #42 ; SVC #3 (ExitProcess).
+    put32(executable, 56U, 0xE3A0002AU);
+    put32(executable, 60U, 0xEF000003U);
+    std::array<std::uint8_t, 8U> executableCode{};
+    std::array<std::uint8_t, 0U> executableReadOnly{};
+    std::array<std::uint8_t, 0U> executableData{};
+    const ThreeDsxSegmentBuffers executableBuffers{
+        executableCode.data(), executableCode.size(),
+        executableReadOnly.data(), executableReadOnly.size(),
+        executableData.data(), executableData.size()
+    };
+    const ThreeDsxSegmentBases executableBases{
+        0x00100000U, 0x00101000U, 0x00101000U
+    };
+    ThreeDsxInfo executableInfo{};
+    const auto preparedExecutable = prepareThreeDsxImage(
+        executable.data(), executable.size(), executableBuffers,
+        executableBases, executableInfo);
+    assert(preparedExecutable.status == ThreeDsxPrepareStatus::kReady);
+    std::array<std::uint8_t, 4096U> executableStackBytes{};
+    const ThreeDsxStack executableStack{
+        executableStackBytes.data(), executableStackBytes.size(), 0x00200000U
+    };
+    std::array<ArmInterruptLines, 2U> executableQuietSamples{};
+    ArmCpuState executableCpu{};
+    ArmExceptionContext executableExceptions{};
+    const auto executableResult = runThreeDsxProcessUntilSvc(
+        executableInfo, executableBuffers, executableBases, 0U,
+        ArmInstructionSetState::kA32, executableCpu, executableExceptions,
+        executableQuietSamples.data(), executableQuietSamples.size(),
+        2U, 0U, &executableStack);
+    assert(executableResult.status == ThreeDsProcessStatus::kExited);
+    assert(executableResult.session.execution.executedInstructions == 1U);
+    assert(executableResult.session.execution.lastSoftwareInterruptImmediate ==
+           kThreeDsExitProcessSvc);
+    assert(executableCpu.registers[0] == 42U);
     return 0;
 }
