@@ -32,6 +32,8 @@ jobs:
             app/src/main/cpp/input_port.cpp \
             app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_cp15_decoder.cpp \
+            app/src/main/cpp/arm_cp15_execution.cpp \
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
             app/src/main/cpp/arm_program_run.cpp \
@@ -65,6 +67,8 @@ jobs:
             app/src/main/cpp/input_port.cpp \
             app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_cp15_decoder.cpp \
+            app/src/main/cpp/arm_cp15_execution.cpp \
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
             app/src/main/cpp/arm_program_run.cpp \
@@ -99,6 +103,8 @@ jobs:
             app/src/main/cpp/input_port.cpp \
             app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_cp15_decoder.cpp \
+            app/src/main/cpp/arm_cp15_execution.cpp \
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
             app/src/main/cpp/arm_program_run.cpp \
@@ -133,6 +139,8 @@ jobs:
             app/src/main/cpp/input_port.cpp \
             app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
+            app/src/main/cpp/arm_cp15_decoder.cpp \
+            app/src/main/cpp/arm_cp15_execution.cpp \
             app/src/main/cpp/arm_instruction_fetch.cpp \
             app/src/main/cpp/arm_program_step.cpp \
             app/src/main/cpp/arm_program_run.cpp \
