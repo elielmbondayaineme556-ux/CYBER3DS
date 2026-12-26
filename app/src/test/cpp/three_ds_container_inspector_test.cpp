@@ -56,6 +56,12 @@ int main() {
     assert(ncch.exeFsOffsetBytes == 0x600U && ncch.exeFsSizeBytes == 0x400U);
     assert(ncch.romFsOffsetBytes == 0xA00U && ncch.romFsSizeBytes == 0x400U);
 
+    // Reject ExHeader declarations larger than the NCCH-defined maximum.
+    auto oversizedExHeader = content;
+    put32(oversizedExHeader, 0x180U, 0x401U);
+    assert(inspectNcch(oversizedExHeader.data(), oversizedExHeader.size(), ncch) ==
+           ThreeDsContainerStatus::kInvalidSection);
+
     // A section starting at 0x200 overlaps the declared ExHeader [0x200, 0x600).
     auto exeOverlapsExHeader = content;
     put32(exeOverlapsExHeader, 0x180U, 0x400U);
