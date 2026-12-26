@@ -1,4 +1,5 @@
 #include "cxi_arm_memory_view.h"
+#include "arm_stack_init.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
@@ -23,6 +24,25 @@ int main() {
     assert(!view.bus().write8(0x102006, 7));
     CxiArmMemoryView shortView(image, bytes.data(), 11);
     assert(!shortView.valid());
+    std::array<std::uint8_t, 32> stack{};
+    CxiArmMemoryView stackedView(image, bytes.data(), bytes.size(),
+                                 stack.data(), stack.size(), 0x200000);
+    assert(stackedView.valid() && stackedView.hasStack());
+    assert(stackedView.stackTop() == 0x200020U);
+    ArmCpuState state{};
+    assert(initializeArmStack(state, stackedView.bus(), stackedView.stackTop()) ==
+           ArmStackInitStatus::kReady);
+    assert(state.registers[kArmStackPointer] == 0x200020U);
+    assert(stackedView.bus().write32(0x20001CU, 0x53544143U));
+    std::uint32_t stackWord = 0U;
+    assert(stackedView.bus().read32(0x20001CU, stackWord) &&
+           stackWord == 0x53544143U);
+    CxiArmMemoryView overlappingStack(image, bytes.data(), bytes.size(),
+                                      stack.data(), stack.size(), 0x100000);
+    assert(!overlappingStack.valid());
+    CxiArmMemoryView overflowingStack(image, bytes.data(), bytes.size(),
+                                      stack.data(), stack.size(), 0xFFFFFFF0U);
+    assert(!overflowingStack.valid());
     image.segments[1].virtualAddress = 0x100000;
     CxiArmMemoryView overlap(image, bytes.data(), bytes.size());
     assert(!overlap.valid());
