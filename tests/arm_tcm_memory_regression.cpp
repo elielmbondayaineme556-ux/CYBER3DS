@@ -55,5 +55,12 @@ int main() {
     Arm946TcmMemory badKind(backing.data(), backing.size(), malformed);
     assert(!badKind.valid());
     assert(backing == afterValidWrite);
+    // A backing range that wraps the host address space must be rejected.
+    // This synthetic pointer is never dereferenced.
+    auto* wrapping = reinterpret_cast<std::uint8_t*>(UINTPTR_MAX - 1U);
+    Arm946TcmMemory wrapped(wrapping, backing.size(), region);
+    assert(!wrapped.valid());
+    assert(!wrapped.read(0x20000000U, output, 1U));
+    assert(!wrapped.write(0x20000000U, input, 1U));
     return 0;
 }
