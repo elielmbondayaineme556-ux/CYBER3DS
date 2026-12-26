@@ -1,5 +1,7 @@
 #pragma once
 
+#include "arm_cp15_state.h"
+
 #include <array>
 #include <cstdint>
 
@@ -26,6 +28,7 @@ enum class ArmProcessorMode : std::uint8_t {
 struct ArmCpuState {
     std::array<std::uint32_t, kArmRegisterCount> registers{};
     std::uint32_t cpsr{0U};
+    ArmCp15State cp15{};
 };
 
 enum class ArmStatusFlag : std::uint32_t {
