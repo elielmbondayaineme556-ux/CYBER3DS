@@ -1,4 +1,5 @@
 #include "arm_tcm_memory.h"
+#include "arm_tcm_access.h"
 #include <array>
 #include <cassert>
 #include <cstdint>
@@ -103,5 +104,20 @@ int main() {
     // A mirrored access crossing a physical boundary is not a contiguous span.
     assert(!region.resolvePhysicalOffset(0x20000FFFU, 2U, offset));
     assert(offset == savedOffset);
+    // Selection is independent for instruction and data accesses.
+    Arm946TcmRegion ir{};
+    assert(configureArm946TcmRegion(0x00000008U, 4096U,
+           Arm946TcmKind::kInstruction, ir) == Arm946TcmRegionStatus::kConfigured);
+    std::array<std::uint8_t, 4096> ib{};
+    Arm946TcmMemory im(ib.data(), ib.size(), ir);
+    using K = ArmTcmAccessKind;
+    assert(selectArmTcmRead(K::kInstruction, true, true, &im, &memory, 0U, 4U) == &im);
+    assert(selectArmTcmRead(K::kData, true, true, &im, &memory, 0x20000000U, 4U) == &memory);
+    assert(selectArmTcmRead(K::kInstruction, false, true, &im, &memory, 0U, 4U) == nullptr);
+    assert(selectArmTcmRead(K::kData, true, false, &im, &memory, 0x20000000U, 4U) == nullptr);
+    assert(selectArmTcmRead(K::kData, true, true, &im, &memory, 0U, 4U) == nullptr);
+    assert(selectArmTcmRead(K::kInstruction, true, true, &memory, &im, 0x20000000U, 4U) == nullptr);
+    assert(selectArmTcmRead(K::kData, true, true, &im, &memory, 0x20001FFFU, 2U) == nullptr);
+    assert(selectArmTcmRead(K::kData, true, true, &im, &invalid, 0x20000000U, 1U) == nullptr);
     return 0;
 }
