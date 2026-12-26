@@ -352,6 +352,14 @@ int main() {
     assert(cp15Arm11Id.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[7U] == 0x410FB767U);
 
+    // ARM11 MPCore c0,c0,3 exposes TLB Type; its value is configured
+    // by the selected machine rather than guessed by the CPU model.
+    configureArm11Cp15TlbType(state.cp15, 0x00000101U);
+    const auto cp15Arm11Tlb = executeArmA32UnifiedStep(
+            0xEE107F70U, CpuTarget::kArm11, state, memory); // MRC p15,0,r7,c0,c0,3
+    assert(cp15Arm11Tlb.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[7U] == 0x00000101U);
+
     // User mode cannot access CP15; no general register is changed.
     assert(writeArmProcessorMode(state, ArmProcessorMode::kUser));
     const auto cp15BeforeUser = state.registers;
