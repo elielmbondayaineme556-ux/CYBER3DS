@@ -117,6 +117,19 @@ inline bool createExeFsFileReader(const BoundedReader& section,
         file.sizeBytes > info.dataSizeBytes - file.offsetBytes)
         return false;
 
+    // Accept only an entry produced by the validated ExeFS inspection result.
+    // A caller-created in-range descriptor must not expose an arbitrary slice.
+    bool belongsToInfo = false;
+    for (const auto& inspected : info.files) {
+        if (inspected.present && inspected.name == file.name &&
+            inspected.offsetBytes == file.offsetBytes &&
+            inspected.sizeBytes == file.sizeBytes) {
+            belongsToInfo = true;
+            break;
+        }
+    }
+    if (!belongsToInfo) return false;
+
     const std::uint64_t absoluteOffset =
         section.baseOffset() + kHeaderSize + file.offsetBytes;
     BoundedReader result(*section.source(), absoluteOffset, file.sizeBytes);
