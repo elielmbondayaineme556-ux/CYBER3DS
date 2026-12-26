@@ -93,6 +93,17 @@ static void testLoadedImageExecution() {
     ArmMemoryBus undersizedStackBus(nullptr, 0U);
     assert(!mapCxiSegmentsWithStack(plan, backing,
         {stack.data(), stack.size() - 1U}, 0x7000U, undersizedStackBus));
+    // A failed remap must leave the already usable bus intact.
+    assert(!mapCxiSegmentsWithStack(plan, backing,
+        {stack.data(), stack.size()}, 0x3000U, bus));
+    std::uint32_t preservedInstruction = 0U;
+    assert(bus.read32(0x1000U, preservedInstruction));
+    assert(preservedInstruction == 0xE0810002U);
+    assert(bus.write32(0x5FFCU, 0x11223344U));
+    assert(!mapCxiSegmentsWithStack(plan, backing,
+        {stack.data(), stack.size() - 1U}, 0x5000U, bus));
+    assert(bus.read32(0x5FFCU, preservedInstruction));
+    assert(preservedInstruction == 0x11223344U);
     ArmCpuState stackState{};
     assert(initializeArmStack(stackState, bus, 0x6000U) ==
            ArmStackInitStatus::kReady);
