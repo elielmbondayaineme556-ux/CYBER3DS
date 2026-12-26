@@ -15,9 +15,14 @@ ArmThumbFetchedInstruction fetchArmThumbInstruction(
                 instructionAddress, 0U};
     }
 
+    if (!memory.hasFetchBacking(instructionAddress, 2U)) {
+        return {ArmThumbFetchStatus::kMemoryOutOfRange,
+                instructionAddress, 0U};
+    }
+
     // The optional bus policy is enabled only by an ARM9 caller.
     if (!memory.canExecute(instructionAddress, 2U)) {
-        return {ArmThumbFetchStatus::kMemoryOutOfRange,
+        return {ArmThumbFetchStatus::kExecuteDenied,
                 instructionAddress, 0U};
     }
 
