@@ -62,5 +62,18 @@ int main() {
     assert(!wrapped.valid());
     assert(!wrapped.read(0x20000000U, output, 1U));
     assert(!wrapped.write(0x20000000U, input, 1U));
+    // A top-of-address-space window must not wrap to address zero.
+    Arm946TcmRegion top{};
+    assert(configureArm946TcmRegion(0xFFFFF006U, 4096U,
+           Arm946TcmKind::kData, top) == Arm946TcmRegionStatus::kConfigured);
+    Arm946TcmMemory topMemory(backing.data(), backing.size(), top);
+    assert(topMemory.valid());
+    assert(topMemory.write(0xFFFFFFFFU, input, 1U));
+    assert(topMemory.read(0xFFFFFFFFU, output, 1U));
+    assert(output[0] == input[0]);
+    const auto topSnapshot = backing;
+    assert(!topMemory.write(0xFFFFFFFFU, input, 2U));
+    assert(!topMemory.read(0U, output, 1U));
+    assert(backing == topSnapshot);
     return 0;
 }
