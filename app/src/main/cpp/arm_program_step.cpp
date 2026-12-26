@@ -16,6 +16,7 @@ bool instructionCompleted(const ArmFetchedStepResult& fetched,
                           bool& conditionFailed) noexcept {
     conditionFailed = false;
     if (fetched.step.kind == ArmUnifiedStepKind::kDataProcessing ||
+        fetched.step.kind == ArmUnifiedStepKind::kCoprocessorTransfer ||
         fetched.step.kind == ArmUnifiedStepKind::kBranch) {
         if (fetched.step.executionStatus == ArmExecutionStatus::kExecuted)
             return true;
