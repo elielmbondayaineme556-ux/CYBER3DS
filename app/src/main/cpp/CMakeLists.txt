@@ -18,6 +18,8 @@ add_library(cyber3ds_core SHARED
     arm_data_processing.cpp
     arm_instruction_step.cpp
     arm_memory_bus.cpp
+    arm_tcm_region.cpp
+    arm_tcm_memory.cpp
     arm_memory_transfer.cpp
     arm_branch.cpp
     arm_stack_init.cpp
