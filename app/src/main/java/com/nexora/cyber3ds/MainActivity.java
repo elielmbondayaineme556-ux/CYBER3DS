@@ -130,7 +130,10 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         content.addView(title);
         TextView subtitle = new TextView(this);
-        subtitle.setText("CYBER3DS • Tableau de bord expérimental\nÉmulation de jeu non disponible pour le moment.");
+        subtitle.setText("CENTRE D’ÉMULATION  /  LABORATOIRE\nPrototype expérimental • Jeu 3DS non disponible");
+        subtitle.setTextColor(0xFF9CB4CC);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setLetterSpacing(0.035f);
         subtitle.setTextSize(14);
         subtitle.setPadding(0, 12, 0, 20);
         content.addView(subtitle);
@@ -161,6 +164,13 @@ public class MainActivity extends Activity {
         graphicsInfo.setTextSize(14);
         graphicsInfo.setPadding(0, 18, 0, 0);
         content.addView(graphicsInfo);
+        TextView toolsHeader = new TextView(this);
+        toolsHeader.setText("OUTILS DE TEST");
+        toolsHeader.setTextSize(13);
+        toolsHeader.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        toolsHeader.setTextColor(0xFF62D9FF);
+        toolsHeader.setPadding(0, dp(18), 0, dp(4));
+        content.addView(toolsHeader, content.indexOfChild(graphicsInfo));
         gpuTestButton = new Button(this);
         gpuTestButton.setText("Tester le GPU");
         gpuTestButton.setOnClickListener(view -> startGpuTest());
