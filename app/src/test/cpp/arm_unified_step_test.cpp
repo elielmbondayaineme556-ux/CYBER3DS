@@ -344,9 +344,11 @@ int main() {
     assert(cp15Arm9Id.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
     assert(cp15Arm9Id.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[6U] == 0x4104A946U);
-    const auto cp15Arm9IdAlias = executeArmA32UnifiedStep(
-            0xEE106F70U, CpuTarget::kArm9, state, memory); // opcode2=3 aliases ID
-    assert(cp15Arm9IdAlias.executionStatus == ArmExecutionStatus::kExecuted);
+    const auto cp15Arm9ReservedSelector = executeArmA32UnifiedStep(
+            0xEE106F70U, CpuTarget::kArm9, state, memory); // reserved opcode2=3
+    assert(cp15Arm9ReservedSelector.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+    assert(cp15Arm9ReservedSelector.executionStatus ==
+           ArmExecutionStatus::kUnsupportedInstruction);
     assert(state.registers[6U] == 0x4104A946U);
 
     configureArm946Cp15CacheType(state.cp15, 0x0D172172U);
