@@ -221,6 +221,20 @@ int main() {
     assert(aliasBatch.write8(0x2000U, 7U));
     assert(atomicBacking[8U] == 7U);
 
+    // Optional protection is enforced independently of backing permissions.
+    batch.setArm9Protection({0U, 4096ULL, true}, {true, false, true});
+    assert(batch.read8(0U, v8));
+    assert(!batch.write8(0U, 1U));
+    assert(batch.canExecute(0U, 4U));
+    assert(!batch.canExecute(0x2000U, 4U));
+    assert(!batch.read8(0x2000U, v8));
+    batch.setArm9Protection({0U, 4096ULL, true}, {false, true, false});
+    assert(!batch.read8(0U, v8));
+    assert(!batch.canExecute(0U, 4U));
+    assert(batch.write8(0U, 17U));
+    batch.clearArm9Protection();
+    assert(batch.read8(0U, v8) && v8 == 17U);
+
     std::cout << "ARM bounded memory bus tests passed\n";
     return 0;
 }
