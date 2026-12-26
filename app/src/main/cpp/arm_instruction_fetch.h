@@ -9,7 +9,8 @@ namespace cyber3ds {
 enum class ArmInstructionFetchStatus : std::uint8_t {
     kReady = 0,
     kUnalignedAddress = 1,
-    kMemoryOutOfRange = 2
+    kMemoryOutOfRange = 2,
+    kExecuteDenied = 3
 };
 
 struct ArmFetchedStepResult {
