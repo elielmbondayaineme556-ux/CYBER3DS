@@ -12,7 +12,7 @@ inline bool populateCxiSegmentBacking(const CxiProcessImagePlan& plan,
         const CxiLoadedProcessImage& loaded, const std::uint8_t* image,
         std::size_t imageSize,
         const std::array<CxiSegmentBacking, 3U>& backing) noexcept {
-    if (!image || imageSize == 0U || plan.compressedCode ||
+    if (!image || imageSize == 0U ||
         loaded.codeBytes > imageSize ||
         loaded.bssOffsetBytes != loaded.codeBytes ||
         loaded.bssBytes != plan.bssSizeBytes ||
