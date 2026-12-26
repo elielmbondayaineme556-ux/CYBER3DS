@@ -73,7 +73,7 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
     if (transfer.direction != ArmCp15TransferDirection::kReadFromCoprocessor)
         return {ArmCp15ExecutionStatus::kUnsupportedDirection, 0U};
 
-    if (transfer.rd == kArmProgramCounter || transfer.opcode1 != 0U ||
+    if (transfer.rd >= kArmProgramCounter || transfer.opcode1 != 0U ||
         transfer.crm != 0U ||
         (transfer.crn == 1U && transfer.opcode2 != 0U) ||
         (transfer.crn != 0U && transfer.crn != 1U)) {
