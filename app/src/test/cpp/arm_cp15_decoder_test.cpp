@@ -1,6 +1,7 @@
 #include "arm_cp15_decoder.h"
 #include <cassert>
 #include <cstdint>
+#include <initializer_list>
 
 int main() {
     using namespace cyber3ds;
@@ -30,5 +31,24 @@ int main() {
            ArmCp15DecodeStatus::kNotCp15Transfer);
     assert(decodeArmCp15Transfer(0xE3A00001U, CpuTarget::kArm11).status ==
            ArmCp15DecodeStatus::kNotCp15Transfer);
+    // Verify every transfer field is extracted independently for both targets.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        for (unsigned op1 = 0; op1 < 8; ++op1) {
+            for (unsigned op2 = 0; op2 < 8; ++op2) {
+                for (unsigned read = 0; read < 2; ++read) {
+                    const std::uint32_t word = 0xAE000F00U | (op1 << 21U) |
+                        (read << 20U) | (5U << 16U) | (7U << 12U) |
+                        (op2 << 5U) | 0x10U | 9U;
+                    const auto decoded = decodeArmCp15Transfer(word, target);
+                    assert(decoded.status == ArmCp15DecodeStatus::kDecoded);
+                    assert(decoded.condition == 10U && decoded.opcode1 == op1);
+                    assert(decoded.opcode2 == op2 && decoded.crn == 5U);
+                    assert(decoded.rd == 7U && decoded.crm == 9U);
+                    assert(decoded.direction == (read ? ArmCp15TransferDirection::kReadFromCoprocessor :
+                        ArmCp15TransferDirection::kWriteToCoprocessor));
+                }
+            }
+        }
+    }
     return 0;
 }
