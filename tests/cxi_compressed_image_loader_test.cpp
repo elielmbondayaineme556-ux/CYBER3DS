@@ -1,5 +1,6 @@
 #include "../app/src/main/cpp/cxi_compressed_image_loader.h"
 #include "../app/src/main/cpp/cxi_segment_population.h"
+#include "../app/src/main/cpp/cxi_session.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
@@ -25,6 +26,14 @@ int main() {
     assert(populateCxiSegmentBacking(plan,out,dest.data(),dest.size(),backing));
     for(unsigned i=0;i<21;++i) assert(page[i]=='A');
     for(unsigned i=21;i<page.size();++i) assert(page[i]==0);
+    ArmMemoryBus bus(nullptr,0U);
+    ArmCpuState cpu{};
+    ArmExceptionContext exceptions{};
+    std::array<std::uint8_t,4096> stack{};
+    assert(prepareCxiSession(plan,backing,{stack.data(),stack.size()},
+        0x200000,0x100000,ArmInstructionSetState::kA32,bus,cpu,exceptions)
+        == CxiSessionStatus::kReady);
+    assert(cpu.registers[kArmProgramCounter]==0x100000);
     dest.fill(0x55);
     plan.segments[0].byteSize=20;
     assert(loadCompressedCxiImage(plan,reader,packed.data(),packed.size(),
