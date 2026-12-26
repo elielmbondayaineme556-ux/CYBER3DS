@@ -73,7 +73,7 @@ public:
                                     stackBase != 0U;
         if (stackRequested) {
             if (stackBytes == nullptr || stackSize < 8U ||
-                (stackSize & 0x07U) != 0U || (stackBase & 0xFFFU) != 0U ||
+                (stackSize & 0x0FU) != 0U || (stackBase & 0xFFFU) != 0U ||
                 static_cast<std::uint64_t>(stackBase) + stackSize >
                     std::numeric_limits<std::uint32_t>::max() ||
                 stackSize - 1U > UINTPTR_MAX -
