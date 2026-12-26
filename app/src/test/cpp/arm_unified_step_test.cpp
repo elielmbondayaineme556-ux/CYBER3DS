@@ -394,7 +394,7 @@ int main() {
     assert(cp15Write.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
     assert(state.registers == cp15BeforeWrite);
     const auto cp15UnknownSelector = executeArmA32UnifiedStep(
-            0xEE107F30U, CpuTarget::kArm11, state, memory);
+            0xEE107F50U, CpuTarget::kArm11, state, memory);
     assert(cp15UnknownSelector.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
     assert(state.registers == cp15BeforeWrite);
 
