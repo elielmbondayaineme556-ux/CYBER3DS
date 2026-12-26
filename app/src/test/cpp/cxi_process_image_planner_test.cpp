@@ -113,6 +113,13 @@ int main() {
     putLe32(bytes.data() + 0x214U, 1U);
     putLe32(bytes.data() + 0x218U, 4U);
     assert(planReadableCxiProcess(executable, plan) == CxiProcessPlanStatus::kValid);
+    // Stack sizes must be aligned to 16 bytes, matching the mapper.
+    putLe32(bytes.data() + 0x21CU, 8U);
+    assert(planReadableCxiProcess(executable, plan) ==
+           CxiProcessPlanStatus::kInvalidStack);
+    assert(plan.totalReservedBytes == preservedTotal);
+    putLe32(bytes.data() + 0x21CU, 0x1000U);
+
     // Compressed .code is explicitly rejected until a decoder is integrated.
     bytes[0x20DU] = 1U;
     assert(planReadableCxiProcess(executable, plan) ==
