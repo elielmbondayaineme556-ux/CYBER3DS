@@ -56,6 +56,25 @@ int main() {
     assert(ncch.exeFsOffsetBytes == 0x600U && ncch.exeFsSizeBytes == 0x400U);
     assert(ncch.romFsOffsetBytes == 0xA00U && ncch.romFsSizeBytes == 0x400U);
 
+    // Neither section may alias the NCCH header, even when no ExHeader exists.
+    auto exeOverlapsHeader = content;
+    put32(exeOverlapsHeader, 0x180U, 0U);
+    put32(exeOverlapsHeader, 0x1A0U, 1U);
+    put32(exeOverlapsHeader, 0x1A4U, 1U);
+    put32(exeOverlapsHeader, 0x1B0U, 0U);
+    put32(exeOverlapsHeader, 0x1B4U, 0U);
+    assert(inspectNcch(exeOverlapsHeader.data(), exeOverlapsHeader.size(), ncch) ==
+           ThreeDsContainerStatus::kInvalidSection);
+
+    auto romOverlapsHeader = content;
+    put32(romOverlapsHeader, 0x180U, 0U);
+    put32(romOverlapsHeader, 0x1A0U, 0U);
+    put32(romOverlapsHeader, 0x1A4U, 0U);
+    put32(romOverlapsHeader, 0x1B0U, 1U);
+    put32(romOverlapsHeader, 0x1B4U, 1U);
+    assert(inspectNcch(romOverlapsHeader.data(), romOverlapsHeader.size(), ncch) ==
+           ThreeDsContainerStatus::kInvalidSection);
+
     // ExeFS and RomFS are exposed as bounded zero-copy views of the partition.
     content[0x600U] = 0xA5U;
     content[0xA00U] = 0x5AU;
