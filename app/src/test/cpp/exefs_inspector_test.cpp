@@ -75,6 +75,15 @@ int main() {
     assert(!createExeFsFileReader(fileSection, fileInfo, invalidFile, fileReader));
     assert(fileReader.sizeBytes() == preservedReaderSize);
 
+    // An in-range but caller-forged descriptor is not an inspected ExeFS entry.
+    invalidFile = fileInfo.files[0];
+    invalidFile.name[0] = 'f';
+    invalidFile.offsetBytes = 0U;
+    invalidFile.sizeBytes = 0x10U;
+    invalidFile.present = true;
+    assert(!createExeFsFileReader(fileSection, fileInfo, invalidFile, fileReader));
+    assert(fileReader.sizeBytes() == preservedReaderSize);
+
     BoundedReader truncatedSection(source, 0U, 0x1FFU);
     assert(inspectExeFs(truncatedSection, streamedInfo) ==
            ExeFsStatus::kTruncatedHeader);
