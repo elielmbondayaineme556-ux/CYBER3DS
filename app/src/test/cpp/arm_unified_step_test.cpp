@@ -435,6 +435,17 @@ int main() {
             0xEE106F70U, CpuTarget::kArm9, state, memory);
     assert(cp15WrongProfile.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
 
+    // Direct callers can construct a decoded transfer without the decoder.
+    // Reject every out-of-range destination before indexing the register bank.
+    auto invalidRd = decodeArmCp15Transfer(0xEE107F10U, CpuTarget::kArm11);
+    const auto beforeInvalidRd = state.registers;
+    for (const std::uint8_t rd : {std::uint8_t{15}, std::uint8_t{16}, std::uint8_t{255}}) {
+        invalidRd.rd = rd;
+        const auto result = executeArmCp15Transfer(invalidRd, CpuTarget::kArm11, state, state.cp15);
+        assert(result.status == ArmCp15ExecutionStatus::kUnsupportedRegister);
+        assert(state.registers == beforeInvalidRd);
+    }
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
