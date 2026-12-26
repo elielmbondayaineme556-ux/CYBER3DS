@@ -9,3 +9,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -fsanitize=address,undefined -g tests/cxi_blz_decoder_test.cpp -o /tmp/blz_test
           /tmp/blz_test
+      - name: Compressed image staging test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -fsanitize=address,undefined -g tests/cxi_compressed_image_loader_test.cpp -o /tmp/cxi_staging_test
+          /tmp/cxi_staging_test
