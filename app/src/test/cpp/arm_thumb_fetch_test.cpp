@@ -38,6 +38,9 @@ int main() {
 
     memory.setArm9Protection({0U, 4096ULL, true}, {true, false, false});
     result = cyber3ds::fetchArmThumbInstruction(2U, state, memory);
+    assert(result.status == cyber3ds::ArmThumbFetchStatus::kExecuteDenied);
+    assert(result.instructionHalfword == 0U);
+    result = cyber3ds::fetchArmThumbInstruction(8U, state, memory);
     assert(result.status == cyber3ds::ArmThumbFetchStatus::kMemoryOutOfRange);
     memory.setArm9Protection({0U, 4096ULL, true}, {true, false, true});
     result = cyber3ds::fetchArmThumbInstruction(2U, state, memory);
