@@ -13,6 +13,25 @@ public:
         : bus_(bus), instruction_(instruction), data_(data),
           instructionEnabled_(instructionEnabled), dataEnabled_(dataEnabled) {}
 
+    bool read8(ArmTcmAccessKind kind, std::uint32_t address,
+               std::uint8_t& value) const noexcept {
+        if (kind != ArmTcmAccessKind::kInstruction && kind != ArmTcmAccessKind::kData) return false;
+        const auto* tcm = selectArmTcmRead(kind, instructionEnabled_, dataEnabled_,
+                                           instruction_, data_, address, 1U);
+        return tcm ? tcm->read(address, &value, 1U) : bus_.read8(address, value);
+    }
+    bool read16(ArmTcmAccessKind kind, std::uint32_t address,
+                std::uint16_t& value) const noexcept {
+        if (kind != ArmTcmAccessKind::kInstruction && kind != ArmTcmAccessKind::kData) return false;
+        const auto* tcm = selectArmTcmRead(kind, instructionEnabled_, dataEnabled_,
+                                           instruction_, data_, address, 2U);
+        if (!tcm) return bus_.read16(address, value);
+        std::uint8_t bytes[2]{};
+        if (!tcm->read(address, bytes, 2U)) return false;
+        value = static_cast<std::uint16_t>(bytes[0] | (static_cast<std::uint16_t>(bytes[1]) << 8U));
+        return true;
+    }
+
     bool read32(ArmTcmAccessKind kind, std::uint32_t address,
                 std::uint32_t& value) const noexcept {
         if (kind != ArmTcmAccessKind::kInstruction &&
@@ -43,6 +62,19 @@ public:
                        bool dataEnabled) noexcept
         : bus_(bus), data_(data), dataEnabled_(dataEnabled) {}
 
+    bool write8(std::uint32_t address, std::uint8_t value) noexcept {
+        const auto* selected = selectArmTcmRead(ArmTcmAccessKind::kData,
+                false, dataEnabled_, nullptr, data_, address, 1U);
+        return selected ? data_->write(address, &value, 1U) : bus_.write8(address, value);
+    }
+    bool write16(std::uint32_t address, std::uint16_t value) noexcept {
+        const auto* selected = selectArmTcmRead(ArmTcmAccessKind::kData,
+                false, dataEnabled_, nullptr, data_, address, 2U);
+        if (!selected) return bus_.write16(address, value);
+        const std::uint8_t bytes[] = {static_cast<std::uint8_t>(value),
+            static_cast<std::uint8_t>(value >> 8U)};
+        return data_->write(address, bytes, 2U);
+    }
     bool write32(std::uint32_t address, std::uint32_t value) noexcept {
         const auto* selected = selectArmTcmRead(ArmTcmAccessKind::kData,
                 false, dataEnabled_, nullptr, data_, address, 4U);
