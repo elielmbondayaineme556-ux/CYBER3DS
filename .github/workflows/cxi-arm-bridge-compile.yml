@@ -1,0 +1,13 @@
+name: CXI ARM bridge compile
+on:
+  push:
+    branches:
+      - cyber3ds-1.04.0-tcm-boundaries
+  pull_request:
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile bridge smoke test
+        run: g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp -c tests/cxi_arm_run_compile.cpp -o /tmp/cxi_arm_run_compile.o
