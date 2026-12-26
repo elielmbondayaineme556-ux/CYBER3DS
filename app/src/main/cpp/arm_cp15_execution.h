@@ -31,6 +31,10 @@ void configureArm11Cp15CacheType(ArmCp15State& cp15,
                                  std::uint32_t cacheType) noexcept;
 void configureArm11Cp15TlbType(ArmCp15State& cp15,
                                std::uint32_t tlbType) noexcept;
+void configureArm946Cp15Control(ArmCp15State& cp15,
+                                std::uint32_t value) noexcept;
+void configureArm11Cp15Control(ArmCp15State& cp15,
+                               std::uint32_t value) noexcept;
 
 // Supports only documented, configured read-only CP15 metadata registers. All other
 // operations remain unsupported until their exact target semantics are modeled.
