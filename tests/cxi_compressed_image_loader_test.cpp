@@ -41,6 +41,12 @@ int main() {
     assert(run.status==ArmInterruptRunStatus::kCycleLimitReached);
     assert(run.executedInstructions==1 && cpu.registers[0]==42);
     assert(cpu.registers[kArmProgramCounter]==0x100004);
+    // Reject an entry outside the code segment without changing CPU state.
+    const auto savedPc=cpu.registers[kArmProgramCounter];
+    assert(prepareCxiSession(plan,backing,{stack.data(),stack.size()},
+        0x200000,0x101000,ArmInstructionSetState::kA32,bus,cpu,exceptions)
+        == CxiSessionStatus::kInvalidEntry);
+    assert(cpu.registers[kArmProgramCounter]==savedPc);
     dest.fill(0x55);
     plan.segments[0].byteSize=20;
     assert(loadCompressedCxiImage(plan,reader,packed.data(),packed.size(),
