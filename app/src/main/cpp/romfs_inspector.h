@@ -164,6 +164,8 @@ inline bool readRomFsDirectoryRecord(const BoundedReader& section,
     if (!section.valid() ||
         !romFsRangeFits(info.level3OffsetBytes, info.level3SizeBytes,
                         section.sizeBytes()) ||
+        !romFsRangeFits(table.offsetBytes, table.sizeBytes,
+                        info.level3SizeBytes) ||
         !romFsRangeFits(recordOffset, kFixedSize, table.sizeBytes))
         return false;
     std::array<std::uint8_t, kFixedSize> raw{};
