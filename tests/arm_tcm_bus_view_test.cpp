@@ -32,8 +32,9 @@ int main() {
     assert(i.write(4092U, bytes, 4));
     assert(view.read32(ArmTcmAccessKind::kInstruction, 4092U, value) && value == 0x04030201U);
     value = 0xDEADBEEFU;
-    assert(!view.read32(ArmTcmAccessKind::kInstruction, 4094U, value));
-    assert(value == 0xDEADBEEFU);
+    // A partial TCM match falls back to the bus, which maps this word.
+    assert(view.read32(ArmTcmAccessKind::kInstruction, 4094U, value) && value == 0U);
+    value = 0xDEADBEEFU;
     assert(!view.read32(ArmTcmAccessKind::kData, 0xFFFFFFFEU, value));
     assert(value == 0xDEADBEEFU);
     ArmTcmBusReadView disabled(bus, &i, &d, false, false);
