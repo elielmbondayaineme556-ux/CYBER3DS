@@ -10,7 +10,8 @@ enum class CxiArmProcessContextStatus : std::uint8_t {
     kReady = 0,
     kEntryRejected = 1,
     kStackNotProvided = 2,
-    kStackRejected = 3
+    kStackRejected = 3,
+    kInvalidRunArguments = 4
 };
 
 // Groups the validated CPU entry state and stack state. It is not an OS
@@ -93,6 +94,15 @@ inline CxiArmInterruptRunResult runCxiArmEntryWithInterrupts(
         std::uint32_t maxCycles, std::uint32_t vectorBase,
         bool stopOnSoftwareInterrupt = false) noexcept {
     CxiArmInterruptRunResult result{};
+    result.execution = {ArmInterruptRunStatus::kInvalidArguments, maxCycles,
+        0U, 0U, 0U, ArmInterruptStepStatus::kStopped, 0U};
+    // Reject malformed run budgets and missing interrupt samples before
+    // initializing or overwriting the caller's process context.
+    if (maxCycles == 0U || maxCycles > kArmMaximumInterruptRunCycles ||
+        lineSamples == nullptr || lineSampleCount < maxCycles) {
+        result.contextStatus = CxiArmProcessContextStatus::kInvalidRunArguments;
+        return result;
+    }
     result.contextStatus = initializeCxiArmProcessContext(
         image, memory, entry, set, process);
     if (result.contextStatus != CxiArmProcessContextStatus::kReady)
