@@ -42,4 +42,18 @@ int main() {
     ArmTcmBusReadView disabled(bus, &i, &d, false, false);
     assert(disabled.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x12345678U);
     assert(!disabled.read32(ArmTcmAccessKind::kData, 0x20000000U, value));
+    // Writes must target data TCM only when enabled; otherwise use the bus.
+    ArmTcmBusWriteView writes(bus, &d, true);
+    assert(writes.write32(0x20000000U, 0xAABBCCDDU));
+    assert(view.read32(ArmTcmAccessKind::kData, 0x20000000U, value) && value == 0xAABBCCDDU);
+    assert(writes.write32(0, 0x11223344U));
+    assert(view.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x04030201U);
+    assert(view.read32(ArmTcmAccessKind::kData, 0, value) && value == 0x11223344U);
+    ArmTcmBusWriteView noData(bus, &d, false);
+    assert(!noData.write32(0x20000000U, 1));
+    assert(noData.write32(0, 0x55667788U));
+    ArmTcmBusWriteView wrongKind(bus, &i, true);
+    assert(wrongKind.write32(0, 0x99AABBCCU));
+    assert(view.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x04030201U);
+    assert(!writes.write32(0xFFFFFFFEU, 1));
 }
