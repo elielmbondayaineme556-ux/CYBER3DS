@@ -1,4 +1,5 @@
 #include "../app/src/main/cpp/cxi_compressed_image_loader.h"
+#include "../app/src/main/cpp/cxi_segment_population.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
@@ -18,6 +19,12 @@ int main() {
         dest.data(),dest.size(),out)==CxiImageLoadStatus::kLoaded);
     assert(out.codeBytes==21);
     for(unsigned i=0;i<21;++i) assert(dest[i]=='A');
+    std::array<std::uint8_t,4096> page{};
+    page.fill(0x55);
+    std::array<CxiSegmentBacking,3> backing{{{page.data(),page.size()},{},{}}};
+    assert(populateCxiSegmentBacking(plan,out,dest.data(),dest.size(),backing));
+    for(unsigned i=0;i<21;++i) assert(page[i]=='A');
+    for(unsigned i=21;i<page.size();++i) assert(page[i]==0);
     dest.fill(0x55);
     plan.segments[0].byteSize=20;
     assert(loadCompressedCxiImage(plan,reader,packed.data(),packed.size(),
