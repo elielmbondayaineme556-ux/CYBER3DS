@@ -15,6 +15,10 @@ public:
                     const Arm946TcmRegion& region) noexcept;
 
     bool valid() const noexcept;
+    Arm946TcmKind kind() const noexcept { return region_.kind; }
+    bool contains(std::uint32_t address, std::size_t width) const noexcept {
+        return valid() && region_.contains(address, width);
+    }
     bool read(std::uint32_t address, std::uint8_t* output,
               std::size_t width) const noexcept;
     bool write(std::uint32_t address, const std::uint8_t* input,
