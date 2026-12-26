@@ -82,6 +82,15 @@ jobs:
             -o /tmp/cyber3ds-arm-cp15-execution-test
           /tmp/cyber3ds-arm-cp15-execution-test
 
+      - name: Test native ARM946E-S TCM region model
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \\
+            -Iapp/src/main/cpp \\
+            app/src/main/cpp/arm_tcm_region.cpp \\
+            app/src/test/cpp/arm_tcm_region_test.cpp \\
+            -o /tmp/cyber3ds-arm-tcm-region-test
+          /tmp/cyber3ds-arm-tcm-region-test
+
       - name: Test native ARM condition evaluator
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
