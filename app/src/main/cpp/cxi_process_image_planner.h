@@ -76,11 +76,9 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
             segment.reservedBytes =
                 static_cast<std::uint64_t>(segment.pageCount) * kPageSize;
             if (segment.byteSize > segment.reservedBytes ||
-                segment.reservedBytes >
-                    std::numeric_limits<std::uint32_t>::max() ||
-                segment.virtualAddress >
-                    std::numeric_limits<std::uint32_t>::max() -
-                    segment.reservedBytes ||
+                segment.reservedBytes > 0x100000000ULL ||
+                static_cast<std::uint64_t>(segment.virtualAddress) +
+                    segment.reservedBytes > 0x100000000ULL ||
                 total > std::numeric_limits<std::uint64_t>::max() -
                     segment.reservedBytes)
                 return CxiProcessPlanStatus::kInvalidSegment;
