@@ -629,6 +629,6 @@ int main() {
     const auto beforeTcmFetchFault = state;
     result = executeArmThumbTcmFetchedStep(1U, state, reads, writes);
     assert(result.fetchStatus == ArmThumbFetchStatus::kUnalignedAddress);
-    assert(state.registers[15] == beforeFault.registers[15]);
+    assert(state.registers[15] == beforeTcmFetchFault.registers[15]);
     return 0;
 }
