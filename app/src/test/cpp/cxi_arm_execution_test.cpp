@@ -1,4 +1,5 @@
 #include "cxi_segment_population.h"
+#include "cxi_session.h"
 #include "cxi_process_image_loader.h"
 #include "cxi_executable_inspector.h"
 #include "cpu_module.h"
@@ -82,6 +83,22 @@ static void testLoadedImageExecution() {
     ArmMemoryBus bus(nullptr, 0);
     assert(mapCxiSegmentsWithStack(plan, backing,
         {stack.data(), stack.size()}, 0x5000U, bus));
+    // Prepare a session from the populated image and validate its entry and SP.
+    ArmCpuState sessionState{};
+    ArmExceptionContext sessionExceptions{};
+    ArmMemoryBus sessionBus(nullptr, 0U);
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1000U, ArmInstructionSetState::kA32, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kReady);
+    assert(sessionState.registers[15] == 0x1000U);
+    assert(sessionState.registers[13] == 0x6000U);
+    const auto savedSession = sessionState;
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1008U, ArmInstructionSetState::kA32, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kInvalidEntry);
+    assert(sessionState.registers == savedSession.registers);
+    std::uint32_t sessionWord = 0U;
+    assert(sessionBus.read32(0x1000U, sessionWord) && sessionWord == 0xE0810002U);
     // Reject stack mappings that overlap a loaded segment or have the wrong
     // backing size; the previously constructed bus remains usable.
     ArmMemoryBus overlappingStackBus(nullptr, 0U);
