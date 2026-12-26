@@ -25,4 +25,17 @@ ArmThumbFetchedInstruction fetchArmThumbInstruction(
             instructionHalfword};
 }
 
+ArmThumbFetchedInstruction fetchArmThumbTcmInstruction(
+        std::uint32_t instructionAddress, const ArmCpuState& state,
+        const ArmTcmBusReadView& memory) noexcept {
+    if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
+        return {ArmThumbFetchStatus::kWrongInstructionSetState, instructionAddress, 0U};
+    if ((instructionAddress & 1U) != 0U)
+        return {ArmThumbFetchStatus::kUnalignedAddress, instructionAddress, 0U};
+    std::uint16_t halfword = 0U;
+    if (!memory.fetchThumb(instructionAddress, halfword))
+        return {ArmThumbFetchStatus::kMemoryOutOfRange, instructionAddress, 0U};
+    return {ArmThumbFetchStatus::kReady, instructionAddress, halfword};
+}
+
 }  // namespace cyber3ds
