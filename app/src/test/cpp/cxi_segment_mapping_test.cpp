@@ -69,6 +69,15 @@ int main() {
     compressed.compressedCode = true;
     assert(!mapCxiSegments(compressed, b, bus));
     assert(bus.read8(0x5000U, value) && value == 0x33U);
+    // A stack mapping may also end at the exclusive 2^32 boundary.
+    auto stackPlan = sparse;
+    stackPlan.stackSizeBytes = 4096U;
+    std::array<std::uint8_t, 4096> stack{};
+    ArmMemoryBus stackBus(nullptr, 0U);
+    assert(mapCxiSegmentsWithStack(stackPlan, sparseBacking,
+        {stack.data(), stack.size()}, 0xFFFFF000U, stackBus));
+    assert(stackBus.write8(0xFFFFFFFFU, 0xA5U));
+    assert(stackBus.read8(0xFFFFFFFFU, value) && value == 0xA5U);
     // A valid final page may end exactly at the 32-bit address boundary.
     auto top = p;
     top.segments[2].virtualAddress = 0xFFFFF000U;
