@@ -21,6 +21,21 @@ int main() {
     value = 0xDEADBEEFU;
     assert(!view.read32(static_cast<ArmTcmAccessKind>(99), 0, value));
     assert(value == 0xDEADBEEFU);
+    // Independent enable flags must not expose the other TCM.
+    ArmTcmBusReadView instructionOnly(bus, &i, &d, true, false);
+    ArmTcmBusReadView dataOnly(bus, &i, &d, false, true);
+    assert(instructionOnly.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x04030201U);
+    assert(!instructionOnly.read32(ArmTcmAccessKind::kData, 0x20000000U, value));
+    assert(dataOnly.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x12345678U);
+    assert(dataOnly.read32(ArmTcmAccessKind::kData, 0x20000000U, value) && value == 0x04030201U);
+    // A word must fit entirely within the selected region.
+    assert(i.write(4092U, bytes, 4));
+    assert(view.read32(ArmTcmAccessKind::kInstruction, 4092U, value) && value == 0x04030201U);
+    value = 0xDEADBEEFU;
+    assert(!view.read32(ArmTcmAccessKind::kInstruction, 4094U, value));
+    assert(value == 0xDEADBEEFU);
+    assert(!view.read32(ArmTcmAccessKind::kData, 0xFFFFFFFEU, value));
+    assert(value == 0xDEADBEEFU);
     ArmTcmBusReadView disabled(bus, &i, &d, false, false);
     assert(disabled.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x12345678U);
     assert(!disabled.read32(ArmTcmAccessKind::kData, 0x20000000U, value));
