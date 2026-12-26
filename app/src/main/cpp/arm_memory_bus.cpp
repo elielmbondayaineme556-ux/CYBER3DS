@@ -90,6 +90,10 @@ bool ArmMemoryBus::contains(std::uint32_t address, std::size_t width) const noex
 std::uint8_t* ArmMemoryBus::resolve(std::uint32_t address, std::size_t width,
                                    bool write) const noexcept {
     if (width == 0U || width - 1U > 0xFFFFFFFFU - address) return nullptr;
+    if (arm9ProtectionEnabled_ &&
+        (width > UINT32_MAX || !arm9RegionAllows(arm9Region_, arm9Permissions_,
+            address, static_cast<std::uint32_t>(width),
+            write ? Arm9Access::Write : Arm9Access::Read))) return nullptr;
     const std::uint64_t start = address, end = start + width;
     const std::uint64_t input = inputPortBase_;
     if (inputPort_ != nullptr && start < input + 12U && end > input) return nullptr;
@@ -132,7 +136,12 @@ bool ArmMemoryBus::read16(std::uint32_t address, std::uint16_t& value) const noe
 }
 
 bool ArmMemoryBus::read32(std::uint32_t address, std::uint32_t& value) const noexcept {
-    if (isInputPortWindow(address, 4U)) return inputPort_->read32(address - inputPortBase_, value);
+    if (isInputPortWindow(address, 4U)) {
+        if (arm9ProtectionEnabled_ &&
+            !arm9RegionAllows(arm9Region_, arm9Permissions_, address, 4U, Arm9Access::Read))
+            return false;
+        return inputPort_->read32(address - inputPortBase_, value);
+    }
     const auto* p = resolve(address, 4U, false);
     if (!p) return false;
     value = static_cast<std::uint32_t>(p[0]) |
