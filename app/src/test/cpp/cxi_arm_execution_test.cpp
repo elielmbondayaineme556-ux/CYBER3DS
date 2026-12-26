@@ -234,4 +234,14 @@ int main() {
     assert(bus.read32(0x5FFCU, value) && value == 0xA1B2C3D4U);
     // A word ending exactly at the bank boundary remains valid.
     assert(!bus.read32(0x5FFEU, value));
+    // The final halfword and byte are valid; crossing the bank is not.
+    assert(bus.write16(0x5FFEU, 0xBEEFU));
+    std::uint16_t half = 0U;
+    assert(bus.read16(0x5FFEU, half) && half == 0xBEEFU);
+    assert(!bus.write16(0x5FFFU, 0x1234U));
+    assert(!bus.read16(0x5FFFU, half) && half == 0xBEEFU);
+    std::uint8_t byte = 0U;
+    assert(bus.read8(0x5FFFU, byte) && byte == 0xBEU);
+    assert(!bus.write8(0x6000U, 0U));
+    assert(bus.read32(0x5FFCU, value) && value == 0xBEEFC3D4U);
 }
