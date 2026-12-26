@@ -2,6 +2,56 @@
 
 #include "cpu_service_request.h"
 #include "cxi_arm_run.h"
+#include "arm_exception_return.h"
+
+// Prototype orchestration: validate the SVC exception-return path first,
+// dispatch the bounded host service, then restore the saved guest mode/PC.
+// This is not the Nintendo 3DS kernel ABI or a complete process scheduler.
+template <std::size_t Capacity, std::size_t MaxPayloadBytes>
+inline CxiArmSvcServiceResult dispatchAndResumeCxiArmSvcService(
+        const CxiArmInterruptRunResult& run,
+        CxiArmProcessContext& process,
+        ArmExceptionContext& exceptions,
+        const ArmMemoryBus& bus,
+        const GuestServiceAdapter<Capacity, MaxPayloadBytes>& adapter,
+        std::uint32_t configuredServiceSvcImmediate) noexcept {
+    if (run.execution.status != ArmInterruptRunStatus::kSoftwareInterrupt ||
+        run.execution.lastStepStatus != ArmInterruptStepStatus::kSoftwareInterruptTaken)
+        return {CxiArmSvcServiceStatus::kNotSoftwareInterrupt,
+                ServiceDispatchStatus::kInvalidHandler};
+    if (!process.ready || run.contextStatus != CxiArmProcessContextStatus::kReady)
+        return {CxiArmSvcServiceStatus::kProcessNotReady,
+                ServiceDispatchStatus::kInvalidHandler};
+    if (run.execution.lastSoftwareInterruptImmediate != configuredServiceSvcImmediate)
+        return {CxiArmSvcServiceStatus::kUnexpectedImmediate,
+                ServiceDispatchStatus::kInvalidHandler};
+    if ((process.cpu.cpsr & 0x1FU) != 0x13U)
+        return {CxiArmSvcServiceStatus::kWrongProcessorMode,
+                ServiceDispatchStatus::kInvalidHandler};
+
+    const auto* svcBank = exceptionBank(exceptions.banks, 0x13U);
+    if (svcBank == nullptr)
+        return {CxiArmSvcServiceStatus::kServiceRequestRejected,
+                ServiceDispatchStatus::kInvalidHandler};
+
+    // Preflight the exception return on copies so a malformed saved context
+    // cannot dispatch a service and then strand the guest in Supervisor mode.
+    ArmCpuState resumedCpu = process.cpu;
+    ArmExceptionContext resumedExceptions = exceptions;
+    if (!returnFromArmException(resumedCpu, resumedExceptions, svcBank->lr))
+        return {CxiArmSvcServiceStatus::kServiceRequestRejected,
+                ServiceDispatchStatus::kInvalidHandler};
+
+    const auto dispatched = dispatchCxiArmSvcService(
+        run, process, bus, adapter, configuredServiceSvcImmediate);
+    if (dispatched.status != CxiArmSvcServiceStatus::kServiceRequestDispatched)
+        return dispatched;
+
+    process.cpu = resumedCpu;
+    exceptions = resumedExceptions;
+    return dispatched;
+}
+
 
 namespace cyber3ds {
 
