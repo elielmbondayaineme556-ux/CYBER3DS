@@ -36,6 +36,20 @@ void configureArm11Cp15CacheType(ArmCp15State& cp15,
     cp15.arm11.cacheTypeConfigured = true;
 }
 
+void configureArm946Cp15Control(ArmCp15State& cp15,
+                                std::uint32_t value) noexcept {
+    if (cp15.target != CpuTarget::kArm9) return;
+    cp15.arm946.controlRegister = value;
+    cp15.arm946.controlRegisterConfigured = true;
+}
+
+void configureArm11Cp15Control(ArmCp15State& cp15,
+                               std::uint32_t value) noexcept {
+    if (cp15.target != CpuTarget::kArm11) return;
+    cp15.arm11.controlRegister = value;
+    cp15.arm11.controlRegisterConfigured = true;
+}
+
 void configureArm11Cp15TlbType(ArmCp15State& cp15,
                                std::uint32_t tlbType) noexcept {
     if (cp15.target != CpuTarget::kArm11) return;
@@ -60,11 +74,18 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
         return {ArmCp15ExecutionStatus::kUnsupportedDirection, 0U};
 
     if (transfer.rd == kArmProgramCounter || transfer.opcode1 != 0U ||
-        transfer.crn != 0U || transfer.crm != 0U) {
+        transfer.crm != 0U || transfer.opcode2 != 0U ||
+        (transfer.crn != 0U && transfer.crn != 1U)) {
         return {ArmCp15ExecutionStatus::kUnsupportedRegister, 0U};
     }
 
     if (target == CpuTarget::kArm9) {
+        if (transfer.crn == 1U) {
+            if (!cp15.arm946.controlRegisterConfigured)
+                return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+            cpu.registers[transfer.rd] = cp15.arm946.controlRegister;
+            return {ArmCp15ExecutionStatus::kExecuted, cp15.arm946.controlRegister};
+        }
         // ARM946E-S c0,c0,0=ID, 1=Cache Type, 2=TCM Size.
         // Other opcode2 selectors are not assumed to alias the ID register.
         switch (transfer.opcode2) {
@@ -91,6 +112,13 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
             default:
                 return {ArmCp15ExecutionStatus::kUnsupportedRegister, 0U};
         }
+    }
+
+    if (transfer.crn == 1U) {
+        if (!cp15.arm11.controlRegisterConfigured)
+            return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+        cpu.registers[transfer.rd] = cp15.arm11.controlRegister;
+        return {ArmCp15ExecutionStatus::kExecuted, cp15.arm11.controlRegister};
     }
 
     // ARM11 MPCore: c0,c0,0=Main ID, 1=Cache Type, 3=TLB Type.
