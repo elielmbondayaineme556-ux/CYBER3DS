@@ -58,13 +58,13 @@ int main() {
     result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
     assert(result.status == ArmCp15ExecutionStatus::kPrivilegeViolation);
 
-    // Writes and unknown register encodings are explicitly unsupported.
+    // Writes and unsupported register banks are explicitly rejected.
     cpu.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor);
     transfer = decodeArmCp15Transfer(0xEE010F10U, CpuTarget::kArm9);
     result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
     assert(result.status == ArmCp15ExecutionStatus::kUnsupportedDirection);
 
-    transfer = decodeArmCp15Transfer(0xEE102F70U, CpuTarget::kArm9);
+    transfer = decodeArmCp15Transfer(0xEE122F10U, CpuTarget::kArm9);
     result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
     assert(result.status == ArmCp15ExecutionStatus::kUnsupportedRegister);
 
