@@ -78,4 +78,18 @@ int main() {
     std::uint16_t wide = 0U;
     assert(!bus.read16(0xFFFFFFFFU, wide));
     assert(!bus.read8(0x5000U, value));
+    // Stack mapping must follow the planner's 16-byte size alignment.
+    std::array<std::uint8_t, 4096> stack{};
+    auto withStack = p;
+    withStack.stackSizeBytes = 4096U;
+    assert(mapCxiSegmentsWithStack(withStack, b, {stack.data(), stack.size()},
+                                   0x8000U, bus));
+    assert(bus.write8(0x8000U, 0xABU));
+    auto invalidStack = withStack;
+    invalidStack.stackSizeBytes = 8U;
+    assert(!mapCxiSegmentsWithStack(invalidStack, b, {stack.data(), 8U},
+                                    0x8000U, bus));
+    assert(!mapCxiSegmentsWithStack(withStack, b, {stack.data(), stack.size()},
+                                    0x5000U, bus));
+    assert(bus.read8(0x8000U, value) && value == 0xABU);
 }
