@@ -1,0 +1,15 @@
+name: CXI ARM entry regression
+on:
+  push:
+    branches:
+      - cyber3ds-1.04.0-tcm-boundaries
+  pull_request:
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run entry regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/cxi_arm_entry_regression.cpp -o /tmp/cxi_entry_test
+          /tmp/cxi_entry_test
