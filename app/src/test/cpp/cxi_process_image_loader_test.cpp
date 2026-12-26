@@ -126,6 +126,24 @@ int main() {
            CxiImageLoadStatus::kInsufficientDestination);
     for (const auto value : destination) assert(value == 0x5AU);
 
+    // BSS may end exactly at the reserved data-page boundary.
+    std::array<std::uint8_t, 4098U> fullPage{};
+    plan.bssSizeBytes = 0x1000U - plan.segments[2].byteSize;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               fullPage.data(), fullPage.size(), loaded) ==
+           CxiImageLoadStatus::kLoaded);
+    assert(loaded.bssBytes == 4094U);
+    assert(loaded.bssVirtualAddress == 0x00102002U);
+    for (std::size_t i = loaded.bssOffsetBytes;
+         i < loaded.bssOffsetBytes + loaded.bssBytes; ++i)
+        assert(fullPage[i] == 0U);
+    plan.bssSizeBytes = 4U;
+    // Restore the output used by the failure-atomicity checks below.
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kLoaded);
+    destination.fill(0x5AU);
+
     TestSource failing(true);
     BoundedReader unreadable(failing, 0U, 4U);
     assert(loadPlannedCxiImage(plan, unreadable, scratch.data(), scratch.size(),
