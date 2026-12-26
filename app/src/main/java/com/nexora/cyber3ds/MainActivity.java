@@ -210,6 +210,19 @@ public class MainActivity extends Activity {
         content.removeView(homebrewButton);
         content.addView(homebrewButton, 2);
         homebrewButton.setText("Ouvrir un fichier 3DSX");
+        // Keep technical details optional on small screens.
+        Button detailsButton = new Button(this);
+        detailsButton.setText("Afficher les détails de l’appareil");
+        deviceInfo.setVisibility(View.GONE);
+        feasibilityInfo.setVisibility(View.GONE);
+        detailsButton.setOnClickListener(view -> {
+            boolean show = deviceInfo.getVisibility() != View.VISIBLE;
+            deviceInfo.setVisibility(show ? View.VISIBLE : View.GONE);
+            feasibilityInfo.setVisibility(show ? View.VISIBLE : View.GONE);
+            detailsButton.setText(show ? "Masquer les détails de l’appareil"
+                    : "Afficher les détails de l’appareil");
+        });
+        content.addView(detailsButton, content.indexOfChild(deviceInfo));
         styleInterface(content);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
