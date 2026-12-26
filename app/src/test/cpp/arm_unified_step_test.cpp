@@ -470,6 +470,19 @@ int main() {
     assert(newIdentity.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[6U] == 0x12345678U);
 
+    // Conditional MRC must not access CP15 or change registers when EQ fails.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto beforeConditional = state.registers;
+    const auto skipped = executeArmA32UnifiedStep(
+            0x0E106F10U, CpuTarget::kArm9, state, memory); // MRCEQ
+    assert(skipped.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers == beforeConditional);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    const auto taken = executeArmA32UnifiedStep(
+            0x0E106F10U, CpuTarget::kArm9, state, memory);
+    assert(taken.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[6U] == 0x12345678U);
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
