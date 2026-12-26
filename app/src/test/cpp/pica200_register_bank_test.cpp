@@ -26,9 +26,9 @@ int main() {
 
     // Combined masks update only selected byte lanes.
     assert(bank.write({1U, 0x05U, 0x11223344U}));
-    assert(registers[1] == 0xAABB33DDU);
+    assert(registers[1] == 0xAA22CC44U);
     assert(bank.write({1U, 0x0AU, 0x55667788U}));
-    assert(registers[1] == 0x55BB77DDU);
+    assert(registers[1] == 0x55227744U);
     assert(bank.write({1U, 0x0FU, 0x12345678U}));
     assert(registers[1] == 0x12345678U);
 
@@ -43,14 +43,14 @@ int main() {
 
     // A decoded command list can feed the bank through a visitor.
     const std::array<std::uint32_t, 4U> commandWords{{
-        0x0000ABCDU, 0x00010001U, 0x00001234U, 0x000F0002U
+        0x0000AB00U, 0x00020001U, 0x00001234U, 0x000F0002U
     }};
     assert(decodePica200CommandStream(
         commandWords.data(), commandWords.size(),
         [&bank](const Pica200RegisterWrite& write) {
             return bank.write(write);
         }));
-    assert(registers[1] == 0x1234ABCDU);
+    assert(registers[1] == 0x1234AB78U);
     assert(registers[2] == 0x00001234U);
 
     Pica200RegisterBank nullBank(nullptr, 4U);
