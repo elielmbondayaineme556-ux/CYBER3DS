@@ -12,6 +12,9 @@ int main() {
     cyber3ds::ArmMemoryBus memory(bytes.data(), bytes.size());
     cyber3ds::ArmCpuState state{};
 
+    state.registers[0] = 0x12345678U;
+    const auto initialRegisters = state.registers;
+    const auto initialCpsr = state.cpsr;
     auto result = cyber3ds::fetchArmThumbInstruction(2U, state, memory);
     assert(result.status ==
            cyber3ds::ArmThumbFetchStatus::kWrongInstructionSetState);
@@ -53,6 +56,9 @@ int main() {
     result = cyber3ds::fetchArmThumbInstruction(6U, state, memory);
     assert(result.status == cyber3ds::ArmThumbFetchStatus::kReady);
     assert(result.instructionHalfword == 0xDEF0U);
+    // Fetch is observational, including on denied and out-of-range requests.
+    assert(state.registers == initialRegisters);
+    assert(state.cpsr == (initialCpsr | cyber3ds::kArmCpsrThumbStateMask));
     memory.clearArm9Protection();
 
     std::cout << "Bounded Thumb fetch tests passed\n";
