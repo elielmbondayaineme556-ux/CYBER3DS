@@ -49,6 +49,25 @@ int main() {
     assert(!wrongBacking.valid());
     assert(!wrongBacking.read(0x10000020U, readback.data(), 1U));
 
+    // A rejected transfer must not partially modify backing or output.
+    const auto before = backing;
+    assert(!memory.write(0x1000FFFEU, first.data(), first.size()));
+    assert(backing == before);
+    readback.fill(0x5AU);
+    const auto untouched = readback;
+    assert(!memory.read(0x1000FFFEU, readback.data(), readback.size()));
+    assert(readback == untouched);
+    assert(!memory.read(0x0FFFFFFFU, readback.data(), 1U));
+    assert(!memory.write(0xFFFFFFFFU, first.data(), first.size()));
+
+    // A forged region must not bypass canonical configuration checks.
+    Arm946TcmRegion forged = region;
+    forged.visibleSizeBytes *= 2U;
+    Arm946TcmMemory invalid(backing.data(), backing.size(), forged);
+    assert(!invalid.valid());
+    assert(!invalid.write(0x10000020U, first.data(), first.size()));
+    assert(backing == before);
+
     std::cout << "ARM946E-S TCM memory tests passed\n";
     return 0;
 }
