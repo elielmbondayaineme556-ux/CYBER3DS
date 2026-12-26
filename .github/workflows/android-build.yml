@@ -1782,6 +1782,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/cxi_executable_inspector_test.cpp -o /tmp/cyber3ds-cxi-preparation-test
           /tmp/cyber3ds-cxi-preparation-test
 
+      - name: Test CXI ARM memory bridge
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp app/src/test/cpp/cxi_arm_memory_view_test.cpp -o /tmp/cyber3ds-cxi-memory-test
+          /tmp/cyber3ds-cxi-memory-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
