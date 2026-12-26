@@ -52,7 +52,9 @@ inline CxiProcessLifecycleResult yieldCxiProcessForSvc(
     if (lifecycle.state != CxiProcessLifecycleState::kRunning ||
         completedCycles == 0U)
         return CxiProcessLifecycleResult::kInvalidTransition;
-    if (completedCycles > UINT32_MAX - lifecycle.completedCycles)\n        return CxiProcessLifecycleResult::kInvalidTransition;\n    lifecycle.completedCycles += completedCycles;
+    if (completedCycles > UINT32_MAX - lifecycle.completedCycles)
+        return CxiProcessLifecycleResult::kInvalidTransition;
+    lifecycle.completedCycles += completedCycles;
     lifecycle.state = CxiProcessLifecycleState::kYieldedForSvc;
     return CxiProcessLifecycleResult::kOk;
 }
@@ -61,7 +63,9 @@ inline CxiProcessLifecycleResult resumeCxiProcessAfterSvc(
         CxiProcessLifecycle& lifecycle) noexcept {
     if (lifecycle.state != CxiProcessLifecycleState::kYieldedForSvc)
         return CxiProcessLifecycleResult::kInvalidTransition;
-    if (lifecycle.dispatchedServices == UINT32_MAX)\n        return CxiProcessLifecycleResult::kInvalidTransition;\n    ++lifecycle.dispatchedServices;
+    if (lifecycle.dispatchedServices == UINT32_MAX)
+        return CxiProcessLifecycleResult::kInvalidTransition;
+    ++lifecycle.dispatchedServices;
     lifecycle.state = CxiProcessLifecycleState::kRunning;
     return CxiProcessLifecycleResult::kOk;
 }
