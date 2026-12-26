@@ -626,7 +626,7 @@ int main() {
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[2] == 0x12345678U && state.registers[15] == 4U);
     assert(bytes == busBefore);
-    const auto beforeFault = state;
+    const auto beforeTcmFetchFault = state;
     result = executeArmThumbTcmFetchedStep(1U, state, reads, writes);
     assert(result.fetchStatus == ArmThumbFetchStatus::kUnalignedAddress);
     assert(state.registers[15] == beforeFault.registers[15]);
