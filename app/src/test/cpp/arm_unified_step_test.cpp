@@ -1,4 +1,5 @@
 #include "arm_unified_step.h"
+#include "arm_cp15_execution.h"
 
 #include <array>
 #include <cassert>
