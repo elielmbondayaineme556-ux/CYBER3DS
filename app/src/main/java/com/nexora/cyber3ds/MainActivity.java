@@ -75,18 +75,23 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(24, 28, 24, 24);
+        content.setPadding(dp(16), dp(24), dp(16), dp(24));
+        content.setBackgroundColor(0xff101827);
         TextView title = new TextView(this);
         String appVersion = "version inconnue";
         try {
             appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
         title.setText("CYBER3DS " + appVersion);
-        title.setTextSize(26);
+        title.setTextSize(28);
+        title.setTextColor(0xfff4f7ff);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
         TextView subtitle = new TextView(this);
-        subtitle.setText("Diagnostic matériel avancé — aucune émulation de jeu pour le moment.");
+        subtitle.setText("Émulateur 3DS • Prototype en développement");
+        subtitle.setTextColor(0xffb8c8df);
+        subtitle.setGravity(Gravity.CENTER);
         subtitle.setTextSize(14);
         subtitle.setPadding(0, 12, 0, 20);
         content.addView(subtitle);
@@ -201,11 +206,46 @@ public class MainActivity extends Activity {
         content.addView(previewButton);
         content.addView(preview);
         content.addView(lower);
+        // Keep the main action visible before the technical diagnostics.
+        content.removeView(homebrewButton);
+        content.addView(homebrewButton, 2);
+        homebrewButton.setText("Ouvrir un fichier 3DSX");
+        styleInterface(content);
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         scroll.addView(content);
         setContentView(scroll);
         statusInfo.setText("Prêt. Les diagnostics seront chargés après l’affichage de cet écran.");
         content.post(this::refreshDiagnostics);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void styleInterface(LinearLayout layout) {
+        for (int i = 0; i < layout.getChildCount(); i++) {
+            View child = layout.getChildAt(i);
+            if (child instanceof Button) {
+                Button button = (Button) child;
+                android.graphics.drawable.GradientDrawable background =
+                        new android.graphics.drawable.GradientDrawable();
+                background.setColor(0xff245baf);
+                background.setCornerRadius(dp(12));
+                button.setBackground(background);
+                button.setTextColor(0xffffffff);
+                button.setAllCaps(false);
+                button.setMinHeight(dp(48));
+                button.setPadding(dp(12), dp(8), dp(12), dp(8));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                params.topMargin = dp(6);
+                button.setLayoutParams(params);
+            } else if (child instanceof TextView && i > 1) {
+                TextView label = (TextView) child;
+                label.setTextColor(0xffdce7f7);
+            }
+        }
     }
 
     private static int mapAndroidKey(int keyCode) {
