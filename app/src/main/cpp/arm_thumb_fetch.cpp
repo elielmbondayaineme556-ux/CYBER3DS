@@ -15,6 +15,12 @@ ArmThumbFetchedInstruction fetchArmThumbInstruction(
                 instructionAddress, 0U};
     }
 
+    // The optional bus policy is enabled only by an ARM9 caller.
+    if (!memory.canExecute(instructionAddress, 2U)) {
+        return {ArmThumbFetchStatus::kMemoryOutOfRange,
+                instructionAddress, 0U};
+    }
+
     std::uint16_t instructionHalfword = 0U;
     if (!memory.read16(instructionAddress, instructionHalfword)) {
         return {ArmThumbFetchStatus::kMemoryOutOfRange,
