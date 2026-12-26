@@ -95,6 +95,6 @@ int main() {
     assert(fullAddress.contains(0xFFFFFFFFU, 1U));
     assert(!fullAddress.contains(0xFFFFFFFFU, 2U));
 
-    std::cout << "ARM946E-S TCM region tests passed\\n";
+    std::cout << "ARM946E-S TCM region tests passed\n";
     return 0;
 }
