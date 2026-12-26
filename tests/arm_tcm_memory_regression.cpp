@@ -39,6 +39,7 @@ int main() {
     assert(memory.write(0x20001FFFU, input, 1U));
     assert(memory.read(0x20000FFFU, output, 1U));
     assert(output[0] == input[0]);
+    const auto afterValidWrite = backing;
     // Reject inconsistent region descriptors even with matching backing size.
     Arm946TcmRegion malformed = region;
     malformed.baseAddress += 4096U;
@@ -53,6 +54,6 @@ int main() {
     malformed.kind = static_cast<Arm946TcmKind>(255U);
     Arm946TcmMemory badKind(backing.data(), backing.size(), malformed);
     assert(!badKind.valid());
-    assert(backing == snapshot);
+    assert(backing == afterValidWrite);
     return 0;
 }
