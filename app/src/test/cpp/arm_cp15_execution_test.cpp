@@ -40,11 +40,11 @@ int main() {
     assert(result.value == 0x00050078U && cpu.registers[5] == result.value);
 
     // EQ-failed CP15 reads must not modify the destination register.
-    cpu.registers[6] = 0xA5A5A5A5U;
+    cpu.registers[2] = 0xA5A5A5A5U;
     transfer = decodeArmCp15Transfer(0x0E102F10U, CpuTarget::kArm9);
     result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
     assert(result.status == ArmCp15ExecutionStatus::kConditionFailed);
-    assert(cpu.registers[6] == 0xA5A5A5A5U);
+    assert(cpu.registers[2] == 0xA5A5A5A5U);
 
     // EQ-passed CP15 reads execute when CPSR.Z is set.
     cpu.cpsr |= (1U << 30U);
