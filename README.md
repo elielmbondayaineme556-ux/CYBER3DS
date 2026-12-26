@@ -32,6 +32,18 @@ Les 21 workflows associés à ce commit ont terminé leurs tests avec succès ou
 
 Ces résultats concernent les tests automatisés du prototype, pas l'exécution d'un jeu commercial. L'APK de débogage n'est pas une version jouable garantie.
 
+## Validation du commit 030583f
+
+Les exécutions GitHub Actions déclenchées pour ce commit ont réussi, notamment :
+
+- [Régression des étapes ARM](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51961340341)
+- [Régression Thumb](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51961340162)
+- [Compatibilité du planificateur ARM](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51961340222)
+- [Porte de compatibilité parallèle](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51961340275)
+- [Compilation Android de prototype](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51961340356)
+
+Les contrôles de permission d'exécution ajoutés aux lectures d'instructions ARM9 restent une politique expérimentale optionnelle. Ils ne constituent pas une émulation complète de la mémoire ou des exceptions matérielles. Prochaine priorité : définir et tester le traitement des défauts de lecture d'instruction sans confondre les causes de rejet.
+
 ## Composants et limites connus
 
 - **CPU :** sous-ensemble d'instructions ARM/Thumb et exécution bornée ; ce n'est pas une implémentation complète de l'ARM11.
