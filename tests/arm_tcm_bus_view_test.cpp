@@ -81,8 +81,8 @@ int main() {
     assert(missing.read32(ArmTcmAccessKind::kData, 4U, value) && value == 0xCAFEBABEU);
     // Failed writes must not modify the last accessible TCM byte.
     std::uint8_t last = 0;
-    assert(i.read(8191U, &last, 1U));
+    assert(d.read(0x20001FFFU, &last, 1U));
     const auto saved = last;
     assert(!writes.write16(0x20001FFFU, 0x1234U));
-    assert(i.read(8191U, &last, 1U) && last == saved);
+    assert(d.read(0x20001FFFU, &last, 1U) && last == saved);
 }
