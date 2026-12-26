@@ -13,6 +13,10 @@ bool Arm946TcmMemory::valid() const noexcept {
                                 region_.kind, canonical) != Arm946TcmRegionStatus::kConfigured ||
         canonical.baseAddress != region_.baseAddress ||
         canonical.visibleSizeBytes != region_.visibleSizeBytes) return false;
+    // Reject a backing range whose host address arithmetic would wrap.
+    if (backing_ == nullptr || backingSize_ == 0U ||
+        backingSize_ - 1U > UINTPTR_MAX - reinterpret_cast<std::uintptr_t>(backing_))
+        return false;
     return backing_ != nullptr && backingSize_ != 0U &&
            static_cast<std::uint64_t>(backingSize_) ==
                region_.physicalSizeBytes &&
