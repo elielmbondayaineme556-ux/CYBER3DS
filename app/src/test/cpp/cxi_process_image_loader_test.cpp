@@ -86,6 +86,29 @@ int main() {
     plan.segments[2].pageCount = 1U;
     plan.segments[2].reservedBytes = 0x1000U;
 
+    // BSS must fit inside the data segment's reserved pages, not merely
+    // inside the destination buffer. Rejection must not publish partial data.
+    destination.fill(0x5AU);
+    const auto originalBss = plan.bssSizeBytes;
+    plan.bssSizeBytes = 0x1000U;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    assert(loaded.codeBytes == preserved);
+    for (const auto value : destination) assert(value == 0x5AU);
+    plan.bssSizeBytes = originalBss;
+    // A data segment with no bytes cannot host a nonempty BSS.
+    const auto originalData = plan.segments[2];
+    plan.segments[2] = {};
+    plan.totalReservedBytes -= 0x1000U;
+    assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
+                               destination.data(), destination.size(), loaded) ==
+           CxiImageLoadStatus::kInvalidInput);
+    assert(loaded.codeBytes == preserved);
+    for (const auto value : destination) assert(value == 0x5AU);
+    plan.segments[2] = originalData;
+    plan.totalReservedBytes += 0x1000U;
+
     plan.compressedCode = true;
     assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
                                destination.data(), destination.size(), loaded) ==
