@@ -226,6 +226,14 @@ public class MainActivity extends Activity {
             return true;
         });
         previewButton.setOnClickListener(view -> {
+            if (preview.getVisibility() == View.VISIBLE) {
+                nativeUpdateTouch(0, 0, false);
+                preview.setVisibility(View.GONE);
+                preview.setImageDrawable(null);
+                previewButton.setText("Afficher les deux écrans de test");
+                statusInfo.setText("Aperçu masqué.");
+                return;
+            }
             if (!NATIVE_LIBRARY_LOADED) {
                 statusInfo.setText("Aperçu indisponible : noyau non chargé.");
                 return;
@@ -239,6 +247,7 @@ public class MainActivity extends Activity {
                 preview.setImageBitmap(android.graphics.Bitmap.createBitmap(
                         pixels, 400, 480, android.graphics.Bitmap.Config.ARGB_8888));
                 preview.setVisibility(View.VISIBLE);
+                previewButton.setText("Masquer les deux écrans de test");
                 lower.setVisibility(View.GONE);
                 statusInfo.setText("Deux écrans réunis : touche la zone inférieure pour tester l'entrée tactile.");
             } catch (UnsatisfiedLinkError error) {
