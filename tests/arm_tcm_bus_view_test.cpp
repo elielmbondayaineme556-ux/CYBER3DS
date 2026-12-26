@@ -18,6 +18,9 @@ int main() {
     assert(view.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x04030201U);
     assert(view.read32(ArmTcmAccessKind::kData, 0, value) && value == 0x12345678U);
     assert(view.read32(ArmTcmAccessKind::kData, 0x20000000U, value) && value == 0x04030201U);
+    value = 0xDEADBEEFU;
+    assert(!view.read32(static_cast<ArmTcmAccessKind>(99), 0, value));
+    assert(value == 0xDEADBEEFU);
     ArmTcmBusReadView disabled(bus, &i, &d, false, false);
     assert(disabled.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x12345678U);
     assert(!disabled.read32(ArmTcmAccessKind::kData, 0x20000000U, value));
