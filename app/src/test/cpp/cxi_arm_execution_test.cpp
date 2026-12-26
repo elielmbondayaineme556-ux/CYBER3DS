@@ -228,4 +228,10 @@ int main() {
     assert(bus.write32(0x5000U, 0x12345678U));
     std::uint32_t value = 0U;
     assert(bus.read32(0x5000U, value) && value == 0x12345678U);
+    // A word crossing the mapped data bank must not partially modify it.
+    assert(bus.write32(0x5FFCU, 0xA1B2C3D4U));
+    assert(!bus.write32(0x5FFEU, 0x11223344U));
+    assert(bus.read32(0x5FFCU, value) && value == 0xA1B2C3D4U);
+    // A word ending exactly at the bank boundary remains valid.
+    assert(!bus.read32(0x5FFEU, value));
 }
