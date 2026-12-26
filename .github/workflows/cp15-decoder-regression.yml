@@ -19,3 +19,12 @@ jobs:
             app/src/main/cpp/arm_cp15_decoder.cpp \
             -o /tmp/arm_cp15_decoder_test
           /tmp/arm_cp15_decoder_test
+      - name: Compile and run unified ARM CP15 dispatch regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_unified_step_test.cpp \
+            app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp \
+            app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_state.cpp \
+            -o /tmp/arm_unified_step_test
+          /tmp/arm_unified_step_test
