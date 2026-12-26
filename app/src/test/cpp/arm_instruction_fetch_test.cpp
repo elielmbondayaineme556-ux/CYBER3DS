@@ -55,7 +55,10 @@ int main() {
     memory.setArm9Protection({0U, 4096ULL, true}, {true, true, false});
     const ArmCpuState beforeDenied = state;
     const auto denied = executeArmA32FetchedStep(8U, CpuTarget::kArm9, state, memory);
-    assert(denied.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange);
+    assert(denied.fetchStatus == ArmInstructionFetchStatus::kExecuteDenied);
+    assert(state.registers == beforeDenied.registers && state.cpsr == beforeDenied.cpsr);
+    const auto missing = executeArmA32FetchedStep(64U, CpuTarget::kArm9, state, memory);
+    assert(missing.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange);
     assert(state.registers == beforeDenied.registers && state.cpsr == beforeDenied.cpsr);
     memory.setArm9Protection({0U, 4096ULL, true}, {true, false, true});
     const auto allowed = executeArmA32FetchedStep(8U, CpuTarget::kArm9, state, memory);
