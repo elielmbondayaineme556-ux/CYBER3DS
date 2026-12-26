@@ -33,7 +33,7 @@ ArmBranchResult executeArmA32Branch(
 ArmBranchResult executeArmA32BranchExchange(
         std::uint32_t instructionWord, ArmCpuState& state) noexcept;
 
-// Supports A32 BLX Rm on ARMv5T+ targets, saving a Thumb-return address.
+// Supports A32 BLX Rm on ARMv5T+ targets, saving an A32 return address.
 ArmBranchResult executeArmA32BranchLinkExchange(
         std::uint32_t instructionAddress, std::uint32_t instructionWord,
         CpuTarget target, ArmCpuState& state) noexcept;
