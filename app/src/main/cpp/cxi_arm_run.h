@@ -77,4 +77,31 @@ inline CxiArmRunResult runCxiArmEntry(
     result.ran = true;
     return result;
 }
+
+struct CxiArmInterruptRunResult {
+    CxiArmProcessContextStatus contextStatus{CxiArmProcessContextStatus::kEntryRejected};
+    ArmInterruptRunResult execution{};
+};
+
+// Bounded ARM11 execution with caller-supplied interrupt-line samples.
+// This is a CPU integration prototype, not a 3DS kernel/controller.
+inline CxiArmInterruptRunResult runCxiArmEntryWithInterrupts(
+        const CxiLoadedProcessImage& image, CxiArmMemoryView& memory,
+        std::uint32_t entry, ArmInstructionSetState set,
+        CxiArmProcessContext& process, ArmExceptionContext& exceptions,
+        const ArmInterruptLines* lineSamples, std::size_t lineSampleCount,
+        std::uint32_t maxCycles, std::uint32_t vectorBase,
+        bool stopOnSoftwareInterrupt = false) noexcept {
+    CxiArmInterruptRunResult result{};
+    result.contextStatus = initializeCxiArmProcessContext(
+        image, memory, entry, set, process);
+    if (result.contextStatus != CxiArmProcessContextStatus::kReady)
+        return result;
+    result.execution = runArmWithInterrupts(
+        CpuTarget::kArm11, process.cpu, memory.bus(), exceptions,
+        lineSamples, lineSampleCount, maxCycles, vectorBase,
+        stopOnSoftwareInterrupt);
+    return result;
+}
+
 } // namespace cyber3ds
