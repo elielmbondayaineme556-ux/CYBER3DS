@@ -63,6 +63,10 @@ int main() {
     memory.setArm9Protection({0U, 4096ULL, true}, {true, false, true});
     const auto allowed = executeArmA32FetchedStep(8U, CpuTarget::kArm9, state, memory);
     assert(allowed.fetchStatus == ArmInstructionFetchStatus::kReady);
+    // The optional ARM9 policy must not deny ARM11 instruction fetch.
+    memory.setArm9Protection({0U, 4096ULL, true}, {true, true, false});
+    const auto arm11 = executeArmA32FetchedStep(8U, CpuTarget::kArm11, state, memory);
+    assert(arm11.fetchStatus == ArmInstructionFetchStatus::kReady);
     memory.clearArm9Protection();
 
     std::cout << "ARM bounded instruction fetch tests passed\n";
