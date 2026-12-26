@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 
 using namespace cyber3ds;
 
@@ -54,5 +55,17 @@ int main() {
     assert(region.baseAddress == beforeInvalidKind.baseAddress);
     assert(region.visibleSizeBytes == beforeInvalidKind.visibleSizeBytes);
     assert(region.physicalSizeBytes == beforeInvalidKind.physicalSizeBytes);
+    // Reserved bits and invalid size encodings must not alter a valid window.
+    const Arm946TcmRegion stable = region;
+    for (std::uint32_t value : {0xFFFFF040U, 0xFFFFF000U, 0xFFFFF004U, 0xFFFFF030U}) {
+        const auto status = configureArm946TcmRegion(value, 4096U,
+                Arm946TcmKind::kData, region);
+        assert(status != Arm946TcmRegionStatus::kConfigured);
+        assert(region.kind == stable.kind);
+        assert(region.registerValue == stable.registerValue);
+        assert(region.baseAddress == stable.baseAddress);
+        assert(region.visibleSizeBytes == stable.visibleSizeBytes);
+        assert(region.physicalSizeBytes == stable.physicalSizeBytes);
+    }
     return 0;
 }
