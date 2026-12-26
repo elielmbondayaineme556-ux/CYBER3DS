@@ -70,7 +70,7 @@ inline bool mapCxiSegmentsWithStack(const CxiProcessImagePlan& plan,
         stackBacking.data == nullptr ||
         stackBacking.size != plan.stackSizeBytes ||
         static_cast<std::uint64_t>(stackBase) + plan.stackSizeBytes >
-            std::numeric_limits<std::uint32_t>::max())
+            0x100000000ULL)
         return false;
 
     const std::uint64_t stackEnd =
