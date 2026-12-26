@@ -361,12 +361,26 @@ int main() {
     assert(cp15Arm9Tcm.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[6U] == 0x00000020U);
 
+    // ARM946E-S Control Register c1,c0,0 is exposed as configured state.
+    configureArm946Cp15Control(state.cp15, 0x00010005U);
+    const auto cp15Arm9Control = executeArmA32UnifiedStep(
+            0xEE116F10U, CpuTarget::kArm9, state, memory); // MRC p15,0,r6,c1,c0,0
+    assert(cp15Arm9Control.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[6U] == 0x00010005U);
+
     configureArmCp15Identity(state.cp15, CpuTarget::kArm11, 0x410FB767U);
     const auto cp15Arm11Id = executeArmA32UnifiedStep(
             0xEE107F10U, CpuTarget::kArm11, state, memory); // MRC p15,0,r7,c0,c0,0
     assert(cp15Arm11Id.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
     assert(cp15Arm11Id.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[7U] == 0x410FB767U);
+
+    // ARM11 MPCore Control Register c1,c0,0 is separately configured.
+    configureArm11Cp15Control(state.cp15, 0x00054078U);
+    const auto cp15Arm11Control = executeArmA32UnifiedStep(
+            0xEE117F10U, CpuTarget::kArm11, state, memory); // MRC p15,0,r7,c1,c0,0
+    assert(cp15Arm11Control.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[7U] == 0x00054078U);
 
     configureArm11Cp15CacheType(state.cp15, 0x1D192992U);
     const auto cp15Arm11Cache = executeArmA32UnifiedStep(
