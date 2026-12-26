@@ -97,7 +97,8 @@ ArmBranchResult executeArmA32BranchLinkExchange(
     const bool targetThumb = (targetValue & 1U) != 0U;
     const std::uint32_t alignedTarget = targetThumb
             ? (targetValue & ~1U) : (targetValue & ~3U);
-    const std::uint32_t linkAddress = (instructionAddress + 4U) | (targetThumb ? 1U : 0U);
+    // A32 BLX returns to A32 regardless of the destination instruction set.
+    const std::uint32_t linkAddress = instructionAddress + 4U;
     if (!writeArmRegister(state, 14U, linkAddress))
         return {ArmBranchStatus::kLinkAddressOutOfRange, 0U};
     state.registers[kArmProgramCounter] = alignedTarget;
