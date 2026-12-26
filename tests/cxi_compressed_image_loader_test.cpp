@@ -53,6 +53,11 @@ int main() {
         0x200000,0x101000,ArmInstructionSetState::kA32,bus,cpu,exceptions)
         == CxiSessionStatus::kInvalidEntry);
     assert(cpu.registers[kArmProgramCounter]==savedPc);
+    // A stack overlapping the code must not replace the active session.
+    assert(prepareCxiSession(plan,backing,{stack.data(),stack.size()},
+        0x100000,0x100000,ArmInstructionSetState::kA32,bus,cpu,exceptions)
+        == CxiSessionStatus::kInvalidMapping);
+    assert(cpu.registers[kArmProgramCounter]==savedPc);
     dest.fill(0x55);
     plan.segments[0].byteSize=20;
     assert(loadCompressedCxiImage(plan,reader,packed.data(),packed.size(),
