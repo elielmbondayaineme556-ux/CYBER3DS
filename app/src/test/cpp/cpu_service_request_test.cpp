@@ -129,6 +129,22 @@ int main() {
     CxiArmInterruptRunResult actualRun{};
     actualRun.contextStatus = CxiArmProcessContextStatus::kReady;
     actualRun.execution = actualSvc;
+    // An invalid saved processor mode must be rejected before the
+    // host callback runs or the live guest context is changed.
+    auto invalidReturnProcess = actualProcess;
+    auto invalidReturnExceptions = guestExceptions;
+    auto* invalidSvcBank = exceptionBank(invalidReturnExceptions.banks, 0x13U);
+    assert(invalidSvcBank != nullptr);
+    invalidSvcBank->spsr = 0x00U;
+    const auto beforeInvalidReturnCpu = invalidReturnProcess.cpu;
+    const auto invalidReturn = dispatchAndResumeCxiArmSvcService(
+        actualRun, invalidReturnProcess, invalidReturnExceptions,
+        instructionBus, adapter, 0x42U);
+    assert(invalidReturn.status == CxiArmSvcServiceStatus::kServiceRequestRejected);
+    assert(calls == 3);
+    assert(invalidReturnProcess.cpu.registers == beforeInvalidReturnCpu.registers);
+    assert(invalidReturnProcess.cpu.cpsr == beforeInvalidReturnCpu.cpsr);
+
     // Dispatch the service and resume the saved user context as one
     // guarded operation. The host callback runs exactly once.
     const auto actualDispatch = dispatchAndResumeCxiArmSvcService(
