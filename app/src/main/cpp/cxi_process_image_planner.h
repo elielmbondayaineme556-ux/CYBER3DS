@@ -37,10 +37,10 @@ inline std::uint32_t readCxiPlanLe32(const std::uint8_t* p) noexcept {
 }
 
 // Metadata-only virtual layout validation. It allocates no memory and creates
-// no process. Compressed .code is rejected until a verified decoder exists.
+// no process. Compressed code requires an explicitly supplied decoded size.
 inline CxiProcessPlanStatus planReadableCxiProcess(
         const CxiExecutableViews& executable,
-        CxiProcessImagePlan& out) noexcept {
+        CxiProcessImagePlan& out, std::uint64_t decodedCodeBytes = 0U) noexcept {
     constexpr std::uint64_t kPageSize = 0x1000U;
     if (!executable.code.valid() ||
         !executable.exHeader.systemControlInfo.valid() ||
@@ -53,7 +53,7 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
 
     CxiProcessImagePlan candidate{};
     candidate.compressedCode = (sci[0x0DU] & 0x01U) != 0U;
-    if (candidate.compressedCode)
+    if (candidate.compressedCode && decodedCodeBytes == 0U)
         return CxiProcessPlanStatus::kUnsupportedCompressedCode;
 
     constexpr std::array<std::size_t, 3U> kOffsets{{0x10U, 0x20U, 0x30U}};
@@ -104,7 +104,7 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
         }
     }
 
-    if (codeBytes != executable.code.sizeBytes())
+    if (codeBytes != (candidate.compressedCode ? decodedCodeBytes : executable.code.sizeBytes()))
         return CxiProcessPlanStatus::kCodeSizeMismatch;
 
     candidate.stackSizeBytes = readCxiPlanLe32(sci.data() + 0x1CU);
