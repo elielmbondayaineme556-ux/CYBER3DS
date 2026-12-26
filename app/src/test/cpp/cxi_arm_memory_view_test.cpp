@@ -59,10 +59,18 @@ int main() {
     CxiArmMemoryView runnableView(runnable, code.data(), code.size(),
                                   runStack.data(), runStack.size(), 0x400000U);
     assert(runnableView.valid());
+    CxiArmProcessContext processContext{};
+    assert(initializeCxiArmProcessContext(runnable, runnableView, 0x300000U,
+        ArmInstructionSetState::kA32, processContext) ==
+        CxiArmProcessContextStatus::kReady);
+    assert(processContext.ready);
+    assert(processContext.cpu.registers[kArmProgramCounter] == 0x300000U);
+    assert(processContext.cpu.registers[kArmStackPointer] == 0x400020U);
     ArmCpuState runState{};
     const auto runResult = runCxiArmEntry(runnable, runnableView, 0x300000U,
         ArmInstructionSetState::kA32, runState, 1U);
     assert(runResult.entryStatus == CxiArmEntryStatus::kReady);
+    assert(runResult.contextStatus == CxiArmProcessContextStatus::kReady);
     assert(runResult.stackInitialized && runResult.ran);
     assert(runState.registers[kArmStackPointer] == 0x400020U);
     CxiArmMemoryView noStackView(runnable, code.data(), code.size());
@@ -70,8 +78,10 @@ int main() {
     const auto noStackResult = runCxiArmEntry(runnable, noStackView,
         0x300000U, ArmInstructionSetState::kA32, noStackState, 1U);
     assert(noStackResult.entryStatus == CxiArmEntryStatus::kReady);
+    assert(noStackResult.contextStatus == CxiArmProcessContextStatus::kStackNotProvided);
     assert(noStackResult.stackStatus == ArmStackInitStatus::kNotProvided);
     assert(!noStackResult.stackInitialized && !noStackResult.ran);
+    assert(noStackState.registers[kArmProgramCounter] == 0U);
     image.segments[1].virtualAddress = 0x100000;
     CxiArmMemoryView overlap(image, bytes.data(), bytes.size());
     assert(!overlap.valid());
