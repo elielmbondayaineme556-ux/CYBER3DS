@@ -3,7 +3,7 @@
 #include "arm_tcm_access.h"
 
 namespace cyber3ds {
-// Experimental read-only routing adapter. The caller supplies CP15 enable
+// Experimental read routing adapter. The caller supplies CP15 enable
 // state and keeps the bus and TCM views alive. Not yet wired into the CPU.
 class ArmTcmBusReadView final {
 public:
