@@ -116,6 +116,17 @@ static void testLoadedImageExecution() {
     assert(initializeArmStack(stackState, bus, 0x6000U) ==
            ArmStackInitStatus::kReady);
     assert(stackState.registers[kArmStackPointer] == 0x6000U);
+    // Failed stack initialization must not alter the existing CPU state.
+    const ArmCpuState savedStackState = stackState;
+    assert(initializeArmStack(stackState, bus, 0x5FFCU) ==
+           ArmStackInitStatus::kUnalignedStackTop);
+    assert(stackState.registers == savedStackState.registers);
+    assert(initializeArmStack(stackState, bus, 0x7000U) ==
+           ArmStackInitStatus::kInvalidStackRange);
+    assert(stackState.registers == savedStackState.registers);
+    assert(initializeArmStack(stackState, bus, 0U) ==
+           ArmStackInitStatus::kInvalidStackRange);
+    assert(stackState.registers == savedStackState.registers);
     assert(bus.write32(0x5FFCU, 0x53544143U));
     std::uint32_t stackWord = 0U;
     assert(bus.read32(0x5FFCU, stackWord) && stackWord == 0x53544143U);
