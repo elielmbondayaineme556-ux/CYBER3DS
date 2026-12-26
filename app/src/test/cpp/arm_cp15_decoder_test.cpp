@@ -50,6 +50,21 @@ int main() {
             }
         }
     }
+    // Check the complete register selector space independently of opcode fields.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        for (unsigned crn = 0; crn < 16; ++crn) {
+            for (unsigned rd = 0; rd < 16; ++rd) {
+                for (unsigned crm = 0; crm < 16; ++crm) {
+                    const std::uint32_t word = 0xEE100F10U |
+                        (crn << 16U) | (rd << 12U) | crm;
+                    const auto decoded = decodeArmCp15Transfer(word, target);
+                    assert(decoded.status == ArmCp15DecodeStatus::kDecoded);
+                    assert(decoded.crn == crn && decoded.rd == rd && decoded.crm == crm);
+                    assert(decoded.opcode1 == 0U && decoded.opcode2 == 0U);
+                }
+            }
+        }
+    }
     // Fixed encoding bits and coprocessor number must not be accepted when altered.
     constexpr std::uint32_t valid = 0xEE112F10U;
     for (unsigned bit = 0; bit < 4; ++bit) {
