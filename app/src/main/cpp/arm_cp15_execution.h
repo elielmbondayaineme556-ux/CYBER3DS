@@ -32,7 +32,7 @@ void configureArm11Cp15CacheType(ArmCp15State& cp15,
 void configureArm11Cp15TlbType(ArmCp15State& cp15,
                                std::uint32_t tlbType) noexcept;
 
-// Supports only documented read-only identity/TLB-type registers. All other
+// Supports only documented, configured read-only CP15 metadata registers. All other
 // operations remain unsupported until their exact target semantics are modeled.
 ArmCp15ExecutionResult executeArmCp15Transfer(
         const DecodedArmCp15Transfer& transfer, CpuTarget target,
