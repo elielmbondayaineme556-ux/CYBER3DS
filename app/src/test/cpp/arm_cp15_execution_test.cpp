@@ -55,6 +55,7 @@ int main() {
 
     // User mode cannot access CP15.
     cpu.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kUser);
+    transfer = decodeArmCp15Transfer(0xEE102F10U, CpuTarget::kArm9); // AL, not EQ
     result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
     assert(result.status == ArmCp15ExecutionStatus::kPrivilegeViolation);
 
