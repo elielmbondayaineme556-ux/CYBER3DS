@@ -2,6 +2,7 @@
 #include "cxi_arm_entry.h"
 #include "arm_mixed_program_run.h"
 #include "arm_stack_init.h"
+#include "arm_interrupt_program_run.h"
 
 namespace cyber3ds {
 // Bounded prototype only: no kernel or full game launch.
