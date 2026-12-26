@@ -53,6 +53,10 @@ int main() {
     std::array<std::uint8_t, 4> code{{0x00U, 0x00U, 0xA0U, 0xE1U}}; // MOV R0,R0
     CxiLoadedProcessImage runnable{};
     runnable.segments[0] = {0x300000U, 4U, 0U};
+    // Empty segments still carry the cumulative image offset expected by
+    // CxiArmMemoryView's contiguous-layout validation.
+    runnable.segments[1].imageOffsetBytes = 4U;
+    runnable.segments[2].imageOffsetBytes = 4U;
     runnable.codeBytes = code.size();
     runnable.bssOffsetBytes = code.size();
     std::array<std::uint8_t, 32> runStack{};
