@@ -74,3 +74,16 @@ Le 26 décembre 2026, la régression CP15 (run 51959701992) et 20 autres workflo
 - [Compatibilité parallèle](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51959701344) : terminée avec succès.
 
 Ces résultats concernent le commit indiqué, pas les modifications ultérieures. Ils ne constituent pas une validation sur téléphone ni une preuve de fonctionnement d'un jeu. La MMU et les écritures CP15 restent à implémenter et à valider.
+
+## 9. Prochaine tranche : contrat de gestion mémoire
+
+Avant de modifier le bus, séparer explicitement les responsabilités :
+
+- ARM9 : protection mémoire propre au profil ARM946E-S, sans lui attribuer la MMU ARM11.
+- ARM11 : traduction d'adresses et permissions propres au profil ARMv6K.
+- Bus : accès physiques et limites des banques ; ne pas confondre erreur de bus et faute de traduction.
+- CPU : propagation des fautes vers les exceptions appropriées, sans modifier les registres lors d'un accès refusé.
+
+Critères de validation prévus : accès autorisé et refusé, limites de banques, isolation des deux profils, état CPU préservé en cas de faute, puis intégration avec le chemin d'exécution existant. Les valeurs de reset et les masques doivent être documentés avant toute activation des écritures CP15.
+
+Ce contrat est une préparation de travail, pas une implémentation de la MMU. Aucun nouveau support de jeu n'est revendiqué.
