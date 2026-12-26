@@ -65,7 +65,7 @@ inline bool mapCxiSegmentsWithStack(const CxiProcessImagePlan& plan,
         CxiSegmentBacking stackBacking, std::uint32_t stackBase,
         ArmMemoryBus& out) noexcept {
     if (plan.stackSizeBytes == 0U ||
-        (plan.stackSizeBytes & 0x07U) != 0U ||
+        (plan.stackSizeBytes & 0x0FU) != 0U ||
         (stackBase & 0xFFFU) != 0U ||
         stackBacking.data == nullptr ||
         stackBacking.size != plan.stackSizeBytes ||
