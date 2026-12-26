@@ -68,7 +68,7 @@ public:
             offset > length_ || count > static_cast<std::uint64_t>(length_) - offset ||
             (length != 0U && destination == nullptr)) return false;
         if (length != 0U)
-            std::memcpy(destination, data_ + static_cast<std::size_t>(offset), length);
+            std::memmove(destination, data_ + static_cast<std::size_t>(offset), length);
         return true;
     }
 
