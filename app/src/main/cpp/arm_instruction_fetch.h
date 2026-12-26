@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arm_unified_step.h"
+#include "arm_tcm_bus_view.h"
 
 #include <cstdint>
 
@@ -24,5 +25,12 @@ struct ArmFetchedStepResult {
 ArmFetchedStepResult executeArmA32FetchedStep(
         std::uint32_t instructionAddress, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
+
+// Experimental fetch-only TCM path. Data transfers during execution still
+// use the ordinary bus; this is not a complete TCM CPU integration.
+ArmFetchedStepResult executeArmA32TcmFetchedStep(
+        std::uint32_t instructionAddress, CpuTarget target,
+        ArmCpuState& state, ArmMemoryBus& memory,
+        const ArmTcmBusReadView& fetchView) noexcept;
 
 }  // namespace cyber3ds
