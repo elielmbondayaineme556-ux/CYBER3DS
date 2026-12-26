@@ -26,6 +26,14 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                 ArmExecutionStatus::kInvalidInstruction,
                 ArmMemoryTransferStatus::kUnsupportedEncoding, 0U, 0U};
     }
+    // CP15 transfer encodings in the unconditional space are not supported
+    // by this decoder. Do not reinterpret them as ordinary data processing.
+    if (cp15.status == ArmCp15DecodeStatus::kInvalidCondition) {
+        return {ArmUnifiedStepKind::kCoprocessorTransfer,
+                ArmDecodeStatus::kUnsupportedEncoding,
+                ArmExecutionStatus::kInvalidInstruction,
+                ArmMemoryTransferStatus::kUnsupportedEncoding, 0U, 0U};
+    }
     if (cp15.status == ArmCp15DecodeStatus::kDecoded) {
         if (!evaluateArmConditionForState(cp15.condition, state)) {
             return {ArmUnifiedStepKind::kCoprocessorTransfer,
