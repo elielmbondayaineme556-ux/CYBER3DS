@@ -61,6 +61,13 @@ int main() {
     assert(runResult.entryStatus == CxiArmEntryStatus::kReady);
     assert(runResult.stackInitialized && runResult.ran);
     assert(runState.registers[kArmStackPointer] == 0x400020U);
+    CxiArmMemoryView noStackView(runnable, code.data(), code.size());
+    ArmCpuState noStackState{};
+    const auto noStackResult = runCxiArmEntry(runnable, noStackView,
+        0x300000U, ArmInstructionSetState::kA32, noStackState, 1U);
+    assert(noStackResult.entryStatus == CxiArmEntryStatus::kReady);
+    assert(noStackResult.stackStatus == ArmStackInitStatus::kNotProvided);
+    assert(!noStackResult.stackInitialized && !noStackResult.ran);
     image.segments[1].virtualAddress = 0x100000;
     CxiArmMemoryView overlap(image, bytes.data(), bytes.size());
     assert(!overlap.valid());
