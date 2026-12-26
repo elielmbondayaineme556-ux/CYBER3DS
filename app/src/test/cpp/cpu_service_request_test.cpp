@@ -1,4 +1,5 @@
 #include "cpu_service_request.h"
+#include "cxi_arm_svc_service.h"
 #include <cassert>
 using namespace cyber3ds;
 static bool handle(const std::uint8_t* p, std::size_t n, void* ctx) noexcept {
@@ -60,5 +61,41 @@ int main() {
     const auto invalidRegisters = cpu.registers;
     assert(submitCpuServiceRequest(cpu, bus, adapter) == ServiceDispatchStatus::kInvalidName);
     assert(calls == 2 && cpu.registers == invalidRegisters && cpu.cpsr == 0x30U);
+
+    // SVC-to-service handoff is gated by the yielded SVC event, process
+    // readiness, the configured prototype immediate, and Supervisor mode.
+    ram[0] = 's';
+    cpu.registers[0] = 0; cpu.registers[1] = 4; cpu.registers[2] = 2;
+    cpu.cpsr = 0x13U;
+    CxiArmProcessContext process{};
+    process.ready = true;
+    process.cpu = cpu;
+    CxiArmInterruptRunResult svcRun{};
+    svcRun.contextStatus = CxiArmProcessContextStatus::kReady;
+    svcRun.execution.status = ArmInterruptRunStatus::kSoftwareInterrupt;
+    svcRun.execution.lastStepStatus = ArmInterruptStepStatus::kSoftwareInterruptTaken;
+    svcRun.execution.lastSoftwareInterruptImmediate = 0x42U;
+    const auto wrongImmediate = dispatchCxiArmSvcService(
+        svcRun, process, bus, adapter, 0x43U);
+    assert(wrongImmediate.status == CxiArmSvcServiceStatus::kUnexpectedImmediate);
+    assert(calls == 2);
+    const auto dispatched = dispatchCxiArmSvcService(
+        svcRun, process, bus, adapter, 0x42U);
+    assert(dispatched.status == CxiArmSvcServiceStatus::kServiceRequestDispatched);
+    assert(dispatched.serviceStatus == ServiceDispatchStatus::kDispatched);
+    assert(calls == 3);
+    auto nonSvcRun = svcRun;
+    nonSvcRun.execution.status = ArmInterruptRunStatus::kCycleLimitReached;
+    assert(dispatchCxiArmSvcService(nonSvcRun, process, bus, adapter, 0x42U).status ==
+           CxiArmSvcServiceStatus::kNotSoftwareInterrupt);
+    auto unreadyProcess = process;
+    unreadyProcess.ready = false;
+    assert(dispatchCxiArmSvcService(svcRun, unreadyProcess, bus, adapter, 0x42U).status ==
+           CxiArmSvcServiceStatus::kProcessNotReady);
+    auto wrongModeProcess = process;
+    wrongModeProcess.cpu.cpsr = 0x10U;
+    assert(dispatchCxiArmSvcService(svcRun, wrongModeProcess, bus, adapter, 0x42U).status ==
+           CxiArmSvcServiceStatus::kWrongProcessorMode);
+    assert(calls == 3);
     return 0;
 }
