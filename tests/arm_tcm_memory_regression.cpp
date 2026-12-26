@@ -8,7 +8,7 @@ using namespace cyber3ds;
 int main() {
     Arm946TcmRegion region{};
     // 8 KiB visible window, backed by 4 KiB of physical storage.
-    assert(configureArm946TcmRegion(0x2000000AU, 4096U,
+    assert(configureArm946TcmRegion(0x20000008U, 4096U,
            Arm946TcmKind::kData, region) == Arm946TcmRegionStatus::kConfigured);
     assert(region.visibleSizeBytes == 8192U);
     std::array<std::uint8_t, 4096> backing{};
