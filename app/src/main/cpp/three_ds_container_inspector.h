@@ -118,6 +118,9 @@ inline ThreeDsContainerStatus inspectNcchHeader(const std::uint8_t* bytes,
         return ThreeDsContainerStatus::kPartitionOutOfBounds;
 
     info.exHeaderSizeBytes = readThreeDsLe32(bytes + 0x180U);
+    // NCCH ExHeader metadata has a fixed maximum size of 0x400 bytes.
+    if (info.exHeaderSizeBytes > 0x400U)
+        return ThreeDsContainerStatus::kInvalidSection;
     const std::uint64_t exeOffset = readThreeDsLe32(bytes + 0x1A0U);
     const std::uint64_t exeSize = readThreeDsLe32(bytes + 0x1A4U);
     const std::uint64_t romOffset = readThreeDsLe32(bytes + 0x1B0U);
