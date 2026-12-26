@@ -1777,6 +1777,14 @@ jobs:
             -o /tmp/cyber3ds-cia-inspector-test
           /tmp/cyber3ds-cia-inspector-test
 
+      - name: Test readable CXI image preparation
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \\
+            -Iapp/src/main/cpp \\
+            app/src/test/cpp/cxi_executable_inspector_test.cpp \\
+            -o /tmp/cyber3ds-cxi-preparation-test
+          /tmp/cyber3ds-cxi-preparation-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
