@@ -31,4 +31,22 @@ ArmFetchedStepResult executeArmA32FetchedStep(
             executeArmA32UnifiedStep(instructionWord, target, state, memory)};
 }
 
+ArmFetchedStepResult executeArmA32TcmFetchedStep(
+        std::uint32_t instructionAddress, CpuTarget target,
+        ArmCpuState& state, ArmMemoryBus& memory,
+        const ArmTcmBusReadView& fetchView) noexcept {
+    if ((instructionAddress & 3U) != 0U) {
+        return {ArmInstructionFetchStatus::kUnalignedAddress,
+                instructionAddress, 0U, emptyStep()};
+    }
+    std::uint32_t instructionWord = 0U;
+    if (!fetchView.fetchA32(instructionAddress, instructionWord)) {
+        return {ArmInstructionFetchStatus::kMemoryOutOfRange,
+                instructionAddress, 0U, emptyStep()};
+    }
+    return {ArmInstructionFetchStatus::kReady, instructionAddress,
+            instructionWord,
+            executeArmA32UnifiedStep(instructionWord, target, state, memory)};
+}
+
 }  // namespace cyber3ds
