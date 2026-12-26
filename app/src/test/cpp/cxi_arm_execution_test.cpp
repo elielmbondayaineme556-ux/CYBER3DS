@@ -85,6 +85,14 @@ static void testLoadedImageExecution() {
     ArmMemoryBus bus(nullptr, 0);
     assert(mapCxiSegmentsWithStack(plan, backing,
         {stack.data(), stack.size()}, 0x5000U, bus));
+    // Reject stack mappings that overlap a loaded segment or have the wrong
+    // backing size; the previously constructed bus remains usable.
+    ArmMemoryBus overlappingStackBus(nullptr, 0U);
+    assert(!mapCxiSegmentsWithStack(plan, backing,
+        {stack.data(), stack.size()}, 0x3000U, overlappingStackBus));
+    ArmMemoryBus undersizedStackBus(nullptr, 0U);
+    assert(!mapCxiSegmentsWithStack(plan, backing,
+        {stack.data(), stack.size() - 1U}, 0x7000U, undersizedStackBus));
     ArmCpuState stackState{};
     assert(initializeArmStack(stackState, bus, 0x6000U) ==
            ArmStackInitStatus::kReady);
