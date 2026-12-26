@@ -83,9 +83,13 @@ ArmBranchResult executeArmA32BranchLinkExchange(
         CpuTarget target, ArmCpuState& state) noexcept {
     if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
         return {ArmBranchStatus::kUnsupportedTarget, 0U};
-    if ((word & 0x0FFFFFF0U) != 0x012FFF30U ||
-        (word >> 28U) != 0x0FU)
+    if ((word & 0x0FFFFFF0U) != 0x012FFF30U)
         return {ArmBranchStatus::kInvalidEncoding, 0U};
+    const auto condition = static_cast<std::uint8_t>(word >> 28U);
+    if (condition == 0x0FU)
+        return {ArmBranchStatus::kInvalidCondition, 0U};
+    if (!evaluateArmConditionForState(condition, state))
+        return {ArmBranchStatus::kConditionFailed, 0U};
     if (instructionAddress > 0xFFFFFFFBU)
         return {ArmBranchStatus::kLinkAddressOutOfRange, 0U};
 
