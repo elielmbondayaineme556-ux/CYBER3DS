@@ -148,6 +148,13 @@ inline ThreeDsContainerStatus inspectNcchHeader(const std::uint8_t* bytes,
                               info.contentSizeBytes))
             return ThreeDsContainerStatus::kInvalidSection;
     }
+    // The NCCH header itself occupies [0, 0x200), and the ExHeader
+    // immediately follows it. File-system sections must begin after both.
+    const std::uint64_t sectionDataStart = 0x200U + info.exHeaderSizeBytes;
+    if ((info.exeFsSizeBytes != 0U && info.exeFsOffsetBytes < sectionDataStart) ||
+        (info.romFsSizeBytes != 0U && info.romFsOffsetBytes < sectionDataStart))
+        return ThreeDsContainerStatus::kInvalidSection;
+
     if (info.exeFsSizeBytes != 0U && info.romFsSizeBytes != 0U &&
         info.exeFsOffsetBytes < info.romFsOffsetBytes + info.romFsSizeBytes &&
         info.romFsOffsetBytes < info.exeFsOffsetBytes + info.exeFsSizeBytes)
