@@ -32,5 +32,19 @@ int main() {
            Arm946TcmKind::kInstruction, region) == Arm946TcmRegionStatus::kInstructionBaseMustBeZero);
     assert(configureArm946TcmRegion(0x00000008U, 4096U,
            Arm946TcmKind::kInstruction, region) == Arm946TcmRegionStatus::kConfigured);
+    // Failed configuration must leave the previous valid region intact.
+    const Arm946TcmRegion saved = region;
+    assert(configureArm946TcmRegion(0x00000000U, 4096U,
+           Arm946TcmKind::kInstruction, region) == Arm946TcmRegionStatus::kInvalidSizeEncoding);
+    assert(region.registerValue == saved.registerValue);
+    assert(region.baseAddress == saved.baseAddress);
+    assert(region.visibleSizeBytes == saved.visibleSizeBytes);
+    assert(region.physicalSizeBytes == saved.physicalSizeBytes);
+    assert(region.kind == saved.kind);
+    // Check a window ending at the top of the 32-bit address space.
+    assert(configureArm946TcmRegion(0xFFFFF006U, 4096U,
+           Arm946TcmKind::kData, region) == Arm946TcmRegionStatus::kConfigured);
+    assert(region.contains(0xFFFFFFFFU, 1U));
+    assert(!region.contains(0xFFFFFFFFU, 2U));
     return 0;
 }
