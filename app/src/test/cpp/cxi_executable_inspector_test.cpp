@@ -1,4 +1,4 @@
-#include "cxi_executable_inspector.h"
+#include "cxi_image_preparation.h"
 
 #include <array>
 #include <cassert>
@@ -55,6 +55,34 @@ int main() {
            CxiExecutableStatus::kHeaderReadFailure);
     assert(views.code.valid());
     assert(views.code.baseOffset() == preservedBase);
+
+    // End-to-end staging of a synthetic, already-readable executable.
+    putLe32(bytes.data() + 0x210U, 0x00100000U);
+    putLe32(bytes.data() + 0x214U, 1U);
+    putLe32(bytes.data() + 0x218U, 4U);
+    putLe32(bytes.data() + 0x21CU, 0x1000U);
+    std::array<std::uint8_t, 4U> scratch{};
+    std::array<std::uint8_t, 4U> destination{};
+    CxiPreparationResult prepared{};
+    assert(prepareReadableCxiImage(partition, scratch.data(), scratch.size(),
+                                  destination.data(), destination.size(), prepared) ==
+           CxiPreparationStatus::kPrepared);
+    assert((destination == std::array<std::uint8_t, 4U>{0x11U, 0x22U, 0x33U, 0x44U}));
+    const auto saved = destination;
+    const auto savedAddress = prepared.plan.segments[0].virtualAddress;
+    assert(prepareReadableCxiImage(truncated, scratch.data(), scratch.size(),
+                                  destination.data(), destination.size(), prepared) ==
+           CxiPreparationStatus::kInspectionFailed);
+    assert(destination == saved && prepared.plan.segments[0].virtualAddress == savedAddress);
+    assert(prepareReadableCxiImage(partition, scratch.data(), 1U,
+                                  destination.data(), destination.size(), prepared) ==
+           CxiPreparationStatus::kLoadingFailed);
+    assert(destination == saved && prepared.plan.segments[0].virtualAddress == savedAddress);
+    bytes[0x20DU] = 1U; // compressed code is not supported yet
+    assert(prepareReadableCxiImage(partition, scratch.data(), scratch.size(),
+                                  destination.data(), destination.size(), prepared) ==
+           CxiPreparationStatus::kPlanningFailed);
+    assert(destination == saved && prepared.plan.segments[0].virtualAddress == savedAddress);
 
     return 0;
 }
