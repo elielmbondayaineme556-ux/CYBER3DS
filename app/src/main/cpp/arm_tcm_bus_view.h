@@ -73,6 +73,11 @@ public:
                        bool dataEnabled) noexcept
         : bus_(bus), data_(data), dataEnabled_(dataEnabled) {}
 
+    bool canWrite32(std::uint32_t address) const noexcept {
+        const auto* selected = selectArmTcmRead(ArmTcmAccessKind::kData,
+                false, dataEnabled_, nullptr, data_, address, 4U);
+        return selected ? selected->contains(address, 4U) : bus_.canWrite32(address);
+    }
     bool write8(std::uint32_t address, std::uint8_t value) noexcept {
         const auto* selected = selectArmTcmRead(ArmTcmAccessKind::kData,
                 false, dataEnabled_, nullptr, data_, address, 1U);
