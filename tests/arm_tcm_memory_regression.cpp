@@ -88,5 +88,11 @@ int main() {
     assert(!topMemory.write(0xFFFFFFFFU, input, 2U));
     assert(!topMemory.read(0U, output, 1U));
     assert(backing == topSnapshot);
+    // Malformed public descriptors must not wrap the guest region end.
+    Arm946TcmRegion oversized = region;
+    oversized.visibleSizeBytes = UINT64_MAX;
+    assert(!oversized.contains(0x20000000U, 1U));
+    std::size_t offset = 0U;
+    assert(!oversized.resolvePhysicalOffset(0x20000000U, 1U, offset));
     return 0;
 }
