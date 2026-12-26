@@ -85,6 +85,11 @@ int main() {
     assert(mapCxiSegmentsWithStack(withStack, b, {stack.data(), stack.size()},
                                    0x8000U, bus));
     assert(bus.write8(0x8000U, 0xABU));
+    // Writable stack backing must not alias read-only code or rodata.
+    assert(!mapCxiSegmentsWithStack(withStack, b, b[0], 0x9000U, bus));
+    assert(!mapCxiSegmentsWithStack(withStack, b, b[1], 0x9000U, bus));
+    assert(!mapCxiSegmentsWithStack(withStack, b, b[2], 0x9000U, bus));
+    assert(bus.read8(0x8000U, value) && value == 0xABU);
     auto invalidStack = withStack;
     invalidStack.stackSizeBytes = 8U;
     assert(!mapCxiSegmentsWithStack(invalidStack, b, {stack.data(), 8U},
