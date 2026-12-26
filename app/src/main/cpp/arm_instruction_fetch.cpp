@@ -20,6 +20,12 @@ ArmFetchedStepResult executeArmA32FetchedStep(
                 instructionAddress, 0U, emptyStep()};
     }
 
+    // Only the ARM9 target uses this optional protection policy.
+    if (target == CpuTarget::kArm9 && !memory.canExecute(instructionAddress, 4U)) {
+        return {ArmInstructionFetchStatus::kMemoryOutOfRange,
+                instructionAddress, 0U, emptyStep()};
+    }
+
     std::uint32_t instructionWord = 0U;
     if (!memory.read32(instructionAddress, instructionWord)) {
         return {ArmInstructionFetchStatus::kMemoryOutOfRange,
