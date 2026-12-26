@@ -56,4 +56,41 @@ inline bool mapCxiSegments(const CxiProcessImagePlan& plan,
     return true;
 }
 
+ 
+// Maps the image segments and a caller-owned stack region into a fresh bus.
+// The stack base is explicit: this layer does not guess a platform virtual
+// address. Backing must remain alive for the lifetime of the returned bus.
+inline bool mapCxiSegmentsWithStack(const CxiProcessImagePlan& plan,
+        const std::array<CxiSegmentBacking, 3U>& backing,
+        CxiSegmentBacking stackBacking, std::uint32_t stackBase,
+        ArmMemoryBus& out) noexcept {
+    if (plan.stackSizeBytes == 0U ||
+        (plan.stackSizeBytes & 0x07U) != 0U ||
+        (stackBase & 0xFFFU) != 0U ||
+        stackBacking.data == nullptr ||
+        stackBacking.size != plan.stackSizeBytes ||
+        static_cast<std::uint64_t>(stackBase) + plan.stackSizeBytes >
+            std::numeric_limits<std::uint32_t>::max())
+        return false;
+
+    const std::uint64_t stackEnd =
+        static_cast<std::uint64_t>(stackBase) + plan.stackSizeBytes;
+    for (const auto& segment : plan.segments) {
+        if (segment.reservedBytes == 0U) continue;
+        const std::uint64_t segmentStart = segment.virtualAddress;
+        const std::uint64_t segmentEnd =
+            segmentStart + segment.reservedBytes;
+        if (stackBase < segmentEnd && segmentStart < stackEnd)
+            return false;
+    }
+
+    ArmMemoryBus candidate(nullptr, 0U);
+    if (!mapCxiSegments(plan, backing, candidate) ||
+        !candidate.mapBank(stackBacking.data, stackBacking.size,
+                          stackBase, true))
+        return false;
+    out = candidate;
+    return true;
+}
+
 } // namespace cyber3ds
