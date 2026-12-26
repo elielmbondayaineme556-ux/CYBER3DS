@@ -221,6 +221,8 @@ jobs:
             app/src/main/cpp/arm_condition_state.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -243,6 +245,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -269,6 +273,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -295,6 +301,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -327,6 +335,8 @@ jobs:
             app/src/main/cpp/input_port.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
             app/src/main/cpp/arm_cp15_decoder.cpp \
@@ -478,6 +488,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
             app/src/main/cpp/arm_cp15_decoder.cpp \
@@ -549,6 +561,8 @@ jobs:
             app/src/main/cpp/arm_data_processing.cpp \
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/arm_branch.cpp \
             app/src/main/cpp/arm_unified_step.cpp \
             app/src/main/cpp/arm_cp15_decoder.cpp \
@@ -571,6 +585,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -644,6 +660,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -699,6 +717,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -733,6 +753,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -767,6 +789,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -808,6 +832,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -842,6 +868,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -876,6 +904,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -910,6 +940,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -944,6 +976,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1034,6 +1068,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1177,6 +1213,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1212,6 +1250,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1247,6 +1287,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1281,6 +1323,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1315,6 +1359,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1349,6 +1395,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1383,6 +1431,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1417,6 +1467,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1451,6 +1503,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1485,6 +1539,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1519,6 +1575,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1553,6 +1611,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1588,6 +1648,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1623,6 +1685,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1658,6 +1722,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
@@ -1740,6 +1806,8 @@ jobs:
             app/src/main/cpp/arm_instruction_step.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
             app/src/main/cpp/arm_memory_transfer.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
             app/src/main/cpp/input_state.cpp \
             app/src/main/cpp/touch_input.cpp \
             app/src/main/cpp/input_snapshot.cpp \
