@@ -94,7 +94,9 @@ inline ThreeDsContainerStatus inspectNcsd(const std::uint8_t* bytes,
     return ThreeDsContainerStatus::kValid;
 }
 
-// Metadata-only NCCH parser for a partition buffer. Section offsets and sizes
+// Metadata-only NCCH parser for a partition buffer. It validates section boundaries
+// before exposing metadata; it does not decrypt or interpret section contents.
+// Section offsets and sizes
 // are expressed in 0x200-byte media units relative to the NCCH header.
 inline ThreeDsContainerStatus inspectNcchHeader(const std::uint8_t* bytes,
         std::size_t headerLength, std::uint64_t availableContentLength,
