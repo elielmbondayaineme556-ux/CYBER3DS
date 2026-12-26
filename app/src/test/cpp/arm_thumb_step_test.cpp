@@ -601,5 +601,34 @@ int main() {
     assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
     assert(state.registers[15] == 4U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kA32);
+    // Fetch and data accesses use separate TCM backing, not the bus.
+    Arm946TcmRegion ir{}, dr{};
+    assert(configureArm946TcmRegion(5U << 1U, 4096U,
+            Arm946TcmKind::kInstruction, ir) == Arm946TcmRegionStatus::kConfigured);
+    assert(configureArm946TcmRegion(0x10000000U | (5U << 1U), 4096U,
+            Arm946TcmKind::kData, dr) == Arm946TcmRegionStatus::kConfigured);
+    std::array<std::uint8_t, 4096U> ib{}, db{};
+    Arm946TcmMemory itcm(ib.data(), ib.size(), ir), dtcm(db.data(), db.size(), dr);
+    ArmTcmBusReadView reads(memory, &itcm, &dtcm, true, true);
+    ArmTcmBusWriteView writes(memory, &dtcm, true);
+    const std::uint8_t str[] = {0x08U, 0x60U}; // STR r0, [r1]
+    const std::uint8_t ldr[] = {0x0AU, 0x68U}; // LDR r2, [r1]
+    assert(itcm.write(0U, str, 2U));
+    assert(itcm.write(2U, ldr, 2U));
+    writeArmInstructionSetState(state, ArmInstructionSetState::kThumb);
+    state.registers[0] = 0x12345678U;
+    state.registers[1] = 0x10000020U;
+    const auto busBefore = bytes;
+    result = executeArmThumbTcmFetchedStep(0U, state, reads, writes);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[15] == 2U && bytes == busBefore);
+    result = executeArmThumbTcmFetchedStep(2U, state, reads, writes);
+    assert(result.executeStatus == ArmThumbExecuteStatus::kExecuted);
+    assert(state.registers[2] == 0x12345678U && state.registers[15] == 4U);
+    assert(bytes == busBefore);
+    const auto beforeFault = state;
+    result = executeArmThumbTcmFetchedStep(1U, state, reads, writes);
+    assert(result.fetchStatus == ArmThumbFetchStatus::kUnalignedAddress);
+    assert(state.registers[15] == beforeFault.registers[15]);
     return 0;
 }
