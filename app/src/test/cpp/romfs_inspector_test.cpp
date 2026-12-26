@@ -90,6 +90,14 @@ int main() {
     assert(file.dataSizeBytes == 0x10U);
     assert(file.nameOffsetInLevel3 == 0x62U + 0x20U);
 
+    // Record readers must reject caller-supplied table ranges outside Level-3.
+    RomFsInfo forgedDirectoryInfo = info;
+    forgedDirectoryInfo.tables[1].offsetBytes = UINT32_MAX;
+    assert(!readRomFsDirectoryRecord(section, forgedDirectoryInfo, 0U, directory));
+    RomFsInfo forgedFileInfo = info;
+    forgedFileInfo.tables[3].offsetBytes = UINT32_MAX;
+    assert(!readRomFsFileRecord(section, forgedFileInfo, 0U, file));
+
     const auto previousFileSize = file.dataSizeBytes;
     auto malformedName = image;
     put32(malformedName, 0x1000U + 0x62U + 0x1CU, 3U);
