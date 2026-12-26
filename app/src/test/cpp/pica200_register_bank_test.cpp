@@ -53,6 +53,31 @@ int main() {
     assert(registers[1] == 0x1234AB78U);
     assert(registers[2] == 0x00001234U);
 
+    // Batch application validates the entire stream before mutating state.
+    const std::array<std::uint32_t, 4U> validBatch{{
+        0xDEADBEEFU, 0x000F0000U, 0xCAFEBABEU, 0x000F0001U
+    }};
+    assert(bank.applyCommandStream(validBatch.data(), validBatch.size()));
+    assert(registers[0] == 0xDEADBEEFU);
+    assert(registers[1] == 0xCAFEBABEU);
+
+    const std::array<std::uint32_t, 4U> invalidTail{{
+        0x01020304U, 0x000F0000U, 0xAABBCCDDU, 0x000F0009U
+    }};
+    const auto before0 = registers[0];
+    const auto before1 = registers[1];
+    assert(!bank.applyCommandStream(invalidTail.data(), invalidTail.size()));
+    assert(registers[0] == before0 && registers[1] == before1);
+
+    const std::array<std::uint8_t, 8U> byteBatch{{
+        0x78U, 0x56U, 0x34U, 0x12U, 0x0FU, 0x00U, 0x00U, 0x00U
+    }};
+    assert(bank.applyCommandBytes(byteBatch.data(), byteBatch.size()));
+    assert(registers[0] == 0x12345678U);
+    const auto beforeBytes = registers[0];
+    assert(!bank.applyCommandBytes(byteBatch.data(), 7U));
+    assert(registers[0] == beforeBytes);
+
     Pica200RegisterBank nullBank(nullptr, 4U);
     assert(!nullBank.valid());
     assert(!nullBank.read(0U, value));
