@@ -74,12 +74,20 @@ int main() {
     assert(plan.totalReservedBytes == preservedTotal);
     putLe32(bytes.data() + 0x21CU, 0x1000U);
 
-    // Reject a segment whose page range would cross the 32-bit address space.
+    // A segment may end exactly at the exclusive 2^32 boundary.
     putLe32(bytes.data() + 0x210U, 0xFFFFF000U);
+    assert(planReadableCxiProcess(executable, plan) ==
+           CxiProcessPlanStatus::kValid);
+    assert(plan.segments[0].virtualAddress == 0xFFFFF000U);
+    assert(plan.segments[0].reservedBytes == 0x1000U);
+    assert(plan.totalReservedBytes == preservedTotal);
+    // But extending that segment beyond the address space remains invalid.
+    putLe32(bytes.data() + 0x214U, 2U);
     assert(planReadableCxiProcess(executable, plan) ==
            CxiProcessPlanStatus::kInvalidSegment);
     assert(plan.totalReservedBytes == preservedTotal);
     putLe32(bytes.data() + 0x210U, 0x00100000U);
+    putLe32(bytes.data() + 0x214U, 1U);
 
     // BSS must fit after initialized data in its reserved pages.
     putLe32(bytes.data() + 0x23CU, 1U);
