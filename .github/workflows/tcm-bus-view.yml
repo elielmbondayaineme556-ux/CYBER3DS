@@ -13,3 +13,6 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/arm_tcm_bus_view_test.cpp app/src/main/cpp/arm_tcm_region.cpp app/src/main/cpp/arm_tcm_memory.cpp app/src/main/cpp/arm_memory_bus.cpp app/src/main/cpp/input_port.cpp -o /tmp/tcm_bus_test
           /tmp/tcm_bus_test
+      - name: Compile experimental A32 TCM fetch integration
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp -c app/src/main/cpp/arm_instruction_fetch.cpp -o /tmp/arm_instruction_fetch.o
