@@ -9,7 +9,10 @@ namespace cyber3ds {
 class CxiArmMemoryView final {
 public:
     CxiArmMemoryView(const CxiLoadedProcessImage& image,
-                     std::uint8_t* bytes, std::size_t capacity) noexcept
+                     std::uint8_t* bytes, std::size_t capacity,
+                     std::uint8_t* stackBytes = nullptr,
+                     std::size_t stackSize = 0U,
+                     std::uint32_t stackBase = 0U) noexcept
         : bus_(nullptr, 0U) {
         if (!bytes || image.codeBytes == 0U || image.codeBytes > capacity ||
             image.bssOffsetBytes != image.codeBytes ||
@@ -66,13 +69,33 @@ public:
         // ArmMemoryBus is non-owning; assign a fully validated candidate.
         ArmMemoryBus candidate(bytes, text.byteSize, nullptr, 0U, text.virtualAddress, false);
         if (!candidate.mapBanksAtomically(banks, count)) return;
+        const bool stackRequested = stackBytes != nullptr || stackSize != 0U ||
+                                    stackBase != 0U;
+        if (stackRequested) {
+            if (stackBytes == nullptr || stackSize < 8U ||
+                (stackSize & 0x07U) != 0U || (stackBase & 0xFFFU) != 0U ||
+                static_cast<std::uint64_t>(stackBase) + stackSize >
+                    std::numeric_limits<std::uint32_t>::max() ||
+                stackSize - 1U > UINTPTR_MAX -
+                    reinterpret_cast<std::uintptr_t>(stackBytes))
+                return;
+            const std::uint64_t stackTop =
+                static_cast<std::uint64_t>(stackBase) + stackSize;
+            if ((stackTop & 0x07U) != 0U ||
+                !candidate.mapBank(stackBytes, stackSize, stackBase, true))
+                return;
+            stackTop_ = static_cast<std::uint32_t>(stackTop);
+        }
         bus_ = candidate;
         valid_ = true;
     }
     bool valid() const noexcept { return valid_; }
+    bool hasStack() const noexcept { return stackTop_ != 0U; }
+    std::uint32_t stackTop() const noexcept { return stackTop_; }
     ArmMemoryBus& bus() noexcept { return bus_; }
 private:
     ArmMemoryBus bus_;
     bool valid_{false};
+    std::uint32_t stackTop_{0U};
 };
 } // namespace cyber3ds
