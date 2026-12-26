@@ -94,5 +94,14 @@ int main() {
     assert(!oversized.contains(0x20000000U, 1U));
     std::size_t offset = 0U;
     assert(!oversized.resolvePhysicalOffset(0x20000000U, 1U, offset));
+    // Physical offset resolution must not overflow on very large widths.
+    assert(region.resolvePhysicalOffset(0x20000001U, 1U, offset));
+    assert(offset == 1U);
+    const auto savedOffset = offset;
+    assert(!region.resolvePhysicalOffset(0x20000001U, SIZE_MAX, offset));
+    assert(offset == savedOffset);
+    // A mirrored access crossing a physical boundary is not a contiguous span.
+    assert(!region.resolvePhysicalOffset(0x20000FFFU, 2U, offset));
+    assert(offset == savedOffset);
     return 0;
 }
