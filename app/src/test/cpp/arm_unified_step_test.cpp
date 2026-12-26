@@ -509,6 +509,20 @@ int main() {
     assert(userTaken.executionStatus == ArmExecutionStatus::kInvalidInstruction);
     assert(state.registers == beforeUserSkip);
 
+    // Unsupported unconditional CP15 encodings must not fall through to ALU.
+    const auto beforeInvalidCondition = state.registers;
+    const auto beforeInvalidCpsr = state.cpsr;
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        for (const std::uint32_t word : {0xFE107F10U, 0xFE007F10U}) {
+            const auto invalid = executeArmA32UnifiedStep(word, target, state, memory);
+            assert(invalid.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+            assert(invalid.decodeStatus == ArmDecodeStatus::kUnsupportedEncoding);
+            assert(invalid.executionStatus == ArmExecutionStatus::kInvalidInstruction);
+            assert(state.registers == beforeInvalidCondition);
+            assert(state.cpsr == beforeInvalidCpsr);
+        }
+    }
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
