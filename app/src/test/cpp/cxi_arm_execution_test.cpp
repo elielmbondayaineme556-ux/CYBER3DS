@@ -244,4 +244,12 @@ int main() {
     assert(bus.read8(0x5FFFU, byte) && byte == 0xBEU);
     assert(!bus.write8(0x6000U, 0U));
     assert(bus.read32(0x5FFCU, value) && value == 0xBEEFC3D4U);
+    // Write permission checks must agree with actual word writes.
+    assert(!bus.canWrite32(0x1000U));
+    assert(!bus.canWrite32(0x3000U));
+    assert(bus.canWrite32(0x5FFCU));
+    assert(!bus.canWrite32(0x5FFDU));
+    assert(!bus.canWrite32(0x6000U));
+    assert(!bus.canWrite32(0xFFFFFFFEU));
+    assert(bus.read32(0x5FFCU, value) && value == 0xBEEFC3D4U);
 }
