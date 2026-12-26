@@ -67,7 +67,11 @@ int main() {
     assert(bus.read8(0x5000U, value) && value == 0x33U);
     auto compressed = p;
     compressed.compressedCode = true;
-    assert(!mapCxiSegments(compressed, b, bus));
+    // Compression applies to the source file; staged backing is already decoded.
+    ArmMemoryBus compressedBus(nullptr, 0U);
+    assert(mapCxiSegments(compressed, b, compressedBus));
+    assert(compressedBus.read8(0x1000U, value) && value == 0x42U);
+    assert(!compressedBus.write8(0x1000U, 0U));
     assert(bus.read8(0x5000U, value) && value == 0x33U);
     // A valid final page may end exactly at the 32-bit address boundary.
     auto top = p;
