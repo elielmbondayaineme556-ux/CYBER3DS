@@ -1,0 +1,64 @@
+#include "pica200_register_bank.h"
+
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+
+int main() {
+    using namespace cyber3ds;
+    std::array<std::uint32_t, 4U> registers{{
+        0x11223344U, 0xAABBCCDDU, 0U, 0xFFFFFFFFU
+    }};
+    Pica200RegisterBank bank(registers.data(), registers.size());
+    assert(bank.valid());
+    assert(bank.size() == registers.size());
+
+    // Each mask bit selects one complete byte lane.
+    assert(bank.write({0U, 0x01U, 0x000000AAU}));
+    assert(registers[0] == 0x112233AAU);
+    assert(bank.write({0U, 0x02U, 0x0000BB00U}));
+    assert(registers[0] == 0x1122BBAAU);
+    assert(bank.write({0U, 0x04U, 0x00CC0000U}));
+    assert(registers[0] == 0x11CCBBAAU);
+    assert(bank.write({0U, 0x08U, 0xDD000000U}));
+    assert(registers[0] == 0xDDCCBBAAU);
+
+    // Combined masks update only selected byte lanes.
+    assert(bank.write({1U, 0x05U, 0x11223344U}));
+    assert(registers[1] == 0xAABB33DDU);
+    assert(bank.write({1U, 0x0AU, 0x55667788U}));
+    assert(registers[1] == 0x55BB77DDU);
+    assert(bank.write({1U, 0x0FU, 0x12345678U}));
+    assert(registers[1] == 0x12345678U);
+
+    // A zero mask is a valid no-op; reading is bounded.
+    assert(bank.write({2U, 0U, 0xDEADBEEFU}));
+    assert(registers[2] == 0U);
+    std::uint32_t value = 0U;
+    assert(bank.read(1U, value) && value == 0x12345678U);
+    assert(!bank.read(4U, value));
+    assert(!bank.write({4U, 0x0FU, 0U}));
+    assert(!bank.write({0U, 0x10U, 0U}));
+
+    // A decoded command list can feed the bank through a visitor.
+    const std::array<std::uint32_t, 4U> commandWords{{
+        0x0000ABCDU, 0x00010001U, 0x00001234U, 0x000F0002U
+    }};
+    assert(decodePica200CommandStream(
+        commandWords.data(), commandWords.size(),
+        [&bank](const Pica200RegisterWrite& write) {
+            return bank.write(write);
+        }));
+    assert(registers[1] == 0x1234ABCDU);
+    assert(registers[2] == 0x00001234U);
+
+    Pica200RegisterBank nullBank(nullptr, 4U);
+    assert(!nullBank.valid());
+    assert(!nullBank.read(0U, value));
+    assert(!nullBank.write({0U, 0x0FU, 1U}));
+    Pica200RegisterBank emptyBank(registers.data(), 0U);
+    assert(!emptyBank.valid());
+    assert(!emptyBank.write({0U, 0x0FU, 1U}));
+    return 0;
+}
