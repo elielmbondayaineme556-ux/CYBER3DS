@@ -62,6 +62,19 @@ int main() {
     assert(!wrapped.valid());
     assert(!wrapped.read(0x20000000U, output, 1U));
     assert(!wrapped.write(0x20000000U, input, 1U));
+    // All four mirrors of a 16 KiB window share the same 4 KiB backing.
+    Arm946TcmRegion mirrors{};
+    assert(configureArm946TcmRegion(0x2000000CU, 4096U,
+           Arm946TcmKind::kData, mirrors) == Arm946TcmRegionStatus::kConfigured);
+    Arm946TcmMemory mirrored(backing.data(), backing.size(), mirrors);
+    assert(mirrored.valid());
+    for (std::uint32_t i = 0U; i < 4U; ++i) {
+        assert(mirrored.write(0x20000020U + i * 4096U, input, 4U));
+        for (std::uint32_t j = 0U; j < 4U; ++j) {
+            assert(mirrored.read(0x20000020U + j * 4096U, output, 4U));
+            for (unsigned k = 0U; k < 4U; ++k) assert(output[k] == input[k]);
+        }
+    }
     // A top-of-address-space window must not wrap to address zero.
     Arm946TcmRegion top{};
     assert(configureArm946TcmRegion(0xFFFFF006U, 4096U,
