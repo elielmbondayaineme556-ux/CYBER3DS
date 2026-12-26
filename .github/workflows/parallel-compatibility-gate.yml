@@ -87,3 +87,5 @@ jobs:
           name: cyber3ds-parallel-gate-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+# PICA200 atomic batch validation included in graphics gate.
