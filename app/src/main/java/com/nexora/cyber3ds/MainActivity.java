@@ -108,7 +108,13 @@ public class MainActivity extends Activity {
         content.addView(refreshButton);
         statusInfo = new TextView(this);
         statusInfo.setTextSize(13);
-        statusInfo.setPadding(0, 8, 0, 8);
+        statusInfo.setPadding(dp(14), dp(12), dp(14), dp(12));
+        android.graphics.drawable.GradientDrawable statusBackground =
+                new android.graphics.drawable.GradientDrawable();
+        statusBackground.setColor(0xff17263a);
+        statusBackground.setCornerRadius(dp(14));
+        statusBackground.setStroke(dp(1), 0xff2c4566);
+        statusInfo.setBackground(statusBackground);
         content.addView(statusInfo);
         graphicsInfo = new TextView(this);
         graphicsInfo.setText("Test GPU non lancé. Il peut être démarré à la demande.");
