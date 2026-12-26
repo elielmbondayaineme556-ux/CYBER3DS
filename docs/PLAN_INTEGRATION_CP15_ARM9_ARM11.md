@@ -87,3 +87,9 @@ Avant de modifier le bus, séparer explicitement les responsabilités :
 Critères de validation prévus : accès autorisé et refusé, limites de banques, isolation des deux profils, état CPU préservé en cas de faute, puis intégration avec le chemin d'exécution existant. Les valeurs de reset et les masques doivent être documentés avant toute activation des écritures CP15.
 
 Ce contrat est une préparation de travail, pas une implémentation de la MMU. Aucun nouveau support de jeu n'est revendiqué.
+
+## 10. Vérification des tests d'écriture CP15
+
+Commit `e1c142a` : les tests de l'instruction MCR conditionnelle ignorée et de l'accès utilisateur refusé ont été ajoutés au test du dispatcher. La régression CP15 a réussi dans la CI. Les 20 autres workflows terminés ont également réussi ; la compilation Android et la porte de compatibilité parallèle étaient encore en cours lors de cette vérification.
+
+La prochaine implémentation doit isoler la protection ARM9 de la traduction ARM11 et conserver l'état CPU en cas de faute. Les tests ci-dessus ne valident pas une MMU ni un jeu commercial.
