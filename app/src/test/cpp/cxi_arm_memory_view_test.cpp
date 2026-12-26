@@ -96,6 +96,29 @@ int main() {
     assert(interruptRun.execution.completedCycles == 1U);
     assert(interruptRun.execution.executedInstructions == 1U);
     assert(interruptProcess.cpu.registers[kArmProgramCounter] == 0x300004U);
+
+    // Invalid budgets or missing line samples must not mutate a live context.
+    CxiArmProcessContext preservedProcess{};
+    preservedProcess.ready = true;
+    preservedProcess.cpu.registers[0] = 0x12345678U;
+    preservedProcess.cpu.registers[kArmProgramCounter] = 0x87654320U;
+    const ArmCpuState preservedCpu = preservedProcess.cpu;
+    const auto invalidInterruptRun = runCxiArmEntryWithInterrupts(
+        runnable, runnableView, 0x300000U, ArmInstructionSetState::kA32,
+        preservedProcess, interruptExceptions, nullptr, 0U, 1U, 0x800000U);
+    assert(invalidInterruptRun.contextStatus ==
+           CxiArmProcessContextStatus::kInvalidRunArguments);
+    assert(invalidInterruptRun.execution.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(!preservedProcess.ready || preservedProcess.cpu.registers[0] == 0x12345678U);
+    assert(preservedProcess.cpu.registers == preservedCpu.registers);
+    assert(preservedProcess.cpu.cpsr == preservedCpu.cpsr);
+
+    const auto invalidBudgetRun = runCxiArmEntryWithInterrupts(
+        runnable, runnableView, 0x300000U, ArmInstructionSetState::kA32,
+        preservedProcess, interruptExceptions, &quietLine, 1U, 0U, 0x800000U);
+    assert(invalidBudgetRun.contextStatus ==
+           CxiArmProcessContextStatus::kInvalidRunArguments);
+    assert(preservedProcess.cpu.registers == preservedCpu.registers);
     image.segments[1].virtualAddress = 0x100000;
     CxiArmMemoryView overlap(image, bytes.data(), bytes.size());
     assert(!overlap.valid());
