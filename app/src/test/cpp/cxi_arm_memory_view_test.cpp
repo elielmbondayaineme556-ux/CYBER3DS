@@ -1,5 +1,6 @@
 #include "cxi_arm_memory_view.h"
 #include "arm_stack_init.h"
+#include "cxi_arm_run.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
@@ -43,6 +44,23 @@ int main() {
     CxiArmMemoryView overflowingStack(image, bytes.data(), bytes.size(),
                                       stack.data(), stack.size(), 0xFFFFFFF0U);
     assert(!overflowingStack.valid());
+
+    // Exercise the actual bounded CXI entry path with a mapped stack.
+    std::array<std::uint8_t, 4> code{{0x00U, 0x00U, 0xA0U, 0xE1U}}; // MOV R0,R0
+    CxiLoadedProcessImage runnable{};
+    runnable.segments[0] = {0x300000U, 4U, 0U};
+    runnable.codeBytes = code.size();
+    runnable.bssOffsetBytes = code.size();
+    std::array<std::uint8_t, 32> runStack{};
+    CxiArmMemoryView runnableView(runnable, code.data(), code.size(),
+                                  runStack.data(), runStack.size(), 0x400000U);
+    assert(runnableView.valid());
+    ArmCpuState runState{};
+    const auto runResult = runCxiArmEntry(runnable, runnableView, 0x300000U,
+        ArmInstructionSetState::kA32, runState, 1U);
+    assert(runResult.entryStatus == CxiArmEntryStatus::kReady);
+    assert(runResult.stackInitialized && runResult.ran);
+    assert(runState.registers[kArmStackPointer] == 0x400020U);
     image.segments[1].virtualAddress = 0x100000;
     CxiArmMemoryView overlap(image, bytes.data(), bytes.size());
     assert(!overlap.valid());
