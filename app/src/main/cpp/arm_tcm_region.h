@@ -17,7 +17,8 @@ enum class Arm946TcmRegionStatus : std::uint8_t {
     kInvalidPhysicalSize = 3U,
     kBaseMisaligned = 4U,
     kInstructionBaseMustBeZero = 5U,
-    kDataBaseMustBeNonzero = 6U
+    kDataBaseMustBeNonzero = 6U,
+    kInvalidKind = 7U
 };
 
 // Decoded ARM946E-S CP15 c9,c1,0/1 region window. This describes address
