@@ -1,0 +1,9 @@
+name: Thumb exception adapter compile
+on: [push, pull_request]
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile adapter
+        run: g++ -std=c++17 -Wall -Wextra -Werror -c tests/arm_thumb_exception_step_compile.cpp -o /tmp/thumb-exception.o
