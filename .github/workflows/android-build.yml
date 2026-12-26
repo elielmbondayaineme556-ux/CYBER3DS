@@ -77,6 +77,7 @@ jobs:
             app/src/main/cpp/arm_cp15_decoder.cpp \
             app/src/main/cpp/arm_cp15_execution.cpp \
             app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition.cpp \
             app/src/test/cpp/arm_cp15_execution_test.cpp \
             -o /tmp/cyber3ds-arm-cp15-execution-test
           /tmp/cyber3ds-arm-cp15-execution-test
