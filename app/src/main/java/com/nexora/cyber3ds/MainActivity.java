@@ -216,6 +216,12 @@ public class MainActivity extends Activity {
         content.removeView(homebrewButton);
         content.addView(homebrewButton, 2);
         homebrewButton.setText("Ouvrir un fichier 3DSX");
+        TextView gameSupportNote = new TextView(this);
+        gameSupportNote.setText("Pour le moment : homebrews 3DSX uniquement. Les jeux commerciaux CCI/CIA/CXI, dont Monster Hunter Generations, ne sont pas encore pris en charge.");
+        gameSupportNote.setTextColor(0xffb8c8df);
+        gameSupportNote.setTextSize(13);
+        gameSupportNote.setPadding(dp(4), dp(4), dp(4), dp(10));
+        content.addView(gameSupportNote, content.indexOfChild(homebrewButton) + 1);
         // Keep technical details optional on small screens.
         Button detailsButton = new Button(this);
         detailsButton.setText("Afficher les détails de l’appareil");
