@@ -96,5 +96,6 @@ int main() {
     assert(writes.write32(0x20000FFEU, 0x44332211U));
     assert(view.read32(ArmTcmAccessKind::kData, 0x20000FFEU, value) && value == 0x44332211U);
     assert(view.read16(ArmTcmAccessKind::kData, 0x20000000U, half) && half == 0x4433U);
-    assert(view.read16(ArmTcmAccessKind::kData, 0x20001FFEU, half) == false);
+    assert(view.read16(ArmTcmAccessKind::kData, 0x20001FFEU, half));
+    assert(!view.read16(ArmTcmAccessKind::kData, 0x20001FFFU, half));
 }
