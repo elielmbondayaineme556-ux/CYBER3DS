@@ -41,6 +41,12 @@ int main() {
     assert(run.status==ArmInterruptRunStatus::kCycleLimitReached);
     assert(run.executedInstructions==1 && cpu.registers[0]==42);
     assert(cpu.registers[kArmProgramCounter]==0x100004);
+    // Execute a second synthetic A32 instruction: MOV r1, #7.
+    page[4]=0x07; page[5]=0x10; page[6]=0xa0; page[7]=0xe3;
+    auto second=runArmWithInterrupts(CpuTarget::kArm11,cpu,bus,exceptions,quiet,1,1,0);
+    assert(second.status==ArmInterruptRunStatus::kCycleLimitReached);
+    assert(second.executedInstructions==1 && cpu.registers[0]==42 && cpu.registers[1]==7);
+    assert(cpu.registers[kArmProgramCounter]==0x100008);
     // Reject an entry outside the code segment without changing CPU state.
     const auto savedPc=cpu.registers[kArmProgramCounter];
     assert(prepareCxiSession(plan,backing,{stack.data(),stack.size()},
