@@ -8,6 +8,11 @@ Arm946TcmMemory::Arm946TcmMemory(
     : backing_(backing), backingSize_(backingSize), region_(region) {}
 
 bool Arm946TcmMemory::valid() const noexcept {
+    Arm946TcmRegion canonical{};
+    if (configureArm946TcmRegion(region_.registerValue, region_.physicalSizeBytes,
+                                region_.kind, canonical) != Arm946TcmRegionStatus::kConfigured ||
+        canonical.baseAddress != region_.baseAddress ||
+        canonical.visibleSizeBytes != region_.visibleSizeBytes) return false;
     return backing_ != nullptr && backingSize_ != 0U &&
            static_cast<std::uint64_t>(backingSize_) ==
                region_.physicalSizeBytes &&
