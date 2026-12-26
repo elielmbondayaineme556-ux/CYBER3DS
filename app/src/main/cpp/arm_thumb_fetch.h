@@ -11,7 +11,8 @@ enum class ArmThumbFetchStatus : std::uint8_t {
     kReady = 0,
     kWrongInstructionSetState = 1,
     kUnalignedAddress = 2,
-    kMemoryOutOfRange = 3
+    kMemoryOutOfRange = 3,
+    kExecuteDenied = 4
 };
 
 struct ArmThumbFetchedInstruction {
