@@ -8,6 +8,7 @@ namespace cyber3ds {
 struct CxiArmRunResult {
     CxiArmEntryStatus entryStatus;
     bool ran;
+    bool stackInitialized;
     ArmStackInitStatus stackStatus;
     ArmMixedProgramRunResult execution;
 };
@@ -21,6 +22,7 @@ inline CxiArmRunResult runCxiArmEntry(
     if (!memory.hasStack()) return result;
     result.stackStatus = initializeArmStack(state, memory.bus(), memory.stackTop());
     if (result.stackStatus != ArmStackInitStatus::kReady) return result;
+    result.stackInitialized = true;
     result.execution = runArmMixedProgram(CpuTarget::kArm11, state, memory.bus(), maxSteps);
     result.ran = true;
     return result;
