@@ -27,4 +27,23 @@ constexpr bool arm9RegionContains(const Arm9ProtectionRegion& r,
     const std::uint64_t offset = static_cast<std::uint64_t>(address) - r.base;
     return offset < r.size && static_cast<std::uint64_t>(width) <= r.size - offset;
 }
+// Normalized permissions, independent of CP15 register encoding.
+enum class Arm9Access { Read, Write, Execute };
+struct Arm9Permissions {
+    bool read{false};
+    bool write{false};
+    bool execute{false};
+};
+constexpr bool arm9RegionAllows(const Arm9ProtectionRegion& region,
+                                const Arm9Permissions& permissions,
+                                std::uint32_t address, std::uint32_t width,
+                                Arm9Access access) noexcept {
+    if (!arm9RegionContains(region, address, width)) return false;
+    switch (access) {
+    case Arm9Access::Read: return permissions.read;
+    case Arm9Access::Write: return permissions.write;
+    case Arm9Access::Execute: return permissions.execute;
+    }
+    return false;
+}
 } // namespace cyber3ds
