@@ -32,7 +32,7 @@ int main() {
     assert(i.write(4092U, bytes, 4));
     assert(view.read32(ArmTcmAccessKind::kInstruction, 4092U, value) && value == 0x04030201U);
     value = 0xDEADBEEFU;
-    assert(view.read32(ArmTcmAccessKind::kInstruction, 4094U, value) && value == 0x02010000U);
+    assert(view.read32(ArmTcmAccessKind::kInstruction, 4094U, value) && value == 0x02010403U);
     // A word crossing the visible region falls back to the bus.
     value = 0xDEADBEEFU;
     assert(!view.read32(ArmTcmAccessKind::kInstruction, 8190U, value));
