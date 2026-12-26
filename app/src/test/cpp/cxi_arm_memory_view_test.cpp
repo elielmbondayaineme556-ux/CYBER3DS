@@ -82,6 +82,20 @@ int main() {
     assert(noStackResult.stackStatus == ArmStackInitStatus::kNotProvided);
     assert(!noStackResult.stackInitialized && !noStackResult.ran);
     assert(noStackState.registers[kArmProgramCounter] == 0U);
+
+    // The CXI process context can also enter the interrupt-aware bounded runner.
+    CxiArmProcessContext interruptProcess{};
+    ArmExceptionContext interruptExceptions{};
+    const ArmInterruptLines quietLine{};
+    const auto interruptRun = runCxiArmEntryWithInterrupts(
+        runnable, runnableView, 0x300000U, ArmInstructionSetState::kA32,
+        interruptProcess, interruptExceptions, &quietLine, 1U, 1U, 0x800000U);
+    assert(interruptRun.contextStatus == CxiArmProcessContextStatus::kReady);
+    assert(interruptProcess.ready);
+    assert(interruptRun.execution.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(interruptRun.execution.completedCycles == 1U);
+    assert(interruptRun.execution.executedInstructions == 1U);
+    assert(interruptProcess.cpu.registers[kArmProgramCounter] == 0x300004U);
     image.segments[1].virtualAddress = 0x100000;
     CxiArmMemoryView overlap(image, bytes.data(), bytes.size());
     assert(!overlap.valid());
