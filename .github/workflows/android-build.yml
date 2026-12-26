@@ -70,6 +70,17 @@ jobs:
             -o /tmp/cyber3ds-arm-decoder-test
           /tmp/cyber3ds-arm-decoder-test
 
+      - name: Test native ARM CP15 read execution
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_cp15_decoder.cpp \
+            app/src/main/cpp/arm_cp15_execution.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/test/cpp/arm_cp15_execution_test.cpp \
+            -o /tmp/cyber3ds-arm-cp15-execution-test
+          /tmp/cyber3ds-arm-cp15-execution-test
+
       - name: Test native ARM condition evaluator
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
