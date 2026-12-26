@@ -100,6 +100,8 @@ int main() {
     putLe32(bytes.data() + 0x238U, 4U);
     putLe32(bytes.data() + 0x23CU, 4092U);
     assert(planReadableCxiProcess(executable, plan) == CxiProcessPlanStatus::kValid);
+    // BSS occupies the existing data page, not an additional allocation.
+    assert(plan.totalReservedBytes == 0x2000U);
     const auto validTotal = plan.totalReservedBytes;
     putLe32(bytes.data() + 0x23CU, 4093U);
     assert(planReadableCxiProcess(executable, plan) ==
