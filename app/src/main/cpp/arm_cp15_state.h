@@ -14,6 +14,8 @@ struct Arm946Cp15State {
     bool cacheTypeConfigured{false};
     std::uint32_t tcmSize{0U};
     bool tcmSizeConfigured{false};
+    std::uint32_t controlRegister{0U};
+    bool controlRegisterConfigured{false};
 };
 
 struct Arm11Cp15State {
@@ -23,6 +25,8 @@ struct Arm11Cp15State {
     bool cacheTypeConfigured{false};
     std::uint32_t tlbType{0U};
     bool tlbTypeConfigured{false};
+    std::uint32_t controlRegister{0U};
+    bool controlRegisterConfigured{false};
 };
 
 struct ArmCp15State {
