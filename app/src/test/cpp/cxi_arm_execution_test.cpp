@@ -1,4 +1,4 @@
-#include "cxi_segment_mapping.h"
+#include "cxi_segment_population.h"
 #include "cxi_process_image_loader.h"
 #include "cxi_executable_inspector.h"
 #include "cpu_module.h"
@@ -66,22 +66,19 @@ static void testLoadedImageExecution() {
     assert(loadPlannedCxiImage(plan, executable.code, scratch.data(), scratch.size(),
         image.data(), image.size(), loaded) == CxiImageLoadStatus::kLoaded);
     std::array<std::uint8_t, 4096> text{}, data{}, stack{};
-    for (std::size_t i = 0; i < loaded.segments[0].byteSize; ++i)
-        text[i] = image[loaded.segments[0].imageOffsetBytes + i];
-    for (std::size_t i = 0; i < loaded.segments[2].byteSize; ++i)
-        data[i] = image[loaded.segments[2].imageOffsetBytes + i];
-    // Copy the staged BSS to its guest-relative location, rather than
-    // assuming the host image is laid out like the guest address space.
-    assert(loaded.bssVirtualAddress >= plan.segments[2].virtualAddress);
-    const std::size_t bssOffset =
-        loaded.bssVirtualAddress - plan.segments[2].virtualAddress;
-    assert(bssOffset <= data.size() && loaded.bssBytes <= data.size() - bssOffset);
-    assert(loaded.bssOffsetBytes <= image.size() &&
-           loaded.bssBytes <= image.size() - loaded.bssOffsetBytes);
-    for (std::size_t i = 0; i < loaded.bssBytes; ++i)
-        data[bssOffset + i] = image[loaded.bssOffsetBytes + i];
+    text.fill(0xCCU);
+    data.fill(0xCCU);
     std::array<CxiSegmentBacking, 3> backing{{{text.data(), text.size()},
         {nullptr, 0U}, {data.data(), data.size()}}};
+    // Reject malformed metadata before modifying any backing.
+    auto invalid = loaded;
+    invalid.segments[2].imageOffsetBytes = 0U;
+    assert(!populateCxiSegmentBacking(plan, invalid, image.data(), image.size(), backing));
+    assert(text[0] == 0xCCU && data[0] == 0xCCU);
+    assert(!populateCxiSegmentBacking(plan, loaded, text.data(), text.size(), backing));
+    assert(text[0] == 0xCCU && data[0] == 0xCCU);
+    assert(populateCxiSegmentBacking(plan, loaded, image.data(), image.size(), backing));
+    assert(text[8] == 0U && data[4] == 0U && data.back() == 0U);
     ArmMemoryBus bus(nullptr, 0);
     assert(mapCxiSegmentsWithStack(plan, backing,
         {stack.data(), stack.size()}, 0x5000U, bus));
