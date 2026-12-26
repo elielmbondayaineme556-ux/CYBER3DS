@@ -67,5 +67,16 @@ int main() {
         assert(region.visibleSizeBytes == stable.visibleSizeBytes);
         assert(region.physicalSizeBytes == stable.physicalSizeBytes);
     }
+    // Check mirrored physical offsets and reject accesses crossing a mirror boundary.
+    assert(configureArm946TcmRegion(0x2000000CU, 4096U,
+           Arm946TcmKind::kData, region) == Arm946TcmRegionStatus::kConfigured);
+    for (std::uint32_t i = 0; i < 4; ++i) {
+        offset = 123U;
+        assert(region.resolvePhysicalOffset(0x20000000U + i * 4096U + 4092U, 4U, offset));
+        assert(offset == 4092U);
+        offset = 123U;
+        assert(!region.resolvePhysicalOffset(0x20000000U + i * 4096U + 4092U, 5U, offset));
+        assert(offset == 123U);
+    }
     return 0;
 }
