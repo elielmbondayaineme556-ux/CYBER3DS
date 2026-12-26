@@ -133,6 +133,19 @@ int main() {
     assert(inspectRomFs(overlappingTableReader, info) == RomFsStatus::kInvalidTableRange);
     assert(info.level3OffsetBytes == previousOffset);
 
+    // File payload may not overlap any metadata table, including a
+    // directory/hash table that appears after the file-record table.
+    auto fileDataOverlapsEarlierTable = image;
+    put32(fileDataOverlapsEarlierTable, 0x1000U + 4U, 0x90U);
+    put32(fileDataOverlapsEarlierTable, 0x1000U + 8U, 0x10U);
+    MemoryByteSource overlapDataSource(fileDataOverlapsEarlierTable.data(),
+                                       fileDataOverlapsEarlierTable.size());
+    BoundedReader overlapDataReader(overlapDataSource, 0U,
+                                    fileDataOverlapsEarlierTable.size());
+    assert(inspectRomFs(overlapDataReader, info) ==
+           RomFsStatus::kInvalidTableRange);
+    assert(info.level3OffsetBytes == previousOffset);
+
     auto unsupported = image;
     put32(unsupported, 4U, 0x20000U);
     MemoryByteSource unsupportedSource(unsupported.data(), unsupported.size());
