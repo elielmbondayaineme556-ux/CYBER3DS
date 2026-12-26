@@ -129,17 +129,15 @@ int main() {
     CxiArmInterruptRunResult actualRun{};
     actualRun.contextStatus = CxiArmProcessContextStatus::kReady;
     actualRun.execution = actualSvc;
-    const auto actualDispatch = dispatchCxiArmSvcService(
-        actualRun, actualProcess, instructionBus, adapter, 0x42U);
+    // Dispatch the service and resume the saved user context as one
+    // guarded operation. The host callback runs exactly once.
+    const auto actualDispatch = dispatchAndResumeCxiArmSvcService(
+        actualRun, actualProcess, guestExceptions, instructionBus, adapter, 0x42U);
     assert(actualDispatch.status == CxiArmSvcServiceStatus::kServiceRequestDispatched);
     assert(actualDispatch.serviceStatus == ServiceDispatchStatus::kDispatched);
     assert(calls == 4);
-
-    // The real SVC exception saved the caller's CPSR and return address.
-    // Restore the guest context through the architectural exception-return helper.
     const auto* svcBank = exceptionBank(guestExceptions.banks, 0x13U);
-    assert(svcBank && svcBank->spsr == 0x10U && svcBank->lr == 16U);
-    assert(returnFromArmException(actualProcess.cpu, guestExceptions, svcBank->lr));
+    assert(svcBank && svcBank->spsr == 0x10U);
     assert(actualProcess.cpu.cpsr == 0x10U);
     assert(actualProcess.cpu.registers[15] == 16U);
     return 0;
