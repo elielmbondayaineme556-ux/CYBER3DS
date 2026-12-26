@@ -1,3 +1,4 @@
+#include "arm_cp15_state.h"
 #include "arm_program_step.h"
 
 #include <array>
@@ -392,5 +393,20 @@ int main() {
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
     std::cout << "ARM PC-controlled program step tests passed\n";
+    // CP15 reads must retire like other non-branch instructions.
+    ArmCpuState cp15State{};
+    cp15State.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor);
+    configureArmCp15Identity(cp15State.cp15, CpuTarget::kArm9, 0x41059461U);
+    assert(memory.write32(0U, 0xEE102F10U));
+    const auto cp15Read = executeArmA32ProgramStep(CpuTarget::kArm9, cp15State, memory);
+    assert(cp15Read.status == ArmProgramStepStatus::kExecuted);
+    assert(cp15State.registers[2] == 0x41059461U);
+    assert(cp15State.registers[kArmProgramCounter] == 4U);
+    assert(memory.write32(4U, 0x0E102F10U));
+    writeArmStatusFlag(cp15State, ArmStatusFlag::Zero, false);
+    const auto cp15Skipped = executeArmA32ProgramStep(CpuTarget::kArm9, cp15State, memory);
+    assert(cp15Skipped.status == ArmProgramStepStatus::kConditionFailed);
+    assert(cp15State.registers[kArmProgramCounter] == 8U);
+
     return 0;
 }
