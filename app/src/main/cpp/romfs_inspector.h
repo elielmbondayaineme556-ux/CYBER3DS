@@ -139,10 +139,14 @@ inline RomFsStatus inspectRomFs(const BoundedReader& section,
     }
 
     info.fileDataOffsetBytes = readRomFsLe32(level3.data() + 0x24U);
-    const auto& fileMetadata = info.tables[3U];
-    const std::uint64_t metadataEnd =
-        static_cast<std::uint64_t>(fileMetadata.offsetBytes) +
-        fileMetadata.sizeBytes;
+    std::uint64_t metadataEnd = kLevel3HeaderSize;
+    for (const auto& table : info.tables) {
+        const std::uint64_t tableEnd =
+            static_cast<std::uint64_t>(table.offsetBytes) + table.sizeBytes;
+        if (tableEnd > metadataEnd) metadataEnd = tableEnd;
+    }
+    // File payload must begin after every metadata table, not merely the
+    // file-record table; otherwise malformed layouts can alias metadata.
     if (info.fileDataOffsetBytes < metadataEnd ||
         info.fileDataOffsetBytes > info.level3SizeBytes)
         return RomFsStatus::kInvalidTableRange;
