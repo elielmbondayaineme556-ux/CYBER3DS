@@ -73,4 +73,16 @@ int main() {
     assert(wrongKind.write32(0, 0x99AABBCCU));
     assert(view.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x04030201U);
     assert(!writes.write32(0xFFFFFFFEU, 1));
+    // Missing TCM views must fall back to the ordinary bus even when enabled.
+    ArmTcmBusReadView missing(bus, nullptr, nullptr, true, true);
+    ArmTcmBusWriteView missingWrites(bus, nullptr, true);
+    assert(missingWrites.write32(4U, 0xCAFEBABEU));
+    assert(missing.read32(ArmTcmAccessKind::kInstruction, 4U, value) && value == 0xCAFEBABEU);
+    assert(missing.read32(ArmTcmAccessKind::kData, 4U, value) && value == 0xCAFEBABEU);
+    // Failed writes must not modify the last accessible TCM byte.
+    std::uint8_t last = 0;
+    assert(i.read(8191U, &last, 1U));
+    const auto saved = last;
+    assert(!writes.write16(0x20001FFFU, 0x1234U));
+    assert(i.read(8191U, &last, 1U) && last == saved);
 }
