@@ -128,12 +128,15 @@ public class MainActivity extends Activity {
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
+        title.setPadding(dp(12), dp(16), dp(12), dp(8));
+        title.setBackground(panel(0xFF192435, 18, 0xFF365775));
         content.addView(title);
         TextView subtitle = new TextView(this);
         subtitle.setText("CENTRE D’ÉMULATION  /  LABORATOIRE\nPrototype expérimental • Jeu 3DS non disponible");
         subtitle.setTextColor(0xFF9CB4CC);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setLetterSpacing(0.035f);
+        subtitle.setPadding(dp(8), dp(10), dp(8), dp(12));
         subtitle.setTextSize(14);
         subtitle.setPadding(0, 12, 0, 20);
         content.addView(subtitle);
