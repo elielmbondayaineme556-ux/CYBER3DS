@@ -1,54 +1,59 @@
 # Plan d'intégration CP15 — CYBER3DS
 
-Statut : spécification de travail, **aucune instruction CP15 n'est encore exécutée**.
+Statut : **premier sous-ensemble CP15 implémenté ; validation CI en attente**.
 
 ## 1. État vérifié du code
 
-Sur la branche `cyber3ds-1.01.0-arm-arithmetic-ops`, le commit audité est
-`2b99811798c0e96717233988ef1be6bebd0fff10`.
+Sur la branche `cyber3ds-1.01.0-arm-arithmetic-ops`, le code comprend maintenant :
 
-- `arm_decoder.cpp` ne décode pas les opérations de coprocesseur.
-- `arm_unified_step.cpp` ne possède pas de classe de dispatch CP15.
-- `ArmCpuState` contient les registres généraux et le CPSR, mais aucun état CP15.
-- `arm_cpu_profile.h` distingue ARM946E-S / ARMv5TE et ARM11 MPCore / ARMv6K.
-- `CMakeLists.txt` ne compile aucun module CP15, MMU ou TLB.
+- `arm_cp15_decoder.*` : reconnaissance des transferts A32 MRC/MCR vers p15 et extraction des champs.
+- `arm_cp15_state.h` : banques d'état séparées ARM946E-S et ARM11 MPCore.
+- `arm_cp15_execution.*` : lecture limitée de registres en lecture seule.
+- `arm_unified_step.cpp` : dispatch CP15 après évaluation de la condition ARM.
+- `arm_unified_step_test.cpp` : tests de lecture, privilèges et rejets.
 
-## 2. Découpage proposé
+## 2. Sous-ensemble actuellement modélisé
 
-### Étape A — reconnaissance d'instruction
+### ARM946E-S / ARM9
 
-Ajouter un décodeur CP15 séparé de celui des opérations arithmétiques. Il devra extraire et conserver les champs architecturaux de MRC/MCR, vérifier la condition A32 et rejeter explicitement les formes non prises en charge.
+- Lecture du registre ID CP15 c0,c0 avec opcode2 autre que 1 ou 2.
+- La valeur de l'ID doit être fournie explicitement par la configuration de la machine.
+- Cache Type (opcode2=1), TCM Size (opcode2=2), registres de contrôle, protection et opérations de cache restent non implémentés.
 
-Le décodeur ne doit ni lire ni modifier des registres CP15.
+### ARM11 MPCore
 
-### Étape B — modèle de registres par processeur
+- Lecture du Main ID Register : c0,c0,0.
+- Lecture du TLB Type Register : c0,c0,3.
+- Les deux valeurs doivent être fournies explicitement par la configuration de la machine.
+- Registre de contrôle c1, MMU, TLB opérationnel, fautes, caches et autres registres restent non implémentés.
 
-Créer des états distincts pour ARM9 et ARM11. Ne pas supposer que deux registres ayant des champs d'encodage semblables ont la même signification ou les mêmes effets.
+Les banques de registres ARM9 et ARM11 sont séparées. Les valeurs de registres dépendant de l'implémentation ne sont pas inventées par le moteur.
 
-Chaque registre pris en charge devra être documenté à partir de la documentation du processeur correspondant : encodage, accès autorisés, valeur de lecture, effet d'écriture et comportement des bits réservés.
+## 3. Contrôles et limites
 
-Aucun registre ne doit être simulé avec une valeur arbitraire ou un comportement « succès » par défaut.
+- Condition A32 échouée : l'instruction est ignorée sans modifier les registres.
+- Mode utilisateur : accès CP15 refusé.
+- MCR vers les registres d'identité en lecture seule : refusé.
+- Sélecteur non pris en charge ou valeur non configurée : résultat explicite, sans mutation.
+- Le chemin d'exception Undefined n'est pas encore intégré à ce sous-ensemble : le refus ne doit pas être confondu avec une entrée complète dans l'exception ARM.
 
-### Étape C — privilèges et exécution
+## 4. Tests et validation
 
-Relier le module au dispatcher A32 après le contrôle de condition. Vérifier le mode processeur avant tout accès CP15. Un accès non autorisé ou non implémenté doit produire un résultat explicite et ne modifier ni les registres généraux, ni le CPSR, ni l'état CP15.
+Le workflow `.github/workflows/cp15-decoder-regression.yml` compile le décodeur et le dispatcher unifié avec les sources ARM, puis exécute les tests.
 
-### Étape D — MMU et caches (travail séparé)
+Dernier commit portant ces changements : `54129265df078c6a6acc6fd0b4041b55e321c734`.
 
-Ne pas déclarer la MMU fonctionnelle simplement parce que MRC/MCR sont décodées. La MMU nécessite notamment un modèle de traduction, les contrôles d'accès, les fautes, les TLB et les interactions avec le bus mémoire. Les caches et les effets de synchronisation doivent être traités séparément.
+Dernière exécution observée : run `51929268850`, statut **queued**. Aucun résultat vert ne peut encore être annoncé.
 
-## 3. Tests obligatoires
+## 5. Étapes restantes
 
-1. Reconnaissance et extraction des champs MRC/MCR.
-2. Encodages invalides ou non pris en charge rejetés.
-3. Condition ARM échouée : aucun état modifié.
-4. Mode non privilégié : aucun accès CP15 et aucun état modifié.
-5. Profils ARM9 et ARM11 testés indépendamment.
-6. Registre inconnu : résultat explicite, sans valeur inventée.
-7. Intégration au dispatcher et compilation Android armeabi-v7a.
+1. Obtenir une validation CI complète du sous-ensemble CP15 actuel.
+2. Définir une configuration machine fiable pour les valeurs d'identification et de TLB.
+3. Modéliser séparément les registres de contrôle ARM946E-S et ARM11 MPCore.
+4. Implémenter les effets de MMU, protection, TLB et caches, chacun avec ses propres tests.
+5. Ajouter l'entrée d'exception correcte pour les accès non autorisés et les instructions non prises en charge.
+6. Vérifier la compilation Android armeabi-v7a et tester sur l'appareil cible.
 
-## 4. Critère d'acceptation
+## 6. Critère d'acceptation
 
-Le premier jalon CP15 sera considéré terminé uniquement lorsque le décodeur, le modèle minimal documenté, le contrôle de privilège, le dispatcher et les tests automatisés seront présents et validés par CI.
-
-Ce jalon ne prouvera pas la compatibilité d'un jeu 3DS. La MMU complète, les services système, le GPU et les autres dépendances du jeu resteront à valider séparément.
+Le sous-ensemble actuel ne prouve pas que la MMU ou les caches sont fonctionnels. Même après validation CI, cela ne prouvera pas la compatibilité d'un jeu 3DS. Les services système, le GPU, le chargement des exécutables et les autres dépendances du jeu devront encore être validés séparément.
