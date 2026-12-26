@@ -60,7 +60,7 @@ int main() {
     // BLX Rm enters Thumb but returns to the originating A32 state.
     state.registers[4] = 0x00000121U;
     auto blx = executeArmA32BranchLinkExchange(
-            0x200U, 0xF12FFF34U, CpuTarget::kArm11, state);
+            0x200U, 0xE12FFF34U, CpuTarget::kArm11, state);
     assert(blx.status == ArmBranchStatus::kExecuted);
     assert(blx.targetAddress == 0x120U);
     assert(state.registers[kArmProgramCounter] == 0x120U);
@@ -70,7 +70,7 @@ int main() {
     // BLX Rm entering ARM state keeps an ARM-aligned return address.
     state.registers[4] = 0x00000144U;
     blx = executeArmA32BranchLinkExchange(
-            0x300U, 0xF12FFF34U, CpuTarget::kArm9, state);
+            0x300U, 0xE12FFF34U, CpuTarget::kArm9, state);
     assert(blx.status == ArmBranchStatus::kExecuted);
     assert(blx.targetAddress == 0x144U);
     assert(state.registers[14] == 0x304U);
@@ -81,10 +81,23 @@ int main() {
     const auto beforeBlxRegisters = state.registers;
     const auto beforeBlxCpsr = state.cpsr;
     blx = executeArmA32BranchLinkExchange(
-            0x400U, 0xF12FFF3FU, CpuTarget::kArm11, state);
+            0x400U, 0xE12FFF3FU, CpuTarget::kArm11, state);
     assert(blx.status == ArmBranchStatus::kInvalidEncoding);
     assert(state.registers == beforeBlxRegisters);
     assert(state.cpsr == beforeBlxCpsr);
+
+    // A failed BLX condition must not change LR, PC or CPSR.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto beforeConditional = state.registers;
+    const auto beforeConditionalCpsr = state.cpsr;
+    blx = executeArmA32BranchLinkExchange(
+            0x400U, 0x012FFF34U, CpuTarget::kArm11, state);
+    assert(blx.status == ArmBranchStatus::kConditionFailed);
+    assert(state.registers == beforeConditional && state.cpsr == beforeConditionalCpsr);
+    blx = executeArmA32BranchLinkExchange(
+            0x400U, 0xF12FFF34U, CpuTarget::kArm11, state);
+    assert(blx.status == ArmBranchStatus::kInvalidCondition);
+    assert(state.registers == beforeConditional && state.cpsr == beforeConditionalCpsr);
 
     std::cout << "ARM bounded branch tests passed\n";
     return 0;
