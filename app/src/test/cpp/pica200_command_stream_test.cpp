@@ -11,7 +11,7 @@ int main() {
     // One register write followed by a three-value consecutive register run.
     const std::array<std::uint32_t, 8U> words{{
         0xAABBCCDDU, 0x000F0042U,
-        0x11111111U, 0x8022F100U,
+        0x11111111U, 0x8042F100U,
         0x22222222U, 0x33333333U, 0x44444444U, 0x55555555U
     }};
     std::vector<Pica200RegisterWrite> writes;
