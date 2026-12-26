@@ -2,7 +2,7 @@ name: TCM memory regression
 on:
   push:
     branches:
-      - cyber3ds-1.03.0-tcm-regression
+      - cyber3ds-1.04.0-tcm-boundaries
   pull_request:
 jobs:
   regression:
