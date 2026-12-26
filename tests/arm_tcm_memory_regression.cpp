@@ -30,5 +30,14 @@ int main() {
     Arm946TcmMemory invalid(backing.data(), 1U, region);
     assert(!invalid.valid());
     assert(!invalid.read(0x20000000U, output, 1U));
+    // A failed write spanning the end of the visible window is atomic.
+    const auto snapshot = backing;
+    assert(!memory.write(0x20001FFFU, input, 2U));
+    assert(backing == snapshot);
+    assert(!memory.read(0xFFFFFFFFU, output, 2U));
+    // Check the last byte of the visible window and its mirrored location.
+    assert(memory.write(0x20001FFFU, input, 1U));
+    assert(memory.read(0x20000FFFU, output, 1U));
+    assert(output[0] == input[0]);
     return 0;
 }
