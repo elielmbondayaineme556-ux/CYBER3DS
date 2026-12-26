@@ -17,8 +17,13 @@ int main() {
     assert(mrc.direction == ArmCp15TransferDirection::kReadFromCoprocessor);
     assert(mrc.crn == 1U && mrc.rd == 2U);
 
+    // A genuine CP15 transfer with an unknown CPU target is unsupported.
     assert(decodeArmCp15Transfer(0xEE010F10U, CpuTarget::kUnknown).status ==
            ArmCp15DecodeStatus::kUnsupportedTarget);
+    // An ordinary data-processing instruction is not a CP15 transfer,
+    // even when the CPU target is unknown.
+    assert(decodeArmCp15Transfer(0xE3A00001U, CpuTarget::kUnknown).status ==
+           ArmCp15DecodeStatus::kNotCp15Transfer);
     assert(decodeArmCp15Transfer(0xFE010F10U, CpuTarget::kArm11).status ==
            ArmCp15DecodeStatus::kInvalidCondition);
     assert(decodeArmCp15Transfer(0xEE010E10U, CpuTarget::kArm11).status ==
