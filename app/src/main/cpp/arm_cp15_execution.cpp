@@ -68,9 +68,6 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
         (target != CpuTarget::kArm9 && target != CpuTarget::kArm11))
         return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
 
-    if (!isArmProcessorPrivileged(cpu))
-        return {ArmCp15ExecutionStatus::kPrivilegeViolation, 0U};
-
     const ArmConditionFlags flags{
         (cpu.cpsr & (1U << 31U)) != 0U,
         (cpu.cpsr & (1U << 30U)) != 0U,
@@ -79,6 +76,9 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
     };
     if (!evaluateArmCondition(transfer.condition, flags))
         return {ArmCp15ExecutionStatus::kConditionFailed, 0U};
+
+    if (!isArmProcessorPrivileged(cpu))
+        return {ArmCp15ExecutionStatus::kPrivilegeViolation, 0U};
 
     if (transfer.direction != ArmCp15TransferDirection::kReadFromCoprocessor)
         return {ArmCp15ExecutionStatus::kUnsupportedDirection, 0U};
