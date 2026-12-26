@@ -6,15 +6,21 @@
 namespace cyber3ds {
 
 // Keep the ARM946E-S and ARM11 MPCore CP15 banks distinct. Values are
-// injected by the machine configuration because implementation revisions vary.
+// injected by machine configuration because implementation revisions vary.
 struct Arm946Cp15State {
     std::uint32_t idCode{0U};
     bool idCodeConfigured{false};
+    std::uint32_t cacheType{0U};
+    bool cacheTypeConfigured{false};
+    std::uint32_t tcmSize{0U};
+    bool tcmSizeConfigured{false};
 };
 
 struct Arm11Cp15State {
     std::uint32_t mainIdCode{0U};
     bool mainIdCodeConfigured{false};
+    std::uint32_t cacheType{0U};
+    bool cacheTypeConfigured{false};
     std::uint32_t tlbType{0U};
     bool tlbTypeConfigured{false};
 };
