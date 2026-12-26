@@ -1,0 +1,11 @@
+name: ARM abort entry regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/arm_abort_entry_regression.cpp -o /tmp/arm-abort-test
+          /tmp/arm-abort-test
