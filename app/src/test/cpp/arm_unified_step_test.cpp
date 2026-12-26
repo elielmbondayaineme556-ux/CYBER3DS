@@ -483,6 +483,32 @@ int main() {
     assert(taken.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[6U] == 0x12345678U);
 
+    // NE must be the inverse of EQ for the same configured CP15 register.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    const auto beforeNe = state.registers;
+    const auto skippedNe = executeArmA32UnifiedStep(
+            0x1E106F10U, CpuTarget::kArm9, state, memory); // MRCNE
+    assert(skippedNe.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers == beforeNe);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto takenNe = executeArmA32UnifiedStep(
+            0x1E106F10U, CpuTarget::kArm9, state, memory);
+    assert(takenNe.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[6U] == 0x12345678U);
+    // A failed condition must suppress even a privileged CP15 access.
+    assert(writeArmProcessorMode(state, ArmProcessorMode::kUser));
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto beforeUserSkip = state.registers;
+    const auto userSkip = executeArmA32UnifiedStep(
+            0x0E106F10U, CpuTarget::kArm9, state, memory); // MRCEQ
+    assert(userSkip.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers == beforeUserSkip);
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    const auto userTaken = executeArmA32UnifiedStep(
+            0x0E106F10U, CpuTarget::kArm9, state, memory);
+    assert(userTaken.executionStatus == ArmExecutionStatus::kInvalidInstruction);
+    assert(state.registers == beforeUserSkip);
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
