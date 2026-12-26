@@ -88,14 +88,9 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
             return {ArmCp15ExecutionStatus::kExecuted, cp15.arm946.controlRegister};
         }
         // ARM946E-S c0,c0,0=ID, 1=Cache Type, 2=TCM Size.
-        // Other opcode2 selectors are not assumed to alias the ID register.
+        // Reserved selectors are rejected rather than aliased to the ID register.
         switch (transfer.opcode2) {
             case 0U:
-            case 3U:
-            case 4U:
-            case 5U:
-            case 6U:
-            case 7U:
                 if (!cp15.arm946.idCodeConfigured)
                     return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
                 cpu.registers[transfer.rd] = cp15.arm946.idCode;
