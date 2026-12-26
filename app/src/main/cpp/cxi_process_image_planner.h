@@ -78,9 +78,8 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
             if (segment.byteSize > segment.reservedBytes ||
                 segment.reservedBytes >
                     std::numeric_limits<std::uint32_t>::max() ||
-                segment.virtualAddress >
-                    std::numeric_limits<std::uint32_t>::max() -
-                    segment.reservedBytes ||
+                segment.reservedBytes >
+                    0x100000000ULL - segment.virtualAddress ||
                 total > std::numeric_limits<std::uint64_t>::max() -
                     segment.reservedBytes)
                 return CxiProcessPlanStatus::kInvalidSegment;
