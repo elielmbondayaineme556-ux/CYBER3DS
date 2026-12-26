@@ -15,6 +15,27 @@ void configureArmCp15Identity(ArmCp15State& cp15, CpuTarget target,
     }
 }
 
+void configureArm946Cp15CacheType(ArmCp15State& cp15,
+                                  std::uint32_t cacheType) noexcept {
+    if (cp15.target != CpuTarget::kArm9) return;
+    cp15.arm946.cacheType = cacheType;
+    cp15.arm946.cacheTypeConfigured = true;
+}
+
+void configureArm946Cp15TcmSize(ArmCp15State& cp15,
+                                std::uint32_t tcmSize) noexcept {
+    if (cp15.target != CpuTarget::kArm9) return;
+    cp15.arm946.tcmSize = tcmSize;
+    cp15.arm946.tcmSizeConfigured = true;
+}
+
+void configureArm11Cp15CacheType(ArmCp15State& cp15,
+                                 std::uint32_t cacheType) noexcept {
+    if (cp15.target != CpuTarget::kArm11) return;
+    cp15.arm11.cacheType = cacheType;
+    cp15.arm11.cacheTypeConfigured = true;
+}
+
 void configureArm11Cp15TlbType(ArmCp15State& cp15,
                                std::uint32_t tlbType) noexcept {
     if (cp15.target != CpuTarget::kArm11) return;
@@ -44,30 +65,53 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
     }
 
     if (target == CpuTarget::kArm9) {
-        // ARM946E-S c0,c0,{0,3-7} reads the ID code; 1 and 2
-        // select cache type and TCM size, neither modeled here yet.
-        if (transfer.opcode2 == 1U || transfer.opcode2 == 2U)
-            return {ArmCp15ExecutionStatus::kUnsupportedRegister, 0U};
-        if (!cp15.arm946.idCodeConfigured)
-            return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
-        cpu.registers[transfer.rd] = cp15.arm946.idCode;
-        return {ArmCp15ExecutionStatus::kExecuted, cp15.arm946.idCode};
+        // ARM946E-S c0,c0,0=ID, 1=Cache Type, 2=TCM Size.
+        switch (transfer.opcode2) {
+            case 0U:
+            case 3U:
+            case 4U:
+            case 5U:
+            case 6U:
+            case 7U:
+                if (!cp15.arm946.idCodeConfigured)
+                    return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+                cpu.registers[transfer.rd] = cp15.arm946.idCode;
+                return {ArmCp15ExecutionStatus::kExecuted, cp15.arm946.idCode};
+            case 1U:
+                if (!cp15.arm946.cacheTypeConfigured)
+                    return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+                cpu.registers[transfer.rd] = cp15.arm946.cacheType;
+                return {ArmCp15ExecutionStatus::kExecuted, cp15.arm946.cacheType};
+            case 2U:
+                if (!cp15.arm946.tcmSizeConfigured)
+                    return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+                cpu.registers[transfer.rd] = cp15.arm946.tcmSize;
+                return {ArmCp15ExecutionStatus::kExecuted, cp15.arm946.tcmSize};
+            default:
+                return {ArmCp15ExecutionStatus::kUnsupportedRegister, 0U};
+        }
     }
 
-    // ARM11 MPCore: c0,c0,0 is Main ID; c0,c0,3 is TLB Type.
-    if (transfer.opcode2 == 0U) {
-        if (!cp15.arm11.mainIdCodeConfigured)
-            return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
-        cpu.registers[transfer.rd] = cp15.arm11.mainIdCode;
-        return {ArmCp15ExecutionStatus::kExecuted, cp15.arm11.mainIdCode};
+    // ARM11 MPCore: c0,c0,0=Main ID, 1=Cache Type, 3=TLB Type.
+    switch (transfer.opcode2) {
+        case 0U:
+            if (!cp15.arm11.mainIdCodeConfigured)
+                return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+            cpu.registers[transfer.rd] = cp15.arm11.mainIdCode;
+            return {ArmCp15ExecutionStatus::kExecuted, cp15.arm11.mainIdCode};
+        case 1U:
+            if (!cp15.arm11.cacheTypeConfigured)
+                return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+            cpu.registers[transfer.rd] = cp15.arm11.cacheType;
+            return {ArmCp15ExecutionStatus::kExecuted, cp15.arm11.cacheType};
+        case 3U:
+            if (!cp15.arm11.tlbTypeConfigured)
+                return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
+            cpu.registers[transfer.rd] = cp15.arm11.tlbType;
+            return {ArmCp15ExecutionStatus::kExecuted, cp15.arm11.tlbType};
+        default:
+            return {ArmCp15ExecutionStatus::kUnsupportedRegister, 0U};
     }
-    if (transfer.opcode2 == 3U) {
-        if (!cp15.arm11.tlbTypeConfigured)
-            return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
-        cpu.registers[transfer.rd] = cp15.arm11.tlbType;
-        return {ArmCp15ExecutionStatus::kExecuted, cp15.arm11.tlbType};
-    }
-    return {ArmCp15ExecutionStatus::kUnsupportedRegister, 0U};
 }
 
 } // namespace cyber3ds
