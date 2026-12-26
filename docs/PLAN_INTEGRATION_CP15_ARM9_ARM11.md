@@ -67,3 +67,10 @@ Prochaine tâche : établir les valeurs matérielles documentées et les effets 
 ## 7. Vérification du commit 4703184
 
 Le 26 décembre 2026, la régression CP15 (run 51959701992) et 20 autres workflows ont terminé avec succès. La compilation Android (51959701314) et la porte de compatibilité parallèle (51959701344) étaient encore en cours au moment de la vérification. Ces résultats ne démontrent pas la compatibilité d'un jeu commercial.
+
+## 8. Résultat final de la CI du commit 4703184
+
+- [Compilation Android](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51959701314) : terminée avec succès.
+- [Compatibilité parallèle](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51959701344) : terminée avec succès.
+
+Ces résultats concernent le commit indiqué, pas les modifications ultérieures. Ils ne constituent pas une validation sur téléphone ni une preuve de fonctionnement d'un jeu. La MMU et les écritures CP15 restent à implémenter et à valider.
