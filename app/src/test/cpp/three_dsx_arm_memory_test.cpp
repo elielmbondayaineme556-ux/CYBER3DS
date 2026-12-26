@@ -1,4 +1,5 @@
 #include "three_dsx_arm_memory.h"
+#include "three_dsx_session.h"
 #include "arm_program_step.h"
 #include "arm_program_run.h"
 
@@ -52,6 +53,33 @@ int main() {
     const ThreeDsxSegmentBases bases{0x00100000U, 0x00101000U, 0x00102000U};
     ThreeDsxArmMemoryView view(info, buffers, bases);
     assert(view.valid());
+
+    // Exercise fresh process startup with a caller-owned stack. The session
+    // must initialize SP to the stack top before the bounded ARM11 run.
+    std::array<std::uint8_t, 4096U> processStack{};
+    const ThreeDsxStack stack{processStack.data(), processStack.size(), 0x00103000U};
+    ThreeDsxArmMemoryView stackedView(info, buffers, bases, &stack);
+    assert(stackedView.valid());
+    ThreeDsxStack overlappingStack{processStack.data(), processStack.size(),
+                                   bases.data};
+    ThreeDsxArmMemoryView overlappingStackView(info, buffers, bases,
+                                                &overlappingStack);
+    assert(!overlappingStackView.valid());
+    ThreeDsxStack aliasedStack{code.data(), processStack.size(), 0x00103000U};
+    ThreeDsxArmMemoryView aliasedStackView(info, buffers, bases, &aliasedStack);
+    assert(!aliasedStackView.valid());
+
+    ArmCpuState processCpu{};
+    ArmExceptionContext processExceptions{};
+    const ArmInterruptLines quietInterrupts{};
+    const auto processRun = runThreeDsxSession(info, buffers, bases, 0U,
+            ArmInstructionSetState::kA32, processCpu, processExceptions,
+            &quietInterrupts, 1U, 1U, 0U, &stack);
+    assert(processRun.status == ThreeDsxSessionStatus::kBudgetReached);
+    assert(processRun.execution.executedInstructions == 1U);
+    assert(processCpu.registers[kArmStackPointer] ==
+           stack.base + static_cast<std::uint32_t>(stack.size));
+    assert(processCpu.registers[0] == 42U);
 
     std::uint32_t word = 0U;
     assert(view.bus().read32(bases.code, word) && word == 0xE3A0002AU);
