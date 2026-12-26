@@ -13,6 +13,17 @@ public:
         : bus_(bus), instruction_(instruction), data_(data),
           instructionEnabled_(instructionEnabled), dataEnabled_(dataEnabled) {}
 
+    // Fetch helpers enforce instruction alignment and never modify the output
+    // on failure. Instruction-set state remains the caller's responsibility.
+    bool fetchA32(std::uint32_t address, std::uint32_t& value) const noexcept {
+        return (address & 3U) == 0U &&
+               read32(ArmTcmAccessKind::kInstruction, address, value);
+    }
+    bool fetchThumb(std::uint32_t address, std::uint16_t& value) const noexcept {
+        return (address & 1U) == 0U &&
+               read16(ArmTcmAccessKind::kInstruction, address, value);
+    }
+
     bool read8(ArmTcmAccessKind kind, std::uint32_t address,
                std::uint8_t& value) const noexcept {
         if (kind != ArmTcmAccessKind::kInstruction && kind != ArmTcmAccessKind::kData) return false;
