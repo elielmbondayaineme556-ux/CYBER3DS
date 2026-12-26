@@ -50,5 +50,19 @@ int main() {
             }
         }
     }
+    // Fixed encoding bits and coprocessor number must not be accepted when altered.
+    constexpr std::uint32_t valid = 0xEE112F10U;
+    for (unsigned bit = 0; bit < 4; ++bit) {
+        const auto other = valid ^ (1U << (8U + bit));
+        assert(decodeArmCp15Transfer(other, CpuTarget::kArm11).status ==
+               ArmCp15DecodeStatus::kNotCp15Transfer);
+    }
+    for (unsigned bit = 0; bit < 4; ++bit) {
+        const auto other = valid ^ (1U << (24U + bit));
+        assert(decodeArmCp15Transfer(other, CpuTarget::kArm9).status ==
+               ArmCp15DecodeStatus::kNotCp15Transfer);
+    }
+    assert(decodeArmCp15Transfer(valid ^ 0x10U, CpuTarget::kArm9).status ==
+           ArmCp15DecodeStatus::kNotCp15Transfer);
     return 0;
 }
