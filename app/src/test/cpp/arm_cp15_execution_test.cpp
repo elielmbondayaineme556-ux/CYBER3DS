@@ -79,5 +79,13 @@ int main() {
             CpuTarget::kArm11, cpu, arm9);
     assert(result.status == ArmCp15ExecutionStatus::kUnconfiguredIdentity);
 
+    // A failed condition suppresses the operation even in user mode.
+    cpu.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kUser);
+    cpu.registers[2] = 0x12345678U;
+    transfer = decodeArmCp15Transfer(0x0E102F10U, CpuTarget::kArm9);
+    result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
+    assert(result.status == ArmCp15ExecutionStatus::kConditionFailed);
+    assert(cpu.registers[2] == 0x12345678U);
+
     return 0;
 }
