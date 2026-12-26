@@ -208,6 +208,7 @@ public class MainActivity extends Activity {
                 if (drawable == null || preview.getWidth() == 0 || preview.getHeight() == 0) return true;
                 float imageWidth = drawable.getIntrinsicWidth();
                 float imageHeight = drawable.getIntrinsicHeight();
+                if (imageWidth <= 0 || imageHeight <= 0) return true;
                 float scale = Math.min(preview.getWidth() / imageWidth, preview.getHeight() / imageHeight);
                 float left = (preview.getWidth() - imageWidth * scale) / 2f;
                 float top = (preview.getHeight() - imageHeight * scale) / 2f;
