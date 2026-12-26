@@ -1,0 +1,11 @@
+name: ARM fetch abort entry regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/arm_fetch_abort_entry_test.cpp -o /tmp/arm-fetch-entry-test
+          /tmp/arm-fetch-entry-test
