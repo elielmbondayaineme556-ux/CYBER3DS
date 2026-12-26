@@ -21,13 +21,13 @@ struct ArmCp15ExecutionResult {
     std::uint32_t value;
 };
 
-// Configure only the read-only processor ID register. The caller must supply
-// the exact implementation ID; this function does not guess silicon revisions.
 void configureArmCp15Identity(ArmCp15State& cp15, CpuTarget target,
                               std::uint32_t idCode) noexcept;
+void configureArm11Cp15TlbType(ArmCp15State& cp15,
+                               std::uint32_t tlbType) noexcept;
 
-// Executes the narrow, documented CP15 ID-code read path. All other CP15
-// operations remain explicitly unsupported until their target semantics exist.
+// Supports only documented read-only identity/TLB-type registers. All other
+// operations remain unsupported until their exact target semantics are modeled.
 ArmCp15ExecutionResult executeArmCp15Transfer(
         const DecodedArmCp15Transfer& transfer, CpuTarget target,
         ArmCpuState& cpu, const ArmCp15State& cp15) noexcept;
