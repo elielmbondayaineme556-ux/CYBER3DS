@@ -223,6 +223,22 @@ public class MainActivity extends Activity {
                     : "Afficher les détails de l’appareil");
         });
         content.addView(detailsButton, content.indexOfChild(deviceInfo));
+        // Group optional prototype tools to keep the home screen compact.
+        Button toolsButton = new Button(this);
+        toolsButton.setText("Afficher les outils de test");
+        content.addView(toolsButton, content.indexOfChild(refreshButton));
+        View[] tools = {refreshButton, graphicsInfo, gpuTestButton, audioTestButton,
+                demoButton, previewButton};
+        for (View tool : tools) tool.setVisibility(View.GONE);
+        toolsButton.setOnClickListener(view -> {
+            boolean show = refreshButton.getVisibility() != View.VISIBLE;
+            for (View tool : tools) tool.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (!show) {
+                preview.setVisibility(View.GONE);
+                lower.setVisibility(View.GONE);
+            }
+            toolsButton.setText(show ? "Masquer les outils de test" : "Afficher les outils de test");
+        });
         styleInterface(content);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
