@@ -68,6 +68,22 @@ int main() {
     assert(!invalid.write(0x10000020U, first.data(), first.size()));
     assert(backing == before);
 
+    // Instruction TCM is configured at zero, with independent backing.
+    Arm946TcmRegion instruction{};
+    assert(configureArm946TcmRegion(5U << 1U, 4096U,
+            Arm946TcmKind::kInstruction, instruction) ==
+            Arm946TcmRegionStatus::kConfigured);
+    std::array<std::uint8_t, 4096U> instructionBacking{};
+    Arm946TcmMemory itcm(instructionBacking.data(), instructionBacking.size(), instruction);
+    assert(itcm.valid());
+    assert(itcm.write(0x20U, first.data(), first.size()));
+    std::array<std::uint8_t, 4U> instructionRead{};
+    assert(itcm.read(0x1020U, instructionRead.data(), instructionRead.size()));
+    assert(instructionRead == first);
+    assert(!itcm.read(0x10000020U, instructionRead.data(), instructionRead.size()));
+    assert(!memory.read(0x20U, instructionRead.data(), instructionRead.size()));
+    assert(backing == before);
+
     std::cout << "ARM946E-S TCM memory tests passed\n";
     return 0;
 }
