@@ -11,7 +11,8 @@ enum class ArmUnifiedStepKind : std::uint8_t {
     kDataProcessing = 0,
     kMemoryTransfer = 1,
     kBranch = 2,
-    kUnsupportedClass = 3
+    kCoprocessorTransfer = 3,
+    kUnsupportedClass = 4
 };
 
 struct ArmUnifiedStepResult {
