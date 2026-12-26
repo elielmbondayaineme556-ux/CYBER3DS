@@ -523,6 +523,25 @@ int main() {
         }
     }
 
+    // A skipped privileged write must not alter the configured CP15 bank.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto beforeSkippedWrite = state.registers;
+    const auto skippedWrite = executeArmA32UnifiedStep(
+            0x0E016F10U, CpuTarget::kArm9, state, memory); // MCREQ
+    assert(skippedWrite.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers == beforeSkippedWrite);
+    assert(state.cp15.target == CpuTarget::kArm9);
+    assert(state.cp15.arm946.idCode == 0x12345678U);
+    assert(!state.cp15.arm946.controlRegisterConfigured);
+    // An executed user-mode write must be rejected without changing CP15.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, true);
+    const auto deniedWrite = executeArmA32UnifiedStep(
+            0x0E016F10U, CpuTarget::kArm9, state, memory);
+    assert(deniedWrite.executionStatus == ArmExecutionStatus::kInvalidInstruction);
+    assert(state.registers == beforeSkippedWrite);
+    assert(state.cp15.arm946.idCode == 0x12345678U);
+    assert(!state.cp15.arm946.controlRegisterConfigured);
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
