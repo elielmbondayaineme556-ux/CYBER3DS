@@ -411,6 +411,20 @@ int main() {
             0xEE000F10U, CpuTarget::kArm11, state, memory);
     assert(cp15Write.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
     assert(state.registers == cp15BeforeWrite);
+
+    // Control-register writes are deliberately not enabled until architectural
+    // side effects and privilege/exception behavior are implemented.
+    const auto cp15ControlWrite = executeArmA32UnifiedStep(
+            0xEE016F10U, CpuTarget::kArm11, state, memory); // MCR p15,0,r6,c1,c0,0
+    assert(cp15ControlWrite.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers == cp15BeforeWrite);
+
+    // c1 has only the modeled opcode2=0 selector.
+    const auto cp15UnknownControlSelector = executeArmA32UnifiedStep(
+            0xEE117F30U, CpuTarget::kArm11, state, memory);
+    assert(cp15UnknownControlSelector.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers == cp15BeforeWrite);
+
     const auto cp15UnknownSelector = executeArmA32UnifiedStep(
             0xEE107F50U, CpuTarget::kArm11, state, memory);
     assert(cp15UnknownSelector.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
