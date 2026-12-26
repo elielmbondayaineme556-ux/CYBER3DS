@@ -1833,6 +1833,14 @@ jobs:
             -o /tmp/cyber3ds-3dsx-arm-memory-test
           /tmp/cyber3ds-3dsx-arm-memory-test
 
+      - name: Test bounded NCSD partition views
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/ncsd_partition_reader_test.cpp \
+            -o /tmp/cyber3ds-ncsd-partition-reader-test
+          /tmp/cyber3ds-ncsd-partition-reader-test
+
       - name: Test native NCSD and NCCH container metadata
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
