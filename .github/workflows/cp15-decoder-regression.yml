@@ -1,0 +1,21 @@
+name: CP15 decoder regression
+on:
+  push:
+    branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
+    paths:
+      - "app/src/main/cpp/arm_cp15_decoder.*"
+      - "app/src/test/cpp/arm_cp15_decoder_test.cpp"
+      - ".github/workflows/cp15-decoder-regression.yml"
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run CP15 transfer decoder tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_cp15_decoder_test.cpp \
+            app/src/main/cpp/arm_cp15_decoder.cpp \
+            -o /tmp/arm_cp15_decoder_test
+          /tmp/arm_cp15_decoder_test
