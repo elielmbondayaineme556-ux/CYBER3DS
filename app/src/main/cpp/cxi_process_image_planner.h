@@ -120,15 +120,12 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
     if (candidate.stackSizeBytes == 0U ||
         (candidate.stackSizeBytes & 0x0FU) != 0U)
         return CxiProcessPlanStatus::kInvalidStack;
+    // BSS already occupies the reserved data pages; do not count it twice.
     if (total > std::numeric_limits<std::uint64_t>::max() -
-                    candidate.stackSizeBytes ||
-        total + candidate.stackSizeBytes >
-                    std::numeric_limits<std::uint64_t>::max() -
-                    candidate.bssSizeBytes)
+                    candidate.stackSizeBytes)
         return CxiProcessPlanStatus::kInvalidSegment;
 
-    candidate.totalReservedBytes =
-        total + candidate.stackSizeBytes + candidate.bssSizeBytes;
+    candidate.totalReservedBytes = total + candidate.stackSizeBytes;
     out = candidate;
     return CxiProcessPlanStatus::kValid;
 }
