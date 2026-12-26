@@ -149,6 +149,9 @@ static void testLoadedImageExecution() {
     assert(batch.registers[0] == cpu.registers[0]);
     assert(batch.registers[15] == cpu.registers[15]);
     assert(batch.registers[kArmStackPointer] == cpu.registers[kArmStackPointer]);
+    assert(batch.registers[1] == cpu.registers[1]);
+    assert(batch.registers[2] == cpu.registers[2]);
+    assert(batch.cpsr == cpu.cpsr);
     assert(bus.read32(0x5FFCU, value) && value == 0x53544143U);
     // The loaded code ends here; do not treat page padding as a third instruction.
     // Verify that the same CPU state can be resumed after a bounded run.
