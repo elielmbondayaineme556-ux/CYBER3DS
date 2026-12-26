@@ -57,14 +57,14 @@ int main() {
     assert(branch.status == ArmBranchStatus::kLinkAddressOutOfRange);
     assert(readArmRegister(state, 14U, value) && value == 0x55U);
 
-    // BLX Rm (ARMv5T+) enters Thumb and stores a Thumb return address.
+    // BLX Rm enters Thumb but returns to the originating A32 state.
     state.registers[4] = 0x00000121U;
     auto blx = executeArmA32BranchLinkExchange(
             0x200U, 0xF12FFF34U, CpuTarget::kArm11, state);
     assert(blx.status == ArmBranchStatus::kExecuted);
     assert(blx.targetAddress == 0x120U);
     assert(state.registers[kArmProgramCounter] == 0x120U);
-    assert(state.registers[14] == 0x205U);
+    assert(state.registers[14] == 0x204U);
     assert(readArmInstructionSetState(state) == ArmInstructionSetState::kThumb);
 
     // BLX Rm entering ARM state keeps an ARM-aligned return address.
