@@ -70,7 +70,7 @@ int main() {
     assert(registers[0] == before0 && registers[1] == before1);
 
     const std::array<std::uint8_t, 8U> byteBatch{{
-        0x78U, 0x56U, 0x34U, 0x12U, 0x0FU, 0x00U, 0x00U, 0x00U
+        0x78U, 0x56U, 0x34U, 0x12U, 0x00U, 0x00U, 0x0FU, 0x00U
     }};
     assert(bank.applyCommandBytes(byteBatch.data(), byteBatch.size()));
     assert(registers[0] == 0x12345678U);
