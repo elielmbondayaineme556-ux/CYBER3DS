@@ -21,7 +21,10 @@ inline bool populateCxiSegmentBacking(const CxiProcessImagePlan& plan,
     const auto start = reinterpret_cast<std::uintptr_t>(image);
     if (imageSize - 1U > UINTPTR_MAX - start) return false;
     ArmMemoryBus validation(nullptr, 0U);
-    if (!mapCxiSegments(plan, backing, validation)) return false;
+    // The staged image is already decoded; validate its layout as plain code.
+    CxiProcessImagePlan stagedPlan = plan;
+    stagedPlan.compressedCode = false;
+    if (!mapCxiSegments(stagedPlan, backing, validation)) return false;
     std::size_t offset = 0U;
     for (std::size_t i = 0; i < backing.size(); ++i) {
         const auto& segment = plan.segments[i];
