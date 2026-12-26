@@ -117,6 +117,7 @@ static void testLoadedImageExecution() {
     assert(module.initialize({CpuTarget::kArm11}));
     ArmCpuState cpu{};
     cpu.cpsr = 0x1FU;
+    cpu.registers[kArmStackPointer] = stackState.registers[kArmStackPointer];
     cpu.registers[15] = plan.segments[0].virtualAddress;
     cpu.registers[1] = 20U;
     cpu.registers[2] = 3U;
@@ -130,6 +131,8 @@ static void testLoadedImageExecution() {
     assert(second.status == ArmInterruptRunStatus::kCycleLimitReached);
     assert(second.executedInstructions == 1U && second.takenExceptions == 0U);
     assert(cpu.registers[0] == 26U && cpu.registers[15] == 0x1008U);
+    assert(cpu.registers[kArmStackPointer] == 0x6000U);
+    assert(bus.read32(0x5FFCU, value) && value == 0x53544143U);
     assert(bus.read32(0x3000U, value) && value == 0x12345678U);
     // Restart the loaded program with a two-instruction execution budget.
     ArmCpuState batch{};
