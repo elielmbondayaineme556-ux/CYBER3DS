@@ -6,6 +6,8 @@ int main() {
     std::array<std::uint8_t, 8> bytes{};
     CxiLoadedProcessImage image{};
     image.segments[0] = {0x100000, 8, 0};
+    image.segments[1].imageOffsetBytes = 8;
+    image.segments[2].imageOffsetBytes = 8;
     image.codeBytes = 8;
     image.bssOffsetBytes = 8;
     CxiArmMemoryView view(image, bytes.data(), bytes.size());
