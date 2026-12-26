@@ -85,4 +85,11 @@ int main() {
     const auto saved = last;
     assert(!writes.write16(0x20001FFFU, 0x1234U));
     assert(d.read(0x20001FFFU, &last, 1U) && last == saved);
+    // A data write through the mirrored half must be visible in the physical half.
+    assert(writes.write32(0x20001000U, 0x10203040U));
+    assert(view.read32(ArmTcmAccessKind::kData, 0x20000000U, value) && value == 0x10203040U);
+    assert(view.read32(ArmTcmAccessKind::kData, 0x20001000U, value) && value == 0x10203040U);
+    // Disabling data TCM must not change its backing storage.
+    assert(!noData.write32(0x20001000U, 0xFFFFFFFFU));
+    assert(view.read32(ArmTcmAccessKind::kData, 0x20000000U, value) && value == 0x10203040U);
 }
