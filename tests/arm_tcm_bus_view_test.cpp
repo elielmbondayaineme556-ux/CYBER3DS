@@ -92,4 +92,9 @@ int main() {
     // Disabling data TCM must not change its backing storage.
     assert(!noData.write32(0x20001000U, 0xFFFFFFFFU));
     assert(view.read32(ArmTcmAccessKind::kData, 0x20000000U, value) && value == 0x10203040U);
+    // A transfer spanning a physical mirror boundary wraps byte by byte.
+    assert(writes.write32(0x20000FFEU, 0x44332211U));
+    assert(view.read32(ArmTcmAccessKind::kData, 0x20000FFEU, value) && value == 0x44332211U);
+    assert(view.read16(ArmTcmAccessKind::kData, 0x20000000U, half) && half == 0x4433U);
+    assert(view.read16(ArmTcmAccessKind::kData, 0x20001FFEU, half) == false);
 }
