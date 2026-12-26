@@ -23,6 +23,12 @@ struct ArmCp15ExecutionResult {
 
 void configureArmCp15Identity(ArmCp15State& cp15, CpuTarget target,
                               std::uint32_t idCode) noexcept;
+void configureArm946Cp15CacheType(ArmCp15State& cp15,
+                                  std::uint32_t cacheType) noexcept;
+void configureArm946Cp15TcmSize(ArmCp15State& cp15,
+                                std::uint32_t tcmSize) noexcept;
+void configureArm11Cp15CacheType(ArmCp15State& cp15,
+                                 std::uint32_t cacheType) noexcept;
 void configureArm11Cp15TlbType(ArmCp15State& cp15,
                                std::uint32_t tlbType) noexcept;
 
