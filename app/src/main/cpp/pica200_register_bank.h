@@ -28,6 +28,40 @@ public:
         return true;
     }
 
+    // Validate the complete stream before changing any register. This
+    // prevents malformed tails and out-of-range IDs from partially applying.
+    bool applyCommandStream(const std::uint32_t* words,
+                            std::size_t wordCount) noexcept {
+        const auto inRange = [this](const Pica200RegisterWrite& write) noexcept {
+            return valid() &&
+                   static_cast<std::size_t>(write.registerId) < registerCount_ &&
+                   (write.parameterMask & 0xF0U) == 0U;
+        };
+        if (!decodePica200CommandStream(words, wordCount, inRange))
+            return false;
+        return decodePica200CommandStream(
+            words, wordCount,
+            [this](const Pica200RegisterWrite& write) noexcept {
+                return this->write(write);
+            });
+    }
+
+    bool applyCommandBytes(const std::uint8_t* bytes,
+                           std::size_t byteCount) noexcept {
+        const auto inRange = [this](const Pica200RegisterWrite& write) noexcept {
+            return valid() &&
+                   static_cast<std::size_t>(write.registerId) < registerCount_ &&
+                   (write.parameterMask & 0xF0U) == 0U;
+        };
+        if (!decodePica200CommandBytes(bytes, byteCount, inRange))
+            return false;
+        return decodePica200CommandBytes(
+            bytes, byteCount,
+            [this](const Pica200RegisterWrite& write) noexcept {
+                return this->write(write);
+            });
+    }
+
     // PICA200 parameter-mask bits select byte lanes, not individual bits.
     bool write(const Pica200RegisterWrite& write) noexcept {
         if (!valid() ||
