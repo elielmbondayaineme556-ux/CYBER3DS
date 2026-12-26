@@ -239,6 +239,18 @@ public class MainActivity extends Activity {
             }
             toolsButton.setText(show ? "Masquer les outils de test" : "Afficher les outils de test");
         });
+        TextView statusHeading = new TextView(this);
+        statusHeading.setText("État du prototype");
+        statusHeading.setTextSize(18);
+        statusHeading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        statusHeading.setPadding(0, dp(18), 0, dp(4));
+        content.addView(statusHeading, content.indexOfChild(statusInfo));
+        TextView toolsHeading = new TextView(this);
+        toolsHeading.setText("Outils de développement");
+        toolsHeading.setTextSize(18);
+        toolsHeading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        toolsHeading.setPadding(0, dp(16), 0, dp(4));
+        content.addView(toolsHeading, content.indexOfChild(toolsButton));
         styleInterface(content);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
