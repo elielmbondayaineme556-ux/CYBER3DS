@@ -7,9 +7,10 @@ ArmMemoryTransferResult rejected(ArmMemoryTransferStatus status) noexcept {
     return {status, 0U, 0U, false};
 }
 }
-ArmMemoryTransferResult executeArmA32MemoryTransfer(
+template <typename Memory>
+ArmMemoryTransferResult executeTransfer(
         std::uint32_t word, CpuTarget target, ArmCpuState& state,
-        ArmMemoryBus& memory) noexcept {
+        Memory& memory) noexcept {
     if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11)
         return rejected(ArmMemoryTransferStatus::kUnsupportedTarget);
     const std::uint8_t condition = static_cast<std::uint8_t>((word >> 28U) & 0x0FU);
@@ -260,5 +261,29 @@ ArmMemoryTransferResult executeArmA32MemoryTransfer(
     if (updateBase && !writeArmRegister(state, rn, adjustedBase))
         return {ArmMemoryTransferStatus::kInvalidRegister, address, transferValue, load};
     return {ArmMemoryTransferStatus::kExecuted, address, transferValue, load};
+}
+namespace {
+struct TcmDataAccess {
+    ArmTcmBusReadView& reads;
+    ArmTcmBusWriteView& writes;
+    bool read8(std::uint32_t a, std::uint8_t& v) noexcept { return reads.read8(ArmTcmAccessKind::kData, a, v); }
+    bool read16(std::uint32_t a, std::uint16_t& v) noexcept { return reads.read16(ArmTcmAccessKind::kData, a, v); }
+    bool read32(std::uint32_t a, std::uint32_t& v) noexcept { return reads.read32(ArmTcmAccessKind::kData, a, v); }
+    bool write8(std::uint32_t a, std::uint8_t v) noexcept { return writes.write8(a, v); }
+    bool write16(std::uint32_t a, std::uint16_t v) noexcept { return writes.write16(a, v); }
+    bool write32(std::uint32_t a, std::uint32_t v) noexcept { return writes.write32(a, v); }
+    bool canWrite32(std::uint32_t a) const noexcept { return writes.canWrite32(a); }
+};
+}
+ArmMemoryTransferResult executeArmA32MemoryTransfer(
+        std::uint32_t word, CpuTarget target, ArmCpuState& state,
+        ArmMemoryBus& memory) noexcept {
+    return executeTransfer(word, target, state, memory);
+}
+ArmMemoryTransferResult executeArmA32TcmMemoryTransfer(
+        std::uint32_t word, CpuTarget target, ArmCpuState& state,
+        ArmTcmBusReadView& reads, ArmTcmBusWriteView& writes) noexcept {
+    TcmDataAccess memory{reads, writes};
+    return executeTransfer(word, target, state, memory);
 }
 }  // namespace cyber3ds
