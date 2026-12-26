@@ -1,0 +1,34 @@
+#include "arm_tcm_memory.h"
+#include <array>
+#include <cassert>
+#include <cstdint>
+
+using namespace cyber3ds;
+
+int main() {
+    Arm946TcmRegion region{};
+    // 8 KiB visible window, backed by 4 KiB of physical storage.
+    assert(configureArm946TcmRegion(0x2000000AU, 4096U,
+           Arm946TcmKind::kData, region) == Arm946TcmRegionStatus::kConfigured);
+    assert(region.visibleSizeBytes == 8192U);
+    std::array<std::uint8_t, 4096> backing{};
+    Arm946TcmMemory memory(backing.data(), backing.size(), region);
+    assert(memory.valid());
+    const std::uint8_t input[] = {11U, 22U, 33U, 44U};
+    std::uint8_t output[4] = {};
+    assert(memory.write(0x20000FFEU, input, 4U));
+    assert(memory.read(0x20001FFEU, output, 2U));
+    assert(output[0] == 11U && output[1] == 22U);
+    assert(memory.read(0x20000000U, output, 2U));
+    assert(output[0] == 33U && output[1] == 44U);
+    const auto before = backing;
+    assert(!memory.write(0x20001FFEU, input, 4U));
+    assert(backing == before);
+    assert(!memory.read(0x1FFFFFFFU, output, 1U));
+    assert(!memory.read(0x20000000U, output, 0U));
+    assert(!memory.write(0x20000000U, nullptr, 1U));
+    Arm946TcmMemory invalid(backing.data(), 1U, region);
+    assert(!invalid.valid());
+    assert(!invalid.read(0x20000000U, output, 1U));
+    return 0;
+}
