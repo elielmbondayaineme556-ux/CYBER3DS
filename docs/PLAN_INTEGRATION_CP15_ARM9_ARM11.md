@@ -9,7 +9,7 @@ Le décodeur A32 MRC/MCR p15 est relié au dispatcher ARM unifié. Les banques d
 ### ARM946E-S / ARM9
 
 Lectures prises en charge dans c0,c0 :
-- opcode2=0 : ID Code
+- opcode2=0 ou 3 à 7 : ID Code
 - opcode2=1 : Cache Type
 - opcode2=2 : TCM Size
 
