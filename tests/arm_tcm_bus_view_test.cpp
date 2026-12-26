@@ -42,6 +42,23 @@ int main() {
     ArmTcmBusReadView disabled(bus, &i, &d, false, false);
     assert(disabled.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x12345678U);
     assert(!disabled.read32(ArmTcmAccessKind::kData, 0x20000000U, value));
+    // Narrow accesses must use the same independent routing as word accesses.
+    ArmTcmBusWriteView narrowWrites(bus, &d, true);
+    assert(narrowWrites.write8(0x20000000U, 0xABU));
+    assert(narrowWrites.write16(0x20000002U, 0xCDEFU));
+    std::uint8_t byte = 0;
+    std::uint16_t half = 0;
+    assert(view.read8(ArmTcmAccessKind::kData, 0x20000000U, byte) && byte == 0xABU);
+    assert(view.read16(ArmTcmAccessKind::kData, 0x20000002U, half) && half == 0xCDEFU);
+    assert(view.read16(ArmTcmAccessKind::kInstruction, 0U, half) && half == 0x0201U);
+    assert(narrowWrites.write16(0U, 0x7788U));
+    assert(view.read16(ArmTcmAccessKind::kData, 0U, half) && half == 0x7788U);
+    assert(view.read16(ArmTcmAccessKind::kInstruction, 0U, half) && half == 0x0201U);
+    byte = 0x55U;
+    assert(!view.read8(static_cast<ArmTcmAccessKind>(99), 0U, byte) && byte == 0x55U);
+    half = 0x5555U;
+    assert(!view.read16(ArmTcmAccessKind::kData, 0xFFFFFFFEU, half) && half == 0x5555U);
+    assert(!narrowWrites.write16(0xFFFFFFFFU, 1U));
     // Writes must target data TCM only when enabled; otherwise use the bus.
     ArmTcmBusWriteView writes(bus, &d, true);
     assert(writes.write32(0x20000000U, 0xAABBCCDDU));
