@@ -4,7 +4,7 @@
 #include "arm_stack_init.h"
 
 namespace cyber3ds {
-// Bounded prototype only: no kernel, stack setup or full game launch.
+// Bounded prototype only: no kernel or full game launch.
 struct CxiArmRunResult {
     CxiArmEntryStatus entryStatus;
     bool ran;
@@ -17,6 +17,7 @@ inline CxiArmRunResult runCxiArmEntry(
         std::uint32_t entry, ArmInstructionSetState set, ArmCpuState& state,
         std::uint32_t maxSteps) noexcept {
     CxiArmRunResult result{};
+    result.stackStatus = ArmStackInitStatus::kNotProvided;
     result.entryStatus = initializeCxiArmEntry(image, memory, entry, set, state);
     if (result.entryStatus != CxiArmEntryStatus::kReady) return result;
     if (!memory.hasStack()) return result;
