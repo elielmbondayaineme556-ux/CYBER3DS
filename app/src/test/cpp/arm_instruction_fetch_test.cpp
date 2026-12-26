@@ -65,9 +65,9 @@ int main() {
     assert(allowed.fetchStatus == ArmInstructionFetchStatus::kReady);
     // A region may cover an address that has no complete backing word.
     const ArmCpuState beforeMissing = state;
-    const auto missing = executeArmA32FetchedStep(64U, CpuTarget::kArm9, state, memory);
-    assert(missing.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange);
-    assert(missing.instructionWord == 0U);
+    const auto missingAfterAllow = executeArmA32FetchedStep(64U, CpuTarget::kArm9, state, memory);
+    assert(missingAfterAllow.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange);
+    assert(missingAfterAllow.instructionWord == 0U);
     assert(state.registers == beforeMissing.registers && state.cpsr == beforeMissing.cpsr);
 
     // The optional ARM9 policy must not deny ARM11 instruction fetch.
