@@ -16,3 +16,6 @@ jobs:
       - name: Compile experimental A32 TCM fetch integration
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp -c app/src/main/cpp/arm_instruction_fetch.cpp -o /tmp/arm_instruction_fetch.o
+      - name: Compile experimental Thumb TCM fetch
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp -c app/src/main/cpp/arm_thumb_fetch.cpp -o /tmp/arm_thumb_fetch.o
