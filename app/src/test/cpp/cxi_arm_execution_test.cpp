@@ -99,6 +99,25 @@ static void testLoadedImageExecution() {
     assert(sessionState.registers == savedSession.registers);
     std::uint32_t sessionWord = 0U;
     assert(sessionBus.read32(0x1000U, sessionWord) && sessionWord == 0xE0810002U);
+    // Thumb entry must be halfword aligned and entirely inside text.
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1002U, ArmInstructionSetState::kThumb, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kReady);
+    assert(sessionState.registers[15] == 0x1002U);
+    assert(sessionState.registers[13] == 0x6000U);
+    const auto thumbSession = sessionState;
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1001U, ArmInstructionSetState::kThumb, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kInvalidEntry);
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1008U, ArmInstructionSetState::kThumb, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kInvalidEntry);
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x3000U, 0x1000U, ArmInstructionSetState::kA32, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kInvalidMapping);
+    assert(sessionState.registers == thumbSession.registers);
+    assert(sessionState.cpsr == thumbSession.cpsr);
+    assert(sessionBus.read32(0x1000U, sessionWord) && sessionWord == 0xE0810002U);
     // Reject stack mappings that overlap a loaded segment or have the wrong
     // backing size; the previously constructed bus remains usable.
     ArmMemoryBus overlappingStackBus(nullptr, 0U);
