@@ -22,4 +22,9 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         std::uint32_t instructionAddress, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept;
 
+// Experimental step using TCM instruction and data routing.
+ArmThumbStepResult executeArmThumbTcmFetchedStep(
+        std::uint32_t address, ArmCpuState& state,
+        ArmTcmBusReadView& reads, ArmTcmBusWriteView& writes) noexcept;
+
 }  // namespace cyber3ds
