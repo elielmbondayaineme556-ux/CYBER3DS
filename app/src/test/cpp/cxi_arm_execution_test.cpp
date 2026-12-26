@@ -3,6 +3,7 @@
 #include "cxi_executable_inspector.h"
 #include "cpu_module.h"
 #include "arm_interrupt_program_run.h"
+#include "arm_stack_init.h"
 #include <array>
 #include <cassert>
 #include <cstring>
@@ -64,7 +65,7 @@ static void testLoadedImageExecution() {
     CxiLoadedProcessImage loaded{};
     assert(loadPlannedCxiImage(plan, executable.code, scratch.data(), scratch.size(),
         image.data(), image.size(), loaded) == CxiImageLoadStatus::kLoaded);
-    std::array<std::uint8_t, 4096> text{}, data{};
+    std::array<std::uint8_t, 4096> text{}, data{}, stack{};
     for (std::size_t i = 0; i < loaded.segments[0].byteSize; ++i)
         text[i] = image[loaded.segments[0].imageOffsetBytes + i];
     for (std::size_t i = 0; i < loaded.segments[2].byteSize; ++i)
@@ -82,7 +83,15 @@ static void testLoadedImageExecution() {
     std::array<CxiSegmentBacking, 3> backing{{{text.data(), text.size()},
         {nullptr, 0U}, {data.data(), data.size()}}};
     ArmMemoryBus bus(nullptr, 0);
-    assert(mapCxiSegments(plan, backing, bus));
+    assert(mapCxiSegmentsWithStack(plan, backing,
+        {stack.data(), stack.size()}, 0x5000U, bus));
+    ArmCpuState stackState{};
+    assert(initializeArmStack(stackState, bus, 0x6000U) ==
+           ArmStackInitStatus::kReady);
+    assert(stackState.registers[kArmStackPointer] == 0x6000U);
+    assert(bus.write32(0x5FFCU, 0x53544143U));
+    std::uint32_t stackWord = 0U;
+    assert(bus.read32(0x5FFCU, stackWord) && stackWord == 0x53544143U);
     std::uint32_t value = 0U;
     assert(bus.read32(0x3000U, value) && value == 0x12345678U);
     assert(bus.read32(0x3004U, value) && value == 0U);
