@@ -71,6 +71,8 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
         const ArmExecutionStatus status =
                 result.status == ArmBranchStatus::kExecuted
                 ? ArmExecutionStatus::kExecuted
+                : result.status == ArmBranchStatus::kConditionFailed
+                ? ArmExecutionStatus::kConditionFailed
                 : ArmExecutionStatus::kInvalidInstruction;
         return {ArmUnifiedStepKind::kBranch,
                 result.status == ArmBranchStatus::kExecuted
