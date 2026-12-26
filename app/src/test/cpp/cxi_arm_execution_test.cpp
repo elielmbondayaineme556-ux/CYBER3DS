@@ -137,6 +137,7 @@ static void testLoadedImageExecution() {
     // Restart the loaded program with a two-instruction execution budget.
     ArmCpuState batch{};
     batch.cpsr = 0x1FU;
+    batch.registers[kArmStackPointer] = stackState.registers[kArmStackPointer];
     batch.registers[15] = plan.segments[0].virtualAddress;
     batch.registers[1] = 20U;
     batch.registers[2] = 3U;
@@ -147,6 +148,8 @@ static void testLoadedImageExecution() {
     assert(batched.executedInstructions == 2U && batched.takenExceptions == 0U);
     assert(batch.registers[0] == cpu.registers[0]);
     assert(batch.registers[15] == cpu.registers[15]);
+    assert(batch.registers[kArmStackPointer] == cpu.registers[kArmStackPointer]);
+    assert(bus.read32(0x5FFCU, value) && value == 0x53544143U);
     // The loaded code ends here; do not treat page padding as a third instruction.
     // Verify that the same CPU state can be resumed after a bounded run.
     assert(cpu.registers[1] == 20U && cpu.registers[2] == 3U);
