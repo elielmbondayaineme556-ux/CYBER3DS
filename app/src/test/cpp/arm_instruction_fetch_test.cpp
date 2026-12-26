@@ -51,6 +51,17 @@ int main() {
     assert(finalWord.instructionAddress == 60U);
     assert(finalWord.instructionWord == 0U);
 
+    // ARM9 must not execute from a read-only, non-executable region.
+    memory.setArm9Protection({0U, 4096ULL, true}, {true, true, false});
+    const ArmCpuState beforeDenied = state;
+    const auto denied = executeArmA32FetchedStep(8U, CpuTarget::kArm9, state, memory);
+    assert(denied.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange);
+    assert(state.registers == beforeDenied.registers && state.cpsr == beforeDenied.cpsr);
+    memory.setArm9Protection({0U, 4096ULL, true}, {true, false, true});
+    const auto allowed = executeArmA32FetchedStep(8U, CpuTarget::kArm9, state, memory);
+    assert(allowed.fetchStatus == ArmInstructionFetchStatus::kReady);
+    memory.clearArm9Protection();
+
     std::cout << "ARM bounded instruction fetch tests passed\n";
     return 0;
 }
