@@ -1,0 +1,11 @@
+name: ARM bank switching regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/arm_banked_mode_switch_test.cpp app/src/main/cpp/arm_cpu_state.cpp -o /tmp/arm-bank-test
+          /tmp/arm-bank-test
