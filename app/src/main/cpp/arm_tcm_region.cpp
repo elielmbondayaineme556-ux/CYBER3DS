@@ -18,6 +18,8 @@ bool Arm946TcmRegion::contains(std::uint32_t address,
     const std::uint64_t start = address;
     const std::uint64_t end = start + width;
     const std::uint64_t regionStart = baseAddress;
+    // Reject malformed descriptors rather than allowing the end to wrap.
+    if (visibleSizeBytes > 0x100000000ULL - regionStart) return false;
     const std::uint64_t regionEnd = regionStart + visibleSizeBytes;
     return start >= regionStart && end <= regionEnd;
 }
@@ -29,7 +31,7 @@ bool Arm946TcmRegion::resolvePhysicalOffset(
     const std::uint64_t relative = static_cast<std::uint64_t>(address) -
                                   baseAddress;
     const std::uint64_t physicalOffset = relative % physicalSizeBytes;
-    if (physicalOffset + width > physicalSizeBytes ||
+    if (static_cast<std::uint64_t>(width) > physicalSizeBytes - physicalOffset ||
         physicalOffset > static_cast<std::uint64_t>(SIZE_MAX)) {
         return false;
     }
