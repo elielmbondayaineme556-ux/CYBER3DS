@@ -9,7 +9,7 @@ int main() {
     std::array<std::uint8_t, 8U> bytes{
         0x34U, 0x12U, 0x78U, 0x56U, 0xBCU, 0x9AU, 0xF0U, 0xDEU
     };
-    const cyber3ds::ArmMemoryBus memory(bytes.data(), bytes.size());
+    cyber3ds::ArmMemoryBus memory(bytes.data(), bytes.size());
     cyber3ds::ArmCpuState state{};
 
     auto result = cyber3ds::fetchArmThumbInstruction(2U, state, memory);
@@ -35,6 +35,14 @@ int main() {
 
     result = cyber3ds::fetchArmThumbInstruction(0xFFFFFFFFU, state, memory);
     assert(result.status == cyber3ds::ArmThumbFetchStatus::kUnalignedAddress);
+
+    memory.setArm9Protection({0U, 4096ULL, true}, {true, false, false});
+    result = cyber3ds::fetchArmThumbInstruction(2U, state, memory);
+    assert(result.status == cyber3ds::ArmThumbFetchStatus::kMemoryOutOfRange);
+    memory.setArm9Protection({0U, 4096ULL, true}, {true, false, true});
+    result = cyber3ds::fetchArmThumbInstruction(2U, state, memory);
+    assert(result.status == cyber3ds::ArmThumbFetchStatus::kReady);
+    memory.clearArm9Protection();
 
     std::cout << "Bounded Thumb fetch tests passed\n";
     return 0;
