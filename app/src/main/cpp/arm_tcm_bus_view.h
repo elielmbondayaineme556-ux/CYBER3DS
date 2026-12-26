@@ -35,4 +35,28 @@ private:
     bool instructionEnabled_;
     bool dataEnabled_;
 };
+// Experimental data-write routing. Instruction TCM is never selected for
+// data writes. CP15 load-mode and CPU integration remain the caller's job.
+class ArmTcmBusWriteView final {
+public:
+    ArmTcmBusWriteView(ArmMemoryBus& bus, Arm946TcmMemory* data,
+                       bool dataEnabled) noexcept
+        : bus_(bus), data_(data), dataEnabled_(dataEnabled) {}
+
+    bool write32(std::uint32_t address, std::uint32_t value) noexcept {
+        const auto* selected = selectArmTcmRead(ArmTcmAccessKind::kData,
+                false, dataEnabled_, nullptr, data_, address, 4U);
+        if (!selected) return bus_.write32(address, value);
+        const std::uint8_t bytes[] = {
+            static_cast<std::uint8_t>(value),
+            static_cast<std::uint8_t>(value >> 8U),
+            static_cast<std::uint8_t>(value >> 16U),
+            static_cast<std::uint8_t>(value >> 24U)};
+        return data_->write(address, bytes, 4U);
+    }
+private:
+    ArmMemoryBus& bus_;
+    Arm946TcmMemory* data_;
+    bool dataEnabled_;
+};
 } // namespace cyber3ds
