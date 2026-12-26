@@ -46,5 +46,13 @@ int main() {
            Arm946TcmKind::kData, region) == Arm946TcmRegionStatus::kConfigured);
     assert(region.contains(0xFFFFFFFFU, 1U));
     assert(!region.contains(0xFFFFFFFFU, 2U));
+    const Arm946TcmRegion beforeInvalidKind = region;
+    assert(configureArm946TcmRegion(0x00000008U, 4096U,
+           static_cast<Arm946TcmKind>(255U), region) == Arm946TcmRegionStatus::kInvalidKind);
+    assert(region.kind == beforeInvalidKind.kind);
+    assert(region.registerValue == beforeInvalidKind.registerValue);
+    assert(region.baseAddress == beforeInvalidKind.baseAddress);
+    assert(region.visibleSizeBytes == beforeInvalidKind.visibleSizeBytes);
+    assert(region.physicalSizeBytes == beforeInvalidKind.physicalSizeBytes);
     return 0;
 }
