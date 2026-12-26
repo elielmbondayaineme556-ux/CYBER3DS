@@ -74,7 +74,8 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
         return {ArmCp15ExecutionStatus::kUnsupportedDirection, 0U};
 
     if (transfer.rd == kArmProgramCounter || transfer.opcode1 != 0U ||
-        transfer.crm != 0U || transfer.opcode2 != 0U ||
+        transfer.crm != 0U ||
+        (transfer.crn == 1U && transfer.opcode2 != 0U) ||
         (transfer.crn != 0U && transfer.crn != 1U)) {
         return {ArmCp15ExecutionStatus::kUnsupportedRegister, 0U};
     }
