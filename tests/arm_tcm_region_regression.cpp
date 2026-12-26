@@ -78,5 +78,16 @@ int main() {
         assert(!region.resolvePhysicalOffset(0x20000000U + i * 4096U + 4092U, 5U, offset));
         assert(offset == 123U);
     }
+    // Exercise minimum and maximum supported visible windows.
+    assert(configureArm946TcmRegion(0x00000006U, 4096U,
+           Arm946TcmKind::kInstruction, region) == Arm946TcmRegionStatus::kConfigured);
+    assert(region.visibleSizeBytes == 4096U);
+    assert(region.contains(4095U, 1U));
+    assert(!region.contains(4096U, 1U));
+    assert(configureArm946TcmRegion(0x0000002EU, 4096U,
+           Arm946TcmKind::kInstruction, region) == Arm946TcmRegionStatus::kConfigured);
+    assert(region.visibleSizeBytes == 0x100000000ULL);
+    assert(region.contains(0xFFFFFFFFU, 1U));
+    assert(!region.contains(0xFFFFFFFFU, 2U));
     return 0;
 }
