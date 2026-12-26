@@ -21,6 +21,16 @@ int main() {
     value = 0xDEADBEEFU;
     assert(!view.read32(static_cast<ArmTcmAccessKind>(99), 0, value));
     assert(value == 0xDEADBEEFU);
+    // Instruction fetch uses ITCM, not the data bus, and rejects misalignment.
+    std::uint16_t thumb = 0;
+    assert(view.fetchA32(0U, value) && value == 0x04030201U);
+    assert(view.fetchThumb(0U, thumb) && thumb == 0x0201U);
+    value = 0xDEADBEEFU;
+    thumb = 0x5555U;
+    assert(!view.fetchA32(2U, value) && value == 0xDEADBEEFU);
+    assert(!view.fetchThumb(1U, thumb) && thumb == 0x5555U);
+    assert(!view.fetchA32(8192U, value) && value == 0xDEADBEEFU);
+    assert(!view.fetchThumb(8192U, thumb) && thumb == 0x5555U);
     // Independent enable flags must not expose the other TCM.
     ArmTcmBusReadView instructionOnly(bus, &i, &d, true, false);
     ArmTcmBusReadView dataOnly(bus, &i, &d, false, true);
