@@ -1,0 +1,11 @@
+name: ARM fetch abort planning regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/arm_fetch_abort_plan_test.cpp -o /tmp/arm-fetch-abort-test
+          /tmp/arm-fetch-abort-test
