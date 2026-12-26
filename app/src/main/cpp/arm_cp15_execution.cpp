@@ -101,6 +101,11 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
         // Reserved selectors are rejected rather than aliased to the ID register.
         switch (transfer.opcode2) {
             case 0U:
+            case 3U:
+            case 4U:
+            case 5U:
+            case 6U:
+            case 7U:
                 if (!cp15.arm946.idCodeConfigured)
                     return {ArmCp15ExecutionStatus::kUnconfiguredIdentity, 0U};
                 cpu.registers[transfer.rd] = cp15.arm946.idCode;
