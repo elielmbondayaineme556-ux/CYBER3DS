@@ -24,7 +24,7 @@ int main() {
     assert(memory.write(0x10000020U, first.data(), first.size()));
 
     std::array<std::uint8_t, 4U> readback{};
-    assert(memory.read(0x10004020U, readback.data(), readback.size()));
+    assert(memory.read(0x10001020U, readback.data(), readback.size()));
     assert(readback == first);
 
     // A transfer crossing the physical end wraps to byte zero, while remaining
