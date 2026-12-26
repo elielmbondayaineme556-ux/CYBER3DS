@@ -11,5 +11,5 @@ jobs:
           /tmp/blz_test
       - name: Compressed image staging test
         run: |
-          g++ -std=c++17 -Wall -Wextra -fsanitize=address,undefined -g tests/cxi_compressed_image_loader_test.cpp app/src/main/cpp/arm_*.cpp -o /tmp/cxi_staging_test
+          g++ -std=c++17 -Wall -Wextra -fsanitize=address,undefined -g tests/cxi_compressed_image_loader_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/input_port.cpp app/src/main/cpp/input_snapshot.cpp app/src/main/cpp/input_state.cpp -o /tmp/cxi_staging_test
           /tmp/cxi_staging_test
