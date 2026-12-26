@@ -76,5 +76,27 @@ int main() {
         }));
     assert(cyber3ds::decodePica200CommandStream(
         nullptr, 0U, [](const Pica200RegisterWrite&) { return true; }));
+
+    // Byte-oriented decoding must be little-endian and tolerate unaligned input.
+    const std::array<std::uint8_t, 9U> unaligned{{
+        0xEEU, 0xDDU, 0xCCU, 0xBBU, 0xAAU,
+        0x42U, 0x00U, 0x0FU, 0x00U
+    }};
+    Pica200RegisterWrite byteWrite{};
+    std::size_t byteWrites = 0U;
+    assert(cyber3ds::decodePica200CommandBytes(
+        unaligned.data() + 1U, 8U,
+        [&](const Pica200RegisterWrite& w) {
+            byteWrite = w; ++byteWrites; return true;
+        }));
+    assert(byteWrites == 1U);
+    assert(byteWrite.registerId == 0x0042U);
+    assert(byteWrite.parameterMask == 0x0FU);
+    assert(byteWrite.value == 0xAABBCCDDU);
+    assert(!cyber3ds::decodePica200CommandBytes(
+        unaligned.data() + 1U, 7U,
+        [](const Pica200RegisterWrite&) { return true; }));
+    assert(!cyber3ds::decodePica200CommandBytes(
+        nullptr, 4U, [](const Pica200RegisterWrite&) { return true; }));
     return 0;
 }
