@@ -20,19 +20,21 @@ int main() {
     assert(data.physicalSizeBytes == 4096U);
     assert(data.contains(0x10000000U, 4U));
     assert(data.contains(0x10003FFCU, 4U));
-    assert(data.contains(0x10004000U, 4U));
-    assert(data.contains(0x1000FFFCU, 4U));
+    assert(data.contains(0x10001000U, 4U));
+    assert(data.contains(0x10002000U, 4U));
+    assert(data.contains(0x10003000U, 4U));
+    assert(!data.contains(0x10004000U, 1U));
     assert(!data.contains(0x10010000U, 1U));
     assert(!data.contains(0x0FFFFFFFU, 2U));
     assert(!data.contains(0x1000FFFFU, 2U));
     std::size_t offset = 99U;
     assert(data.resolvePhysicalOffset(0x10000010U, 4U, offset));
     assert(offset == 16U);
-    assert(data.resolvePhysicalOffset(0x10004010U, 4U, offset));
+    assert(data.resolvePhysicalOffset(0x10001010U, 4U, offset));
     assert(offset == 16U);
-    assert(data.resolvePhysicalOffset(0x1000C010U, 4U, offset));
+    assert(data.resolvePhysicalOffset(0x10003010U, 4U, offset));
     assert(offset == 16U);
-    assert(!data.resolvePhysicalOffset(0x10010000U, 4U, offset));
+    assert(!data.resolvePhysicalOffset(0x10004000U, 4U, offset));
 
     // Instruction TCM is fixed at address zero.
     Arm946TcmRegion instruction{};
