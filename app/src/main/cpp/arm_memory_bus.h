@@ -1,5 +1,6 @@
 #pragma once
 #include "input_port.h"
+#include "arm9_protection_region.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +23,17 @@ public:
     // All mappings succeed together, or the bus remains unchanged.
     bool mapBanksAtomically(const std::array<BankMapping, 2U>& mappings,
                             std::size_t count) noexcept;
+    // Optional normalized ARM9 policy; disabled by default. Caller owns no storage.
+    void setArm9Protection(Arm9ProtectionRegion region, Arm9Permissions permissions) noexcept {
+        arm9Region_ = region;
+        arm9Permissions_ = permissions;
+        arm9ProtectionEnabled_ = true;
+    }
+    void clearArm9Protection() noexcept { arm9ProtectionEnabled_ = false; }
+    bool canExecute(std::uint32_t address, std::uint32_t width) const noexcept {
+        return (!arm9ProtectionEnabled_ || arm9RegionAllows(arm9Region_, arm9Permissions_, address, width, Arm9Access::Execute)) &&
+               resolve(address, width, false) != nullptr;
+    }
     bool read8(std::uint32_t address, std::uint8_t& value) const noexcept;
     bool read16(std::uint32_t address, std::uint16_t& value) const noexcept;
     bool read32(std::uint32_t address, std::uint32_t& value) const noexcept;
@@ -45,5 +57,8 @@ private:
     std::uint32_t ramBase_;
     bool writable_;
     std::array<Bank, 3U> banks_{};
+    Arm9ProtectionRegion arm9Region_{};
+    Arm9Permissions arm9Permissions_{};
+    bool arm9ProtectionEnabled_{false};
 };
 }
