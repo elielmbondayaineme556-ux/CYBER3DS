@@ -20,9 +20,14 @@ ArmFetchedStepResult executeArmA32FetchedStep(
                 instructionAddress, 0U, emptyStep()};
     }
 
+    if (!memory.hasFetchBacking(instructionAddress, 4U)) {
+        return {ArmInstructionFetchStatus::kMemoryOutOfRange,
+                instructionAddress, 0U, emptyStep()};
+    }
+
     // Only the ARM9 target uses this optional protection policy.
     if (target == CpuTarget::kArm9 && !memory.canExecute(instructionAddress, 4U)) {
-        return {ArmInstructionFetchStatus::kMemoryOutOfRange,
+        return {ArmInstructionFetchStatus::kExecuteDenied,
                 instructionAddress, 0U, emptyStep()};
     }
 
