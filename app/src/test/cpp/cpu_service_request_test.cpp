@@ -97,5 +97,42 @@ int main() {
     assert(dispatchCxiArmSvcService(svcRun, wrongModeProcess, bus, adapter, 0x42U).status ==
            CxiArmSvcServiceStatus::kWrongProcessorMode);
     assert(calls == 3);
+
+    // End-to-end A32 program: prepare the prototype R0/R1/R2 arguments,
+    // execute a real SVC instruction, yield at the exception boundary,
+    // then dispatch the registered guest service.
+    std::uint8_t armProgram[24] = {
+        0x10U, 0x00U, 0xA0U, 0xE3U, // MOV R0, #16 (service name)
+        0x14U, 0x10U, 0xA0U, 0xE3U, // MOV R1, #20 (payload)
+        0x02U, 0x20U, 0xA0U, 0xE3U, // MOV R2, #2 (payload length)
+        0x42U, 0x00U, 0x00U, 0xEFU, // SVC #0x42
+        's', 'v', 'c', 0U, 7U, 9U, 0U, 0U
+    };
+    ArmMemoryBus instructionBus(armProgram, sizeof(armProgram));
+    ArmCpuState guestCpu{};
+    guestCpu.cpsr = 0x10U; // User mode before SVC.
+    ArmExceptionContext guestExceptions{};
+    const ArmInterruptLines quietSamples[4]{};
+    const auto actualSvc = runArmWithInterrupts(
+        CpuTarget::kArm11, guestCpu, instructionBus, guestExceptions,
+        quietSamples, 4U, 4U, 0x800000U, true);
+    assert(actualSvc.status == ArmInterruptRunStatus::kSoftwareInterrupt);
+    assert(actualSvc.completedCycles == 4U);
+    assert(actualSvc.executedInstructions == 3U);
+    assert(actualSvc.lastStepStatus == ArmInterruptStepStatus::kSoftwareInterruptTaken);
+    assert(actualSvc.lastSoftwareInterruptImmediate == 0x42U);
+    assert((guestCpu.cpsr & 0x1FU) == 0x13U);
+
+    CxiArmProcessContext actualProcess{};
+    actualProcess.ready = true;
+    actualProcess.cpu = guestCpu;
+    CxiArmInterruptRunResult actualRun{};
+    actualRun.contextStatus = CxiArmProcessContextStatus::kReady;
+    actualRun.execution = actualSvc;
+    const auto actualDispatch = dispatchCxiArmSvcService(
+        actualRun, actualProcess, instructionBus, adapter, 0x42U);
+    assert(actualDispatch.status == CxiArmSvcServiceStatus::kServiceRequestDispatched);
+    assert(actualDispatch.serviceStatus == ServiceDispatchStatus::kDispatched);
+    assert(calls == 4);
     return 0;
 }
