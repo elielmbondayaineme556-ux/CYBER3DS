@@ -22,7 +22,7 @@ struct CxiSegmentBacking {
 inline bool mapCxiSegments(const CxiProcessImagePlan& plan,
         const std::array<CxiSegmentBacking, 3U>& backing,
         ArmMemoryBus& out) noexcept {
-    if (plan.compressedCode) return false;
+    // Compression describes the source file, not the already staged backing.
     std::size_t first = plan.segments.size();
     for (std::size_t i = 0; i < plan.segments.size(); ++i) {
         const auto& s = plan.segments[i];
