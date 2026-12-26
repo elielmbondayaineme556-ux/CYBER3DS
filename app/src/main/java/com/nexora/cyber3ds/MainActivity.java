@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         subtitle.setLetterSpacing(0.035f);
         subtitle.setPadding(dp(8), dp(10), dp(8), dp(12));
         subtitle.setTextSize(14);
-        subtitle.setPadding(0, 12, 0, 20);
+        subtitle.setPadding(dp(8), dp(10), dp(8), dp(16));
         content.addView(subtitle);
         TextView sectionHeader = new TextView(this);
         sectionHeader.setText("CENTRE DE CONTRÔLE");
@@ -241,7 +241,7 @@ public class MainActivity extends Activity {
         });
         previewButton.setOnClickListener(view -> {
             if (preview.getVisibility() == View.VISIBLE) {
-                nativeUpdateTouch(0, 0, false);
+                if (NATIVE_LIBRARY_LOADED) nativeUpdateTouch(0, 0, false);
                 preview.setVisibility(View.GONE);
                 preview.setImageDrawable(null);
                 previewButton.setText("Afficher les deux écrans de test");
