@@ -4,7 +4,12 @@ on:
     branches: ["cyber3ds-1.01.0-arm-arithmetic-ops"]
     paths:
       - "app/src/main/cpp/arm_cp15_decoder.*"
+      - "app/src/main/cpp/arm_cp15_execution.*"
+      - "app/src/main/cpp/arm_cp15_state.h"
+      - "app/src/main/cpp/arm_cpu_state.*"
+      - "app/src/main/cpp/arm_unified_step.*"
       - "app/src/test/cpp/arm_cp15_decoder_test.cpp"
+      - "app/src/test/cpp/arm_unified_step_test.cpp"
       - ".github/workflows/cp15-decoder-regression.yml"
   workflow_dispatch:
 jobs:
