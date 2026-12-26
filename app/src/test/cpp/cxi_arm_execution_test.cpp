@@ -197,6 +197,21 @@ int main() {
     assert(result.status == ArmInterruptRunStatus::kCycleLimitReached);
     assert(result.executedInstructions == 1U && result.takenExceptions == 0U);
     assert(cpu.registers[0] == 29U && cpu.registers[15] == 0x100CU);
+    // A single bounded run must match three resumed single-instruction runs.
+    ArmCpuState batch{};
+    batch.cpsr = 0x1FU;
+    batch.registers[15] = 0x1000U;
+    batch.registers[1] = 20U;
+    batch.registers[2] = 3U;
+    ArmExceptionContext batchContext{};
+    const std::array<ArmInterruptLines, 3> samples{};
+    const auto batched = module.runInterruptAware(batch, bus, batchContext,
+        samples.data(), 3U, 3U, 0U);
+    assert(batched.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(batched.executedInstructions == 3U && batched.takenExceptions == 0U);
+    assert(batch.registers == cpu.registers);
+    assert(batch.cpsr == cpu.cpsr);
+
     assert(!bus.write32(0x1000U, 0U));
     assert(!bus.write32(0x3000U, 0U));
     assert(bus.write32(0x5000U, 0x12345678U));
