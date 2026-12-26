@@ -44,6 +44,10 @@ int main() {
     CxiArmMemoryView overflowingStack(image, bytes.data(), bytes.size(),
                                       stack.data(), stack.size(), 0xFFFFFFF0U);
     assert(!overflowingStack.valid());
+    std::array<std::uint8_t, 24> misalignedStackSize{};
+    CxiArmMemoryView invalidStackAlignment(image, bytes.data(), bytes.size(),
+        misalignedStackSize.data(), misalignedStackSize.size(), 0x210000U);
+    assert(!invalidStackAlignment.valid());
 
     // Exercise the actual bounded CXI entry path with a mapped stack.
     std::array<std::uint8_t, 4> code{{0x00U, 0x00U, 0xA0U, 0xE1U}}; // MOV R0,R0
