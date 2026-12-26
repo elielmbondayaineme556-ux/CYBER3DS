@@ -1,6 +1,8 @@
 #include "arm_unified_step.h"
 
 #include "arm_branch.h"
+#include "arm_cp15_decoder.h"
+#include "arm_condition_state.h"
 
 namespace cyber3ds {
 namespace {
@@ -15,6 +17,30 @@ ArmUnifiedStepResult unsupported() noexcept {
 ArmUnifiedStepResult executeArmA32UnifiedStep(
         std::uint32_t word, CpuTarget target, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept {
+    const DecodedArmCp15Transfer cp15 =
+            decodeArmCp15Transfer(word, target);
+    if (cp15.status == ArmCp15DecodeStatus::kUnsupportedTarget) {
+        return {ArmUnifiedStepKind::kCoprocessorTransfer,
+                ArmDecodeStatus::kUnsupportedTarget,
+                ArmExecutionStatus::kInvalidInstruction,
+                ArmMemoryTransferStatus::kUnsupportedEncoding, 0U, 0U};
+    }
+    if (cp15.status == ArmCp15DecodeStatus::kDecoded) {
+        if (!evaluateArmConditionForState(cp15.condition, state)) {
+            return {ArmUnifiedStepKind::kCoprocessorTransfer,
+                    ArmDecodeStatus::kDecoded,
+                    ArmExecutionStatus::kConditionFailed,
+                    ArmMemoryTransferStatus::kUnsupportedEncoding, 0U, 0U};
+        }
+        // CP15 register semantics are deliberately not guessed. Keep recognized
+        // transfers out of data-processing dispatch until the profile-specific
+        // register model and privilege exception path are implemented.
+        return {ArmUnifiedStepKind::kCoprocessorTransfer,
+                ArmDecodeStatus::kDecoded,
+                ArmExecutionStatus::kUnsupportedInstruction,
+                ArmMemoryTransferStatus::kUnsupportedEncoding, 0U, 0U};
+    }
+
     if ((word & 0x0FFFFFF0U) == 0x012FFF30U) {
         if (target != CpuTarget::kArm9 && target != CpuTarget::kArm11) {
             return {ArmUnifiedStepKind::kBranch,
