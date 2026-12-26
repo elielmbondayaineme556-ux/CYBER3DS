@@ -2,6 +2,7 @@
 
 #include "arm_cpu_state.h"
 #include "arm_memory_bus.h"
+#include "arm_tcm_bus_view.h"
 
 #include <cstdint>
 
@@ -25,5 +26,10 @@ struct ArmThumbFetchedInstruction {
 ArmThumbFetchedInstruction fetchArmThumbInstruction(
         std::uint32_t instructionAddress, const ArmCpuState& state,
         const ArmMemoryBus& memory) noexcept;
+
+// Experimental TCM instruction fetch; does not change data accesses or CPU state.
+ArmThumbFetchedInstruction fetchArmThumbTcmInstruction(
+        std::uint32_t instructionAddress, const ArmCpuState& state,
+        const ArmTcmBusReadView& memory) noexcept;
 
 }  // namespace cyber3ds
