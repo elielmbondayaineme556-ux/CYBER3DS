@@ -104,6 +104,14 @@ static void testLoadedImageExecution() {
         {stack.data(), stack.size() - 1U}, 0x5000U, bus));
     assert(bus.read32(0x5FFCU, preservedInstruction));
     assert(preservedInstruction == 0x11223344U);
+    // A writable stack must never alias the read-only code backing.
+    assert(!mapCxiSegmentsWithStack(plan, backing,
+        {text.data(), text.size()}, 0x7000U, bus));
+    assert(bus.read32(0x1000U, preservedInstruction));
+    assert(preservedInstruction == 0xE0810002U);
+    assert(!bus.write32(0x1000U, 0U));
+    assert(bus.read32(0x5FFCU, preservedInstruction));
+    assert(preservedInstruction == 0x11223344U);
     ArmCpuState stackState{};
     assert(initializeArmStack(stackState, bus, 0x6000U) ==
            ArmStackInitStatus::kReady);
