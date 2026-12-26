@@ -34,6 +34,13 @@ int main() {
         0x200000,0x100000,ArmInstructionSetState::kA32,bus,cpu,exceptions)
         == CxiSessionStatus::kReady);
     assert(cpu.registers[kArmProgramCounter]==0x100000);
+    // Synthetic A32 instruction: MOV r0, #42 (little endian).
+    page[0]=0x2a; page[1]=0x00; page[2]=0xa0; page[3]=0xe3;
+    ArmInterruptLines quiet[1]{};
+    auto run=runArmWithInterrupts(CpuTarget::kArm11,cpu,bus,exceptions,quiet,1,1,0);
+    assert(run.status==ArmInterruptRunStatus::kCycleLimitReached);
+    assert(run.executedInstructions==1 && cpu.registers[0]==42);
+    assert(cpu.registers[kArmProgramCounter]==0x100004);
     dest.fill(0x55);
     plan.segments[0].byteSize=20;
     assert(loadCompressedCxiImage(plan,reader,packed.data(),packed.size(),
