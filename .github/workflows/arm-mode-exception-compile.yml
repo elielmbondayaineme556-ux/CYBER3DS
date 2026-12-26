@@ -1,0 +1,9 @@
+name: ARM mode exception dispatcher compile
+on: [push, pull_request]
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile dispatcher
+        run: g++ -std=c++17 -Wall -Wextra -Werror -c tests/arm_mode_exception_step_compile.cpp -o /tmp/mode-exception.o
