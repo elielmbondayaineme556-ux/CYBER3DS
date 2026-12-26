@@ -70,6 +70,46 @@ public class MainActivity extends Activity {
     private boolean gpuTestStarted = false;
     private LinearLayout content;
 
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private android.graphics.drawable.GradientDrawable panel(int color, int radius, int stroke) {
+        android.graphics.drawable.GradientDrawable drawable = new android.graphics.drawable.GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        if (stroke != 0) drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private void styleDashboard() {
+        content.setBackgroundColor(0xFF101624);
+        content.setPadding(dp(18), dp(22), dp(18), dp(24));
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (child instanceof Button) {
+                Button button = (Button) child;
+                button.setAllCaps(false);
+                button.setTextColor(0xFFF2F7FF);
+                button.setBackgroundTintList(null);
+                button.setBackground(panel(0xFF20334D, 14, 0xFF365775));
+                button.setMinHeight(dp(48));
+                button.setPadding(dp(12), dp(8), dp(12), dp(8));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = dp(6);
+                button.setLayoutParams(lp);
+            } else if (child instanceof TextView) {
+                TextView label = (TextView) child;
+                label.setTextColor(0xFFD9E6F5);
+                if (label == deviceInfo || label == feasibilityInfo || label == statusInfo || label == graphicsInfo) {
+                    label.setBackground(panel(0xFF192435, 12, 0xFF293B51));
+                    label.setPadding(dp(12), dp(10), dp(12), dp(10));
+                }
+            }
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -81,7 +121,9 @@ public class MainActivity extends Activity {
         try {
             appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
-        title.setText("CYBER3DS " + appVersion);
+        title.setText("CYBER3DS  •  " + appVersion);
+        title.setTextColor(0xFF62D9FF);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         content.addView(title);
@@ -201,7 +243,9 @@ public class MainActivity extends Activity {
         content.addView(previewButton);
         content.addView(preview);
         content.addView(lower);
+        styleDashboard();
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xFF101624);
         scroll.addView(content);
         setContentView(scroll);
         statusInfo.setText("Prêt. Les diagnostics seront chargés après l’affichage de cet écran.");
