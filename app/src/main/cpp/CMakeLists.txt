@@ -10,6 +10,7 @@ add_library(cyber3ds_core SHARED
     cpu_module_mixed.cpp
     arm_decoder.cpp
     arm_cp15_decoder.cpp
+    arm_cp15_execution.cpp
     arm_condition.cpp
     arm_cpu_state.cpp
     arm_condition_state.cpp
