@@ -2,6 +2,7 @@
 
 #include "arm_branch.h"
 #include "arm_cp15_decoder.h"
+#include "arm_cp15_execution.h"
 #include "arm_condition_state.h"
 
 namespace cyber3ds {
@@ -32,13 +33,20 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                     ArmExecutionStatus::kConditionFailed,
                     ArmMemoryTransferStatus::kUnsupportedEncoding, 0U, 0U};
         }
-        // CP15 register semantics are deliberately not guessed. Keep recognized
-        // transfers out of data-processing dispatch until the profile-specific
-        // register model and privilege exception path are implemented.
+        const ArmCp15ExecutionResult execution =
+                executeArmCp15Transfer(cp15, target, state, state.cp15);
+        const ArmExecutionStatus executionStatus =
+                execution.status == ArmCp15ExecutionStatus::kExecuted
+                ? ArmExecutionStatus::kExecuted
+                : execution.status == ArmCp15ExecutionStatus::kConditionFailed
+                ? ArmExecutionStatus::kConditionFailed
+                : execution.status == ArmCp15ExecutionStatus::kPrivilegeViolation
+                ? ArmExecutionStatus::kInvalidInstruction
+                : ArmExecutionStatus::kUnsupportedInstruction;
         return {ArmUnifiedStepKind::kCoprocessorTransfer,
-                ArmDecodeStatus::kDecoded,
-                ArmExecutionStatus::kUnsupportedInstruction,
-                ArmMemoryTransferStatus::kUnsupportedEncoding, 0U, 0U};
+                ArmDecodeStatus::kDecoded, executionStatus,
+                ArmMemoryTransferStatus::kUnsupportedEncoding, 0U,
+                execution.value};
     }
 
     if ((word & 0x0FFFFFF0U) == 0x012FFF30U) {
