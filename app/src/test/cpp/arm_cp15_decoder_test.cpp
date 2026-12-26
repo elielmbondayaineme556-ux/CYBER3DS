@@ -64,5 +64,24 @@ int main() {
     }
     assert(decodeArmCp15Transfer(valid ^ 0x10U, CpuTarget::kArm9).status ==
            ArmCp15DecodeStatus::kNotCp15Transfer);
+    // Every condition field is decoded except the unconditional encoding space.
+    for (const auto target : {CpuTarget::kArm9, CpuTarget::kArm11}) {
+        for (unsigned cond = 0; cond < 16; ++cond) {
+            const auto word = (cond << 28U) | 0x0E107F10U;
+            const auto decoded = decodeArmCp15Transfer(word, target);
+            if (cond == 15U) {
+                assert(decoded.status == ArmCp15DecodeStatus::kInvalidCondition);
+            } else {
+                assert(decoded.status == ArmCp15DecodeStatus::kDecoded);
+                assert(decoded.condition == cond);
+            }
+        }
+    }
+    // A non-CP15 instruction must not be misclassified for an unknown target.
+    for (unsigned cp = 0; cp < 15; ++cp) {
+        const auto word = 0xEE107010U | (cp << 8U);
+        assert(decodeArmCp15Transfer(word, CpuTarget::kUnknown).status ==
+               ArmCp15DecodeStatus::kNotCp15Transfer);
+    }
     return 0;
 }
