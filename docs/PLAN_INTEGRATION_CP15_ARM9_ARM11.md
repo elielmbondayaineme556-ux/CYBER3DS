@@ -57,3 +57,9 @@ Dernier commit de code : `d87556e4c2bc6c087495020f969b4a16a72c1d11` (« Allow do
 ## 5. Limites du projet
 
 Ce sous-ensemble CP15 n'est pas une MMU fonctionnelle, n'active pas les caches et ne prouve pas la compatibilité d'un jeu 3DS. Les services système, le GPU, l'audio et d'autres dépendances doivent encore être développés et testés. Aucune compatibilité avec Monster Hunter Generations n'est confirmée à ce stade.
+
+## 6. Suivi du 26 décembre 2026
+
+Pour le commit `1753ac9`, les 19 autres workflows observés ont réussi ; les workflows Android prototype build (51959479633) et Parallel compatibility gate (51959479809) étaient encore en cours lors de la vérification. Ces résultats ne valident pas une émulation complète.
+
+Prochaine tâche : établir les valeurs matérielles documentées et les effets des écritures CP15 avant d'activer MCR. Ne pas assimiler les lectures de registres à une MMU fonctionnelle.
