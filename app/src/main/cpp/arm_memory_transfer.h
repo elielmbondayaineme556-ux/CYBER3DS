@@ -1,6 +1,7 @@
 #pragma once
 #include "arm_cpu_state.h"
 #include "arm_memory_bus.h"
+#include "arm_tcm_bus_view.h"
 #include "cpu_module.h"
 #include <cstdint>
 namespace cyber3ds {
@@ -28,4 +29,8 @@ struct ArmMemoryTransferResult {
 ArmMemoryTransferResult executeArmA32MemoryTransfer(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
+// Experimental TCM-aware data path; caller supplies enabled TCM views.
+ArmMemoryTransferResult executeArmA32TcmMemoryTransfer(
+        std::uint32_t instructionWord, CpuTarget target, ArmCpuState& state,
+        ArmTcmBusReadView& reads, ArmTcmBusWriteView& writes) noexcept;
 }  // namespace cyber3ds
