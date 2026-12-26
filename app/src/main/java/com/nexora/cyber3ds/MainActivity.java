@@ -101,7 +101,8 @@ public class MainActivity extends Activity {
                 button.setLayoutParams(lp);
             } else if (child instanceof TextView) {
                 TextView label = (TextView) child;
-                if (!"CYBER3DS".contentEquals(label.getText().subSequence(0, Math.min(8, label.length()))))
+                String labelText = label.getText().toString();
+                if (!labelText.startsWith("CYBER3DS") && !labelText.equals("CENTRE DE CONTRÔLE"))
                     label.setTextColor(0xFFD9E6F5);
                 if (label == deviceInfo || label == feasibilityInfo || label == statusInfo || label == graphicsInfo) {
                     label.setBackground(panel(0xFF192435, 12, 0xFF293B51));
