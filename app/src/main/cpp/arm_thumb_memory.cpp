@@ -1,7 +1,20 @@
 #include "arm_thumb_memory.h"
 namespace cyber3ds {
-ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
-        std::uint16_t instruction, ArmMemoryBus& memory) noexcept {
+namespace {
+struct ThumbTcmDataView {
+    ArmTcmBusReadView& reads;
+    ArmTcmBusWriteView& writes;
+    bool read8(std::uint32_t a, std::uint8_t& v) noexcept { return reads.read8(ArmTcmAccessKind::kData, a, v); }
+    bool read16(std::uint32_t a, std::uint16_t& v) noexcept { return reads.read16(ArmTcmAccessKind::kData, a, v); }
+    bool read32(std::uint32_t a, std::uint32_t& v) noexcept { return reads.read32(ArmTcmAccessKind::kData, a, v); }
+    bool canWrite32(std::uint32_t a) noexcept { return writes.canWrite32(a); }
+    bool write8(std::uint32_t a, std::uint8_t v) noexcept { return writes.write8(a, v); }
+    bool write16(std::uint32_t a, std::uint16_t v) noexcept { return writes.write16(a, v); }
+    bool write32(std::uint32_t a, std::uint32_t v) noexcept { return writes.write32(a, v); }
+};
+template<class Memory>
+ArmThumbExecuteStatus executeThumbMemory(ArmCpuState& state,
+        std::uint16_t instruction, Memory& memory) noexcept {
     if (readArmInstructionSetState(state) != ArmInstructionSetState::kThumb)
         return ArmThumbExecuteStatus::kInvalidState;
     // Thumb-1 PC-relative literal load: align (instruction address + 4) to 4.
@@ -232,4 +245,14 @@ ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
     }
     return ArmThumbExecuteStatus::kExecuted;
 }
+} // namespace
+ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
+        std::uint16_t instruction, ArmMemoryBus& memory) noexcept {
+    return executeThumbMemory(state, instruction, memory);
 }
+ArmThumbExecuteStatus executeArmThumbTcmMemory(ArmCpuState& state,
+        std::uint16_t instruction, ArmTcmBusReadView& reads, ArmTcmBusWriteView& writes) noexcept {
+    ThumbTcmDataView memory{reads, writes};
+    return executeThumbMemory(state, instruction, memory);
+}
+} // namespace cyber3ds
