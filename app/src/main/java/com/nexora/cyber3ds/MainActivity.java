@@ -129,10 +129,17 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         content.addView(title);
         TextView subtitle = new TextView(this);
-        subtitle.setText("Diagnostic matériel avancé — aucune émulation de jeu pour le moment.");
+        subtitle.setText("CYBER3DS • Tableau de bord expérimental\nÉmulation de jeu non disponible pour le moment.");
         subtitle.setTextSize(14);
         subtitle.setPadding(0, 12, 0, 20);
         content.addView(subtitle);
+        TextView sectionHeader = new TextView(this);
+        sectionHeader.setText("CENTRE DE CONTRÔLE");
+        sectionHeader.setTextSize(13);
+        sectionHeader.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        sectionHeader.setTextColor(0xFF62D9FF);
+        sectionHeader.setPadding(0, dp(16), 0, dp(6));
+        content.addView(sectionHeader);
         deviceInfo = new TextView(this);
         deviceInfo.setTextSize(14);
         content.addView(deviceInfo);
