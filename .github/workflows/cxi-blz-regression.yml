@@ -1,0 +1,11 @@
+name: CXI BLZ regression
+on: [push, pull_request]
+jobs:
+  blz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test
+        run: |
+          g++ -std=c++17 -Wall -Wextra -fsanitize=address,undefined -g tests/cxi_blz_decoder_test.cpp -o /tmp/blz_test
+          /tmp/blz_test
