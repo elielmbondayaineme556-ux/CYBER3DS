@@ -6,30 +6,26 @@
 
 namespace cyber3ds {
 
-// Decodes the documented PICA200 command-list envelope. It deliberately does
-// not interpret register meanings or execute GPU operations.
+// A decoded PICA200 command-list register write. Decoding the envelope does
+// not imply that the register is implemented by the software renderer.
 struct Pica200RegisterWrite {
     std::uint16_t registerId = 0U;
     std::uint8_t parameterMask = 0U;
     std::uint32_t value = 0U;
 };
 
-// A command consists of a parameter word, a header word, then the number of
-// additional parameter words encoded in header bits 20..27. Bit 31 advances
-// the register ID after each write. Bits 28..30 are reserved.
-template <typename Visitor>
-bool decodePica200CommandStream(const std::uint32_t* words,
-                                std::size_t wordCount,
-                                Visitor&& visitor) noexcept {
-    if ((wordCount != 0U && words == nullptr) || (wordCount & 1U) != 0U)
-        return false;
+namespace detail {
+template <typename ReadWord, typename Visitor>
+bool decodePica200Words(std::size_t wordCount, ReadWord&& readWord,
+                        Visitor&& visitor) noexcept {
+    if ((wordCount & 1U) != 0U) return false;
 
     std::size_t cursor = 0U;
     while (cursor < wordCount) {
         if (wordCount - cursor < 2U) return false;
 
-        const std::uint32_t firstValue = words[cursor++];
-        const std::uint32_t commandHeader = words[cursor++];
+        const std::uint32_t firstValue = readWord(cursor++);
+        const std::uint32_t commandHeader = readWord(cursor++);
         if ((commandHeader & 0x70000000U) != 0U) return false;
 
         const std::uint16_t baseRegister =
@@ -50,7 +46,7 @@ bool decodePica200CommandStream(const std::uint32_t* words,
 
         for (std::size_t i = 0U; i < parameterCount; ++i) {
             const std::uint32_t value =
-                i == 0U ? firstValue : words[cursor + i - 1U];
+                i == 0U ? firstValue : readWord(cursor + i - 1U);
             const auto registerId = static_cast<std::uint16_t>(
                 baseRegister + (consecutive ? i : 0U));
             if (!visitor(Pica200RegisterWrite{registerId, mask, value}))
@@ -59,6 +55,37 @@ bool decodePica200CommandStream(const std::uint32_t* words,
         cursor += extraCount;
     }
     return true;
+}
+} // namespace detail
+
+// Decodes host uint32 words. The caller must provide words in host byte order.
+template <typename Visitor>
+bool decodePica200CommandStream(const std::uint32_t* words,
+                                std::size_t wordCount,
+                                Visitor&& visitor) noexcept {
+    if (wordCount != 0U && words == nullptr) return false;
+    return detail::decodePica200Words(
+        wordCount, [words](std::size_t index) noexcept { return words[index]; },
+        static_cast<Visitor&&>(visitor));
+}
+
+// Decodes the little-endian byte stream used by 3DS command buffers. This
+// overload is safe for unaligned input and does not reinterpret host memory.
+template <typename Visitor>
+bool decodePica200CommandBytes(const std::uint8_t* bytes,
+                               std::size_t byteCount,
+                               Visitor&& visitor) noexcept {
+    if ((byteCount != 0U && bytes == nullptr) || (byteCount & 3U) != 0U)
+        return false;
+    const std::size_t wordCount = byteCount / 4U;
+    return detail::decodePica200Words(
+        wordCount, [bytes](std::size_t index) noexcept {
+            const std::size_t offset = index * 4U;
+            return static_cast<std::uint32_t>(bytes[offset]) |
+                   (static_cast<std::uint32_t>(bytes[offset + 1U]) << 8U) |
+                   (static_cast<std::uint32_t>(bytes[offset + 2U]) << 16U) |
+                   (static_cast<std::uint32_t>(bytes[offset + 3U]) << 24U);
+        }, static_cast<Visitor&&>(visitor));
 }
 
 } // namespace cyber3ds
