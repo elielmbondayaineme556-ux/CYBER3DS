@@ -68,6 +68,11 @@ int main() {
     result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
     assert(result.status == ArmCp15ExecutionStatus::kUnsupportedRegister);
 
+    // Reserved ARM946 c0,c0 opcode2 selectors must not alias the ID register.
+    transfer = decodeArmCp15Transfer(0xEE102F70U, CpuTarget::kArm9);
+    result = executeArmCp15Transfer(transfer, CpuTarget::kArm9, cpu, arm9);
+    assert(result.status == ArmCp15ExecutionStatus::kUnsupportedRegister);
+
     // A target mismatch must not read another processor's CP15 bank.
     result = executeArmCp15Transfer(
             decodeArmCp15Transfer(0xEE102F10U, CpuTarget::kArm9),
