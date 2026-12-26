@@ -377,12 +377,14 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     graphicsInfo.setText("OpenGL ES : " + version + "\nGPU renderer : " + renderer);
                     gpuTestButton.setText("Test GPU terminé");
-                    gpuTestButton.setEnabled(true);
+                    gpuTestButton.setEnabled(false);
                 });
             }
             @Override public void onSurfaceChanged(GL10 gl, int width, int height) { }
             @Override public void onDrawFrame(GL10 gl) { }
         });
+        // A one-shot GPU diagnostic does not need a continuous render loop.
+        glView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         glView.setLayoutParams(new LinearLayout.LayoutParams(1, 1));
         glView.setAlpha(0f);
         content.addView(glView);
