@@ -82,6 +82,16 @@ jobs:
             -o /tmp/cyber3ds-arm-cp15-execution-test
           /tmp/cyber3ds-arm-cp15-execution-test
 
+      - name: Test native ARM946E-S TCM memory storage
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
+            app/src/test/cpp/arm_tcm_memory_test.cpp \
+            -o /tmp/cyber3ds-arm-tcm-memory-test
+          /tmp/cyber3ds-arm-tcm-memory-test
+
       - name: Test native ARM946E-S TCM region model
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
