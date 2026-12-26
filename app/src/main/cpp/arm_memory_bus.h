@@ -30,6 +30,10 @@ public:
         arm9ProtectionEnabled_ = true;
     }
     void clearArm9Protection() noexcept { arm9ProtectionEnabled_ = false; }
+    // Instruction fetch requires a complete mapped backing range.
+    bool hasFetchBacking(std::uint32_t address, std::uint32_t width) const noexcept {
+        return resolve(address, width, false) != nullptr;
+    }
     bool canExecute(std::uint32_t address, std::uint32_t width) const noexcept {
         return (!arm9ProtectionEnabled_ || arm9RegionAllows(arm9Region_, arm9Permissions_, address, width, Arm9Access::Execute)) &&
                resolve(address, width, false) != nullptr;
