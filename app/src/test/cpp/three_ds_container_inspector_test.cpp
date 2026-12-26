@@ -56,23 +56,23 @@ int main() {
     assert(ncch.exeFsOffsetBytes == 0x600U && ncch.exeFsSizeBytes == 0x400U);
     assert(ncch.romFsOffsetBytes == 0xA00U && ncch.romFsSizeBytes == 0x400U);
 
-    // Neither section may alias the NCCH header, even when no ExHeader exists.
-    auto exeOverlapsHeader = content;
-    put32(exeOverlapsHeader, 0x180U, 0U);
-    put32(exeOverlapsHeader, 0x1A0U, 1U);
-    put32(exeOverlapsHeader, 0x1A4U, 1U);
-    put32(exeOverlapsHeader, 0x1B0U, 0U);
-    put32(exeOverlapsHeader, 0x1B4U, 0U);
-    assert(inspectNcch(exeOverlapsHeader.data(), exeOverlapsHeader.size(), ncch) ==
+    // A section starting at 0x200 overlaps the declared ExHeader [0x200, 0x600).
+    auto exeOverlapsExHeader = content;
+    put32(exeOverlapsExHeader, 0x180U, 0x400U);
+    put32(exeOverlapsExHeader, 0x1A0U, 1U);
+    put32(exeOverlapsExHeader, 0x1A4U, 1U);
+    put32(exeOverlapsExHeader, 0x1B0U, 0U);
+    put32(exeOverlapsExHeader, 0x1B4U, 0U);
+    assert(inspectNcch(exeOverlapsExHeader.data(), exeOverlapsExHeader.size(), ncch) ==
            ThreeDsContainerStatus::kInvalidSection);
 
-    auto romOverlapsHeader = content;
-    put32(romOverlapsHeader, 0x180U, 0U);
-    put32(romOverlapsHeader, 0x1A0U, 0U);
-    put32(romOverlapsHeader, 0x1A4U, 0U);
-    put32(romOverlapsHeader, 0x1B0U, 1U);
-    put32(romOverlapsHeader, 0x1B4U, 1U);
-    assert(inspectNcch(romOverlapsHeader.data(), romOverlapsHeader.size(), ncch) ==
+    auto romOverlapsExHeader = content;
+    put32(romOverlapsExHeader, 0x180U, 0x400U);
+    put32(romOverlapsExHeader, 0x1A0U, 0U);
+    put32(romOverlapsExHeader, 0x1A4U, 0U);
+    put32(romOverlapsExHeader, 0x1B0U, 1U);
+    put32(romOverlapsExHeader, 0x1B4U, 1U);
+    assert(inspectNcch(romOverlapsExHeader.data(), romOverlapsExHeader.size(), ncch) ==
            ThreeDsContainerStatus::kInvalidSection);
 
     // ExeFS and RomFS are exposed as bounded zero-copy views of the partition.
