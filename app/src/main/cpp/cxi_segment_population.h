@@ -38,6 +38,18 @@ inline bool populateCxiSegmentBacking(const CxiProcessImagePlan& plan,
         if (start <= dst ? dst - start < imageSize : start - dst < backing[i].size)
             return false;
     }
+    // Destination buffers must also be mutually disjoint. Otherwise zeroing
+    // or copying a later segment could silently corrupt an earlier one.
+    for (std::size_t i = 0; i < backing.size(); ++i) {
+        if (backing[i].size == 0U) continue;
+        const auto a = reinterpret_cast<std::uintptr_t>(backing[i].data);
+        for (std::size_t j = i + 1U; j < backing.size(); ++j) {
+            if (backing[j].size == 0U) continue;
+            const auto b = reinterpret_cast<std::uintptr_t>(backing[j].data);
+            if (a <= b ? b - a < backing[i].size : a - b < backing[j].size)
+                return false;
+        }
+    }
     if (offset != loaded.codeBytes) return false;
     const auto& data = plan.segments[2U];
     if (loaded.bssBytes != 0U &&
