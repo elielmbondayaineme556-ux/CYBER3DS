@@ -1,0 +1,24 @@
+#include "arm_tcm_bus_view.h"
+#include <array>
+#include <cassert>
+using namespace cyber3ds;
+int main() {
+    std::array<std::uint8_t, 4096> ram{}, itcm{}, dtcm{};
+    Arm946TcmRegion ir{}, dr{};
+    assert(configureArm946TcmRegion(8U, 4096U, Arm946TcmKind::kInstruction, ir) == Arm946TcmRegionStatus::kConfigured);
+    assert(configureArm946TcmRegion(0x20000008U, 4096U, Arm946TcmKind::kData, dr) == Arm946TcmRegionStatus::kConfigured);
+    Arm946TcmMemory i(itcm.data(), itcm.size(), ir), d(dtcm.data(), dtcm.size(), dr);
+    ArmMemoryBus bus(ram.data(), ram.size());
+    assert(bus.write32(0, 0x12345678U));
+    const std::uint8_t bytes[] = {1, 2, 3, 4};
+    assert(i.write(0, bytes, 4));
+    assert(d.write(0x20000000U, bytes, 4));
+    ArmTcmBusReadView view(bus, &i, &d, true, true);
+    std::uint32_t value = 0;
+    assert(view.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x04030201U);
+    assert(view.read32(ArmTcmAccessKind::kData, 0, value) && value == 0x12345678U);
+    assert(view.read32(ArmTcmAccessKind::kData, 0x20000000U, value) && value == 0x04030201U);
+    ArmTcmBusReadView disabled(bus, &i, &d, false, false);
+    assert(disabled.read32(ArmTcmAccessKind::kInstruction, 0, value) && value == 0x12345678U);
+    assert(!disabled.read32(ArmTcmAccessKind::kData, 0x20000000U, value));
+}
