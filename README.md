@@ -22,6 +22,16 @@ Ces résultats prouvent que les tests concernés et la compilation ont réussi. 
 
 L'APK produite est une **version de débogage expérimentale**, pas une version jouable garantie.
 
+## Mise à jour de validation — commit 970a197
+
+Les 21 workflows associés à ce commit ont terminé leurs tests avec succès ou atteint l'étape de nettoyage après compilation. Le workflow Android a réussi la compilation et l'envoi de l'artefact `CYBER3DS-debug-apk`.
+
+- [Compilation et APK de débogage](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51950050153)
+- [Tests de compatibilité parallèle](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51950050211)
+- [Tests de l'étape 8 du planificateur ARM](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51950050100)
+
+Ces résultats concernent les tests automatisés du prototype, pas l'exécution d'un jeu commercial. L'APK de débogage n'est pas une version jouable garantie.
+
 ## Composants et limites connus
 
 - **CPU :** sous-ensemble d'instructions ARM/Thumb et exécution bornée ; ce n'est pas une implémentation complète de l'ARM11.
