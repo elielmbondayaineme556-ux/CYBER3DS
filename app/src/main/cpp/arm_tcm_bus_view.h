@@ -15,6 +15,8 @@ public:
 
     bool read32(ArmTcmAccessKind kind, std::uint32_t address,
                 std::uint32_t& value) const noexcept {
+        if (kind != ArmTcmAccessKind::kInstruction &&
+            kind != ArmTcmAccessKind::kData) return false;
         const auto* tcm = selectArmTcmRead(kind, instructionEnabled_, dataEnabled_,
                                            instruction_, data_, address, 4U);
         if (!tcm) return bus_.read32(address, value);
