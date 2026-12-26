@@ -58,6 +58,8 @@ jobs:
           /tmp/rasterizer
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/framebuffer.cpp app/src/main/cpp/gpu_rasterizer.cpp app/src/main/cpp/gpu_command_processor.cpp app/src/test/cpp/gpu_command_processor_test.cpp -o /tmp/gpu-commands
           /tmp/gpu-commands
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/pica200_command_stream_test.cpp -o /tmp/pica200-command-stream
+          /tmp/pica200-command-stream
   android-apk:
     name: Android APK build after all three gates
     needs: [title-loading, system-services, graphics]
