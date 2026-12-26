@@ -340,10 +340,22 @@ int main() {
     assert(writeArmProcessorMode(state, ArmProcessorMode::kSupervisor));
     configureArmCp15Identity(state.cp15, CpuTarget::kArm9, 0x4104A946U);
     const auto cp15Arm9Id = executeArmA32UnifiedStep(
-            0xEE106F70U, CpuTarget::kArm9, state, memory); // MRC p15,0,r6,c0,c0,3
+            0xEE106F10U, CpuTarget::kArm9, state, memory); // MRC p15,0,r6,c0,c0,0
     assert(cp15Arm9Id.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
     assert(cp15Arm9Id.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[6U] == 0x4104A946U);
+
+    configureArm946Cp15CacheType(state.cp15, 0x0D172172U);
+    const auto cp15Arm9Cache = executeArmA32UnifiedStep(
+            0xEE106F30U, CpuTarget::kArm9, state, memory); // MRC p15,0,r6,c0,c0,1
+    assert(cp15Arm9Cache.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[6U] == 0x0D172172U);
+
+    configureArm946Cp15TcmSize(state.cp15, 0x00000020U);
+    const auto cp15Arm9Tcm = executeArmA32UnifiedStep(
+            0xEE106F50U, CpuTarget::kArm9, state, memory); // MRC p15,0,r6,c0,c0,2
+    assert(cp15Arm9Tcm.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[6U] == 0x00000020U);
 
     configureArmCp15Identity(state.cp15, CpuTarget::kArm11, 0x410FB767U);
     const auto cp15Arm11Id = executeArmA32UnifiedStep(
@@ -351,6 +363,12 @@ int main() {
     assert(cp15Arm11Id.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
     assert(cp15Arm11Id.executionStatus == ArmExecutionStatus::kExecuted);
     assert(state.registers[7U] == 0x410FB767U);
+
+    configureArm11Cp15CacheType(state.cp15, 0x1D192992U);
+    const auto cp15Arm11Cache = executeArmA32UnifiedStep(
+            0xEE107F30U, CpuTarget::kArm11, state, memory); // MRC p15,0,r7,c0,c0,1
+    assert(cp15Arm11Cache.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[7U] == 0x1D192992U);
 
     // ARM11 MPCore c0,c0,3 exposes TLB Type; its value is configured
     // by the selected machine rather than guessed by the CPU model.
