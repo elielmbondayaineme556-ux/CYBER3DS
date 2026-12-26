@@ -56,6 +56,17 @@ int main() {
     result = cyber3ds::fetchArmThumbInstruction(6U, state, memory);
     assert(result.status == cyber3ds::ArmThumbFetchStatus::kReady);
     assert(result.instructionHalfword == 0xDEF0U);
+    // Alignment errors take precedence over protection and backing checks.
+    memory.setArm9Protection({0U, 4096ULL, true}, {true, false, false});
+    result = cyber3ds::fetchArmThumbInstruction(3U, state, memory);
+    assert(result.status == cyber3ds::ArmThumbFetchStatus::kUnalignedAddress);
+    assert(result.instructionHalfword == 0U);
+    // Wrong instruction-set state is reported before any address checks.
+    cyber3ds::writeArmInstructionSetState(state, cyber3ds::ArmInstructionSetState::kA32);
+    result = cyber3ds::fetchArmThumbInstruction(3U, state, memory);
+    assert(result.status == cyber3ds::ArmThumbFetchStatus::kWrongInstructionSetState);
+    assert(result.instructionHalfword == 0U);
+    cyber3ds::writeArmInstructionSetState(state, cyber3ds::ArmInstructionSetState::kThumb);
     // Fetch is observational, including on denied and out-of-range requests.
     assert(state.registers == initialRegisters);
     assert(state.cpsr == (initialCpsr | cyber3ds::kArmCpsrThumbStateMask));
