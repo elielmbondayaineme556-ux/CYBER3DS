@@ -114,6 +114,11 @@ static void testLoadedImageExecution() {
     assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
         0x5000U, 0x1008U, ArmInstructionSetState::kThumb, sessionBus,
         sessionState, sessionExceptions) == CxiSessionStatus::kInvalidEntry);
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1000U, static_cast<ArmInstructionSetState>(255U), sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kInvalidEntry);
+    assert(sessionState.registers[15] == 0x1006U);
+    assert((sessionState.cpsr & 0x20U) != 0U);
     const auto thumbSession = sessionState;
     assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
         0x5000U, 0x1001U, ArmInstructionSetState::kThumb, sessionBus,
