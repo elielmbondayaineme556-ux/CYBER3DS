@@ -105,6 +105,15 @@ static void testLoadedImageExecution() {
         sessionState, sessionExceptions) == CxiSessionStatus::kReady);
     assert(sessionState.registers[15] == 0x1002U);
     assert(sessionState.registers[13] == 0x6000U);
+    assert((sessionState.cpsr & 0x20U) != 0U);
+    // The last complete Thumb instruction is valid; the next halfword is not.
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1006U, ArmInstructionSetState::kThumb, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kReady);
+    assert(sessionState.registers[15] == 0x1006U);
+    assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
+        0x5000U, 0x1008U, ArmInstructionSetState::kThumb, sessionBus,
+        sessionState, sessionExceptions) == CxiSessionStatus::kInvalidEntry);
     const auto thumbSession = sessionState;
     assert(prepareCxiSession(plan, backing, {stack.data(), stack.size()},
         0x5000U, 0x1001U, ArmInstructionSetState::kThumb, sessionBus,
