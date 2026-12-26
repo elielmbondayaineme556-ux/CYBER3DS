@@ -335,6 +335,47 @@ int main() {
     assert(cp15Unknown.decodeStatus == ArmDecodeStatus::kUnsupportedTarget);
     assert(state.registers == beforeCp15Registers && state.cpsr == beforeCp15Cpsr);
 
+    // CP15 identity reads use an injected implementation ID and enforce privilege.
+    assert(writeArmProcessorMode(state, ArmProcessorMode::kSupervisor));
+    configureArmCp15Identity(state.cp15, CpuTarget::kArm9, 0x4104A946U);
+    const auto cp15Arm9Id = executeArmA32UnifiedStep(
+            0xEE106F70U, CpuTarget::kArm9, state, memory); // MRC p15,0,r6,c0,c0,3
+    assert(cp15Arm9Id.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+    assert(cp15Arm9Id.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[6U] == 0x4104A946U);
+
+    configureArmCp15Identity(state.cp15, CpuTarget::kArm11, 0x410FB767U);
+    const auto cp15Arm11Id = executeArmA32UnifiedStep(
+            0xEE107F10U, CpuTarget::kArm11, state, memory); // MRC p15,0,r7,c0,c0,0
+    assert(cp15Arm11Id.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+    assert(cp15Arm11Id.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[7U] == 0x410FB767U);
+
+    // User mode cannot access CP15; no general register is changed.
+    assert(writeArmProcessorMode(state, ArmProcessorMode::kUser));
+    const auto cp15BeforeUser = state.registers;
+    const auto cp15User = executeArmA32UnifiedStep(
+            0xEE107F10U, CpuTarget::kArm11, state, memory);
+    assert(cp15User.executionStatus == ArmExecutionStatus::kInvalidInstruction);
+    assert(state.registers == cp15BeforeUser);
+
+    // CP15 ID registers are read-only; MCR and unsupported selectors are rejected.
+    assert(writeArmProcessorMode(state, ArmProcessorMode::kSupervisor));
+    const auto cp15BeforeWrite = state.registers;
+    const auto cp15Write = executeArmA32UnifiedStep(
+            0xEE000F10U, CpuTarget::kArm11, state, memory);
+    assert(cp15Write.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers == cp15BeforeWrite);
+    const auto cp15UnknownSelector = executeArmA32UnifiedStep(
+            0xEE107F30U, CpuTarget::kArm11, state, memory);
+    assert(cp15UnknownSelector.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers == cp15BeforeWrite);
+
+    // The configured CPU target must match the selected execution profile.
+    const auto cp15WrongProfile = executeArmA32UnifiedStep(
+            0xEE106F70U, CpuTarget::kArm9, state, memory);
+    assert(cp15WrongProfile.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
