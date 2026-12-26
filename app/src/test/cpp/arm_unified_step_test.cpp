@@ -304,6 +304,37 @@ int main() {
     assert(state.registers == bxUnknownRegistersBefore);
     assert(state.cpsr == bxUnknownCpsrBefore);
 
+    // CP15 transfers are recognized by the unified dispatcher but are not
+    // executed until profile-specific register semantics are implemented.
+    writeArmStatusFlag(state, ArmStatusFlag::Zero, false);
+    const auto beforeCp15Registers = state.registers;
+    const auto beforeCp15Cpsr = state.cpsr;
+    const auto cp15Mcr = executeArmA32UnifiedStep(
+            0xEE010F10U, CpuTarget::kArm9, state, memory);
+    assert(cp15Mcr.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+    assert(cp15Mcr.decodeStatus == ArmDecodeStatus::kDecoded);
+    assert(cp15Mcr.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers == beforeCp15Registers && state.cpsr == beforeCp15Cpsr);
+
+    const auto cp15Mrc = executeArmA32UnifiedStep(
+            0xEE112F10U, CpuTarget::kArm11, state, memory);
+    assert(cp15Mrc.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+    assert(cp15Mrc.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers == beforeCp15Registers && state.cpsr == beforeCp15Cpsr);
+
+    // A failed EQ condition is skipped without touching CPU state.
+    const auto cp15Skipped = executeArmA32UnifiedStep(
+            0x0E010F10U, CpuTarget::kArm11, state, memory);
+    assert(cp15Skipped.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+    assert(cp15Skipped.executionStatus == ArmExecutionStatus::kConditionFailed);
+    assert(state.registers == beforeCp15Registers && state.cpsr == beforeCp15Cpsr);
+
+    const auto cp15Unknown = executeArmA32UnifiedStep(
+            0xEE010F10U, CpuTarget::kUnknown, state, memory);
+    assert(cp15Unknown.kind == ArmUnifiedStepKind::kCoprocessorTransfer);
+    assert(cp15Unknown.decodeStatus == ArmDecodeStatus::kUnsupportedTarget);
+    assert(state.registers == beforeCp15Registers && state.cpsr == beforeCp15Cpsr);
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
