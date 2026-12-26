@@ -1,6 +1,6 @@
 # Plan d'intégration CP15 — CYBER3DS
 
-Statut : **sous-ensemble de registres CP15 en lecture seule implémenté ; validation CI en attente**.
+Statut : **sous-ensemble CP15 en lecture seule implémenté ; CI du dernier commit en attente**.
 
 ## 1. Sous-ensemble présent
 
@@ -13,8 +13,6 @@ Lectures prises en charge dans c0,c0 :
 - opcode2=1 : Cache Type
 - opcode2=2 : TCM Size
 
-Chaque valeur est injectée par la configuration de la machine. Aucun identifiant ou détail matériel n'est deviné par le cœur CPU.
-
 ### ARM11 MPCore
 
 Lectures prises en charge dans c0,c0 :
@@ -22,41 +20,40 @@ Lectures prises en charge dans c0,c0 :
 - opcode2=1 : Cache Type
 - opcode2=3 : TLB Type
 
-Les valeurs doivent également être configurées explicitement.
+Toutes ces valeurs sont injectées explicitement par la configuration de la machine. Le cœur CPU ne fabrique pas de caractéristiques matérielles.
 
 ### Registres de contrôle c1
 
-Le dispatcher peut aussi lire c1,c0,0 pour ARM946E-S et ARM11 MPCore, à partir d'une valeur fournie par la configuration de la machine. Les banques sont indépendantes et des tests vérifient les deux chemins.
+La lecture MRC de c1,c0,0 est prise en charge pour les deux cibles, avec des valeurs configurées indépendamment. Les tests couvrent les deux chemins.
 
-Cette étape ne simule pas encore les effets des bits de contrôle : activation des caches/TCM, protection ARM9, MMU ARM11, endianness ou vecteurs d'exception. Les valeurs de reset et les masques de bits doivent être établis par la configuration matérielle exacte avant d'autoriser les écritures.
+Les bits c1 ne produisent pas encore leurs effets architecturaux : caches/TCM, unité de protection ARM9, MMU ARM11, endianness et vecteurs d'exception restent inactifs dans ce sous-ensemble. Les écritures MCR restent volontairement refusées tant que les masques, valeurs de reset et effets exacts ne sont pas établis pour la configuration matérielle 3DS visée.
 
-## 2. Contrôles
+## 2. Contrôles et limites d'exécution
 
 - L'évaluation de la condition A32 précède l'exécution CP15.
 - Les accès depuis le mode utilisateur sont refusés.
-- Les écritures MCR vers ces registres en lecture seule sont refusées.
+- Les écritures MCR sont refusées.
 - Les sélecteurs non implémentés et les registres non configurés renvoient un statut explicite.
 - Les sélecteurs ARM946E-S non documentés ne sont pas traités comme des alias du registre ID.
-- Les écritures MCR vers c1 restent refusées : seuls les registres c1 configurés sont lisibles.
-- Le chemin d'exception Undefined complet n'est pas encore intégré.
+- Le chemin complet d'exception Undefined n'est pas encore intégré.
 
-## 3. Tests ajoutés
+## 3. Tests et validation
 
-Le test de dispatch couvre maintenant les lectures ARM9 ID/Cache Type/TCM Size/Control et ARM11 Main ID/Cache Type/TLB Type/Control, les accès non privilégiés, les écritures interdites et les sélecteurs non pris en charge.
+Le test de dispatch couvre les lectures ARM9 ID/Cache Type/TCM Size/Control et ARM11 Main ID/Cache Type/TLB Type/Control, ainsi que les accès non privilégiés, les écritures interdites et les sélecteurs non pris en charge.
 
 Workflow : `.github/workflows/cp15-decoder-regression.yml`.
 
-Dernier commit de code observé : `7588614f7182ecb3f08ca3a3a7462a0ebe8595c9`. La validation automatique doit être confirmée sur ce commit ; les exécutions précédentes étaient encore en attente.
+Dernier commit de code : `d87556e4c2bc6c087495020f969b4a16a72c1d11` (« Allow documented c0 opcode2 selectors alongside c1 control reads »). Exécution CI : [run 51929740251](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51929740251), état observé : **queued** ; aucun succès de test n'est revendiqué.
 
 ## 4. Travail restant
 
-1. Valider la compilation et les tests CI sur le dernier commit.
-2. Connecter les valeurs CP15 à une configuration matérielle 3DS documentée.
-3. Valider les valeurs de reset et les masques des registres c1 selon la configuration matérielle, puis implémenter leurs effets architecturaux.
+1. Obtenir un résultat CI vert sur le dernier commit et corriger toute régression.
+2. Relier les valeurs CP15 à une configuration matérielle 3DS documentée.
+3. Établir les valeurs de reset et masques c1 exacts pour chaque cible matérielle avant d'ajouter MCR.
 4. Implémenter séparément la protection ARM9, la MMU ARM11, les TLB, les fautes et les caches.
 5. Ajouter le mécanisme d'exception Undefined et ses tests.
-6. Vérifier la compilation Android armeabi-v7a et réaliser des essais sur appareil.
+6. Vérifier la compilation Android `armeabi-v7a` et réaliser des essais sur appareil.
 
-## 5. Limites
+## 5. Limites du projet
 
-Ce sous-ensemble CP15 ne constitue pas une MMU fonctionnelle, ne rend pas les caches opérationnels et ne prouve pas la compatibilité d'un jeu 3DS. Les services système, le GPU, l'audio et d'autres dépendances restent à développer et à tester.
+Ce sous-ensemble CP15 n'est pas une MMU fonctionnelle, n'active pas les caches et ne prouve pas la compatibilité d'un jeu 3DS. Les services système, le GPU, l'audio et d'autres dépendances doivent encore être développés et testés. Aucune compatibilité avec Monster Hunter Generations n'est confirmée à ce stade.
