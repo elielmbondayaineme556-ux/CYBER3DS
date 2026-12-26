@@ -5,10 +5,10 @@
 namespace cyber3ds {
 
 namespace {
-template<class Memory, class ExecuteMemory>
+template<class ExecuteMemory>
 ArmThumbStepResult executeFetchedStep(
         std::uint32_t instructionAddress, ArmCpuState& state,
-        const ArmThumbFetchedInstruction& fetched, Memory& memory,
+        const ArmThumbFetchedInstruction& fetched,
         ExecuteMemory executeMemory) noexcept {
     if (fetched.status != ArmThumbFetchStatus::kReady) {
         return {fetched.status, ArmThumbExecuteStatus::kInvalidState,
@@ -205,7 +205,7 @@ ArmThumbStepResult executeFetchedStep(
 ArmThumbStepResult executeArmThumbFetchedStep(
         std::uint32_t address, ArmCpuState& state, ArmMemoryBus& memory) noexcept {
     const auto fetched = fetchArmThumbInstruction(address, state, memory);
-    return executeFetchedStep(address, state, fetched, memory,
+    return executeFetchedStep(address, state, fetched,
         [&memory](ArmCpuState& cpu, std::uint16_t instruction) noexcept {
             return executeArmThumbMemory(cpu, instruction, memory);
         });
@@ -215,7 +215,7 @@ ArmThumbStepResult executeArmThumbTcmFetchedStep(
         std::uint32_t address, ArmCpuState& state,
         ArmTcmBusReadView& reads, ArmTcmBusWriteView& writes) noexcept {
     const auto fetched = fetchArmThumbTcmInstruction(address, state, reads);
-    return executeFetchedStep(address, state, fetched, reads,
+    return executeFetchedStep(address, state, fetched,
         [&reads, &writes](ArmCpuState& cpu, std::uint16_t instruction) noexcept {
             return executeArmThumbTcmMemory(cpu, instruction, reads, writes);
         });
