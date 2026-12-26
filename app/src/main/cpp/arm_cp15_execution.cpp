@@ -1,4 +1,5 @@
 #include "arm_cp15_execution.h"
+#include "arm_condition.h"
 
 namespace cyber3ds {
 
@@ -69,6 +70,15 @@ ArmCp15ExecutionResult executeArmCp15Transfer(
 
     if (!isArmProcessorPrivileged(cpu))
         return {ArmCp15ExecutionStatus::kPrivilegeViolation, 0U};
+
+    const ArmConditionFlags flags{
+        (cpu.cpsr & (1U << 31U)) != 0U,
+        (cpu.cpsr & (1U << 30U)) != 0U,
+        (cpu.cpsr & (1U << 29U)) != 0U,
+        (cpu.cpsr & (1U << 28U)) != 0U
+    };
+    if (!evaluateArmCondition(transfer.condition, flags))
+        return {ArmCp15ExecutionStatus::kConditionFailed, 0U};
 
     if (transfer.direction != ArmCp15TransferDirection::kReadFromCoprocessor)
         return {ArmCp15ExecutionStatus::kUnsupportedDirection, 0U};
