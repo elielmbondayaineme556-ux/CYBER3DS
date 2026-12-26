@@ -446,6 +446,30 @@ int main() {
         assert(state.registers == beforeInvalidRd);
     }
 
+    // Reconfiguring the identity must clear all stale CP15 bank values.
+    configureArmCp15Identity(state.cp15, CpuTarget::kArm9, 0x12345678U);
+    assert(state.cp15.arm946.idCodeConfigured);
+    assert(!state.cp15.arm946.cacheTypeConfigured);
+    assert(!state.cp15.arm946.tcmSizeConfigured);
+    assert(!state.cp15.arm946.controlRegisterConfigured);
+    assert(!state.cp15.arm11.mainIdCodeConfigured);
+    assert(!state.cp15.arm11.cacheTypeConfigured);
+    assert(!state.cp15.arm11.tlbTypeConfigured);
+    assert(!state.cp15.arm11.controlRegisterConfigured);
+    const auto beforeUnconfigured = state.registers;
+    const auto staleControl = executeArmA32UnifiedStep(
+            0xEE116F10U, CpuTarget::kArm9, state, memory);
+    assert(staleControl.executionStatus == ArmExecutionStatus::kUnsupportedInstruction);
+    assert(state.registers == beforeUnconfigured);
+    // Configuration for the other CPU must not modify the active bank.
+    configureArm11Cp15Control(state.cp15, 0xFFFFFFFFU);
+    assert(!state.cp15.arm11.controlRegisterConfigured);
+    assert(!state.cp15.arm946.controlRegisterConfigured);
+    const auto newIdentity = executeArmA32UnifiedStep(
+            0xEE106F10U, CpuTarget::kArm9, state, memory);
+    assert(newIdentity.executionStatus == ArmExecutionStatus::kExecuted);
+    assert(state.registers[6U] == 0x12345678U);
+
     std::cout << "ARM unified single-step dispatcher tests passed\n";
     return 0;
 }
