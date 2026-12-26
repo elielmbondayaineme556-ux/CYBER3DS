@@ -63,3 +63,7 @@ Ce sous-ensemble CP15 n'est pas une MMU fonctionnelle, n'active pas les caches e
 Pour le commit `1753ac9`, les 19 autres workflows observés ont réussi ; les workflows Android prototype build (51959479633) et Parallel compatibility gate (51959479809) étaient encore en cours lors de la vérification. Ces résultats ne valident pas une émulation complète.
 
 Prochaine tâche : établir les valeurs matérielles documentées et les effets des écritures CP15 avant d'activer MCR. Ne pas assimiler les lectures de registres à une MMU fonctionnelle.
+
+## 7. Vérification du commit 4703184
+
+Le 26 décembre 2026, la régression CP15 (run 51959701992) et 20 autres workflows ont terminé avec succès. La compilation Android (51959701314) et la porte de compatibilité parallèle (51959701344) étaient encore en cours au moment de la vérification. Ces résultats ne démontrent pas la compatibilité d'un jeu commercial.
