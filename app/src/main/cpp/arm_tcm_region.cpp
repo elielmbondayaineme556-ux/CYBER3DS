@@ -40,6 +40,8 @@ bool Arm946TcmRegion::resolvePhysicalOffset(
 Arm946TcmRegionStatus configureArm946TcmRegion(
         std::uint32_t registerValue, std::uint64_t physicalSizeBytes,
         Arm946TcmKind kind, Arm946TcmRegion& region) noexcept {
+    if (kind != Arm946TcmKind::kData && kind != Arm946TcmKind::kInstruction)
+        return Arm946TcmRegionStatus::kInvalidKind;
     // ARM946E-S c9,c1,0/1: [31:12] base, [5:1] area-size encoding,
     // [11:6] reserved and [0] should be zero.
     if ((registerValue & 0x00000FC1U) != 0U)
