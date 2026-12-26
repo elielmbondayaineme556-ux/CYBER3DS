@@ -1876,6 +1876,20 @@ jobs:
             -o /tmp/cyber3ds-cxi-memory-test
           /tmp/cyber3ds-cxi-memory-test
 
+      - name: Test ARM SVC guest service handoff and exception return
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_*.cpp \
+            app/src/main/cpp/cpu_module*.cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/test/cpp/cpu_service_request_test.cpp \
+            -o /tmp/cyber3ds-arm-svc-service-test
+          /tmp/cyber3ds-arm-svc-service-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
