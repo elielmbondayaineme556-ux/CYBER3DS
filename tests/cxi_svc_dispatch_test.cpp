@@ -49,6 +49,14 @@ int main() {
     assert(dispatchCxiSvc(process, exceptions, run, nullptr, &calls) ==
            CxiSvcDispatchStatus::kNoHandler);
     assert(calls == 0);
+    // A saturated service counter must not wrap or call the handler.
+    process.lifecycle.dispatchedServices = UINT32_MAX;
+    assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidState);
+    assert(calls == 0);
+    assert(process.lifecycle.dispatchedServices == UINT32_MAX);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    process.lifecycle.dispatchedServices = 0U;
     // Reject a stale request before invoking a side-effecting handler.
     auto stale = run;
     stale.execution.lastSvcRequest.arguments[0] ^= 1U;
