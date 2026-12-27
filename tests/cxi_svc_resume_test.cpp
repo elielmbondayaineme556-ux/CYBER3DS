@@ -19,6 +19,11 @@ int main() {
     assert(process.lifecycle.state == CxiProcessLifecycleState::kReady);
     process.context.ready = true;
     assert(startCxiProcess(process) == CxiProcessLifecycleResult::kOk);
+    process.context.ready = false;
+    assert(yieldCxiProcessForSvc(process, 1U) == CxiProcessLifecycleResult::kContextNotReady);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kRunning);
+    assert(process.lifecycle.completedCycles == 0U);
+    process.context.ready = true;
     assert(yieldCxiProcessForSvc(process, 1U) == CxiProcessLifecycleResult::kOk);
     auto bad = request;
     bad.returnAddress = 0x1005U;
