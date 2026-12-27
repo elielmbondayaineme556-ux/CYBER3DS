@@ -1,4 +1,5 @@
 #include "cxi_main_thread_startup.h"
+#include "cxi_process_lifecycle.h"
 
 #include <array>
 #include <cassert>
@@ -83,5 +84,30 @@ int main() {
     assert(makeCxiMainThreadStartupInfo(process, missingAccess, info) ==
            CxiMainThreadStartupStatus::kInvalidAccessControlInfo);
     assert(info.priority == 0x2A);
+
+    // Host-side lifecycle regression: this is not a 3DS kernel scheduler.
+    CxiProcessControlBlock lifecycleProcess{};
+    assert(startCxiProcess(lifecycleProcess) ==
+           CxiProcessLifecycleResult::kInvalidTransition);
+    CxiArmProcessContext lifecycleContext{};
+    assert(adoptCxiProcessContext(lifecycleContext, lifecycleProcess) ==
+           CxiProcessLifecycleResult::kContextNotReady);
+    lifecycleContext.ready = true;
+    assert(adoptCxiProcessContext(lifecycleContext, lifecycleProcess) ==
+           CxiProcessLifecycleResult::kOk);
+    assert(startCxiProcess(lifecycleProcess) ==
+           CxiProcessLifecycleResult::kOk);
+    assert(yieldCxiProcessForSvc(lifecycleProcess, 0U) ==
+           CxiProcessLifecycleResult::kInvalidTransition);
+    assert(yieldCxiProcessForSvc(lifecycleProcess, 12U) ==
+           CxiProcessLifecycleResult::kOk);
+    assert(lifecycleProcess.lifecycle.completedCycles == 12U);
+    assert(resumeCxiProcessAfterSvc(lifecycleProcess) ==
+           CxiProcessLifecycleResult::kOk);
+    assert(lifecycleProcess.lifecycle.dispatchedServices == 1U);
+    assert(exitCxiProcess(lifecycleProcess) ==
+           CxiProcessLifecycleResult::kOk);
+    assert(startCxiProcess(lifecycleProcess) ==
+           CxiProcessLifecycleResult::kInvalidTransition);
     return 0;
 }
