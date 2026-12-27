@@ -1,6 +1,13 @@
 name: SVC dispatch regression
 on:
   push:
+    branches:
+      - cyber3ds-1.04.0-tcm-boundaries
+    paths:
+      - 'app/src/main/cpp/**'
+      - 'tests/cxi_svc_dispatch_test.cpp'
+      - '.github/workflows/svc-dispatch-test.yml'
+  pull_request:
     paths:
       - 'app/src/main/cpp/**'
       - 'tests/cxi_svc_dispatch_test.cpp'
@@ -12,6 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile SVC dispatch test
-        run: g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/cxi_svc_dispatch_test.cpp -o /tmp/cxi_svc_dispatch_test
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -I app/src/main/cpp tests/cxi_svc_dispatch_test.cpp -o /tmp/cxi_svc_dispatch_test
       - name: Run SVC dispatch test
         run: /tmp/cxi_svc_dispatch_test
+      - name: Compile SVC dispatch test with address and undefined-behavior sanitizers
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -g -I app/src/main/cpp tests/cxi_svc_dispatch_test.cpp -o /tmp/cxi_svc_dispatch_test_sanitized
+      - name: Run sanitized SVC dispatch test
+        run: ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 /tmp/cxi_svc_dispatch_test_sanitized
