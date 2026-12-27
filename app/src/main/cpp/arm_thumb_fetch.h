@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arm_cpu_state.h"
+#include "cxi_process_access_policy.h"
 #include "arm_memory_bus.h"
 #include "arm_tcm_bus_view.h"
 
@@ -12,7 +13,8 @@ enum class ArmThumbFetchStatus : std::uint8_t {
     kReady = 0,
     kWrongInstructionSetState = 1,
     kUnalignedAddress = 2,
-    kMemoryOutOfRange = 3
+    kMemoryOutOfRange = 3,
+    kAccessDenied = 4
 };
 
 struct ArmThumbFetchedInstruction {
@@ -26,6 +28,12 @@ struct ArmThumbFetchedInstruction {
 ArmThumbFetchedInstruction fetchArmThumbInstruction(
         std::uint32_t instructionAddress, const ArmCpuState& state,
         const ArmMemoryBus& memory) noexcept;
+
+// Policy-aware CXI fetch: rejects addresses outside executable regions.
+ArmThumbFetchedInstruction fetchArmThumbInstruction(
+        std::uint32_t instructionAddress, const ArmCpuState& state,
+        const ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy& policy) noexcept;
 
 // Experimental TCM instruction fetch; does not change data accesses or CPU state.
 ArmThumbFetchedInstruction fetchArmThumbTcmInstruction(
