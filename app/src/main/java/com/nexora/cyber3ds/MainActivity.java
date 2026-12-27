@@ -339,13 +339,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_HOMEBREW_3DSX || resultCode != RESULT_OK
+        if ((requestCode != REQUEST_HOMEBREW_3DSX && requestCode != REQUEST_READABLE_CXI) || resultCode != RESULT_OK
                 || data == null || data.getData() == null) return;
         if (!NATIVE_LIBRARY_LOADED) {
             statusInfo.setText("Chargement impossible : noyau natif non chargé.");
             return;
         }
-        final boolean isCxi = requestCode == REQUEST_READABLE_CXI;\n        statusInfo.setText(isCxi ? "Inspection et préparation de la partition CXI lisible…"\n                : "Chargement et test d’exécution ARM limité du 3DSX…");
+        final boolean isCxi = requestCode == REQUEST_READABLE_CXI;
+        statusInfo.setText(isCxi ? "Inspection et préparation de la partition CXI lisible…"
+                : "Chargement et test d’exécution ARM limité du 3DSX…");
         final Uri uri = data.getData();
         diagnosticsExecutor.execute(() -> {
             String report;
