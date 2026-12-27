@@ -11,7 +11,8 @@ enum class CxiArmProcessContextStatus : std::uint8_t {
     kEntryRejected = 1,
     kStackNotProvided = 2,
     kStackRejected = 3,
-    kInvalidRunArguments = 4
+    kInvalidRunArguments = 4,
+    kAccessPolicyUnavailable = 5
 };
 
 // Groups the validated CPU entry state and stack state. It is not an OS
@@ -71,10 +72,14 @@ inline CxiArmRunResult runCxiArmEntry(
     if (result.contextStatus != CxiArmProcessContextStatus::kReady)
         return result;
 
+    if (!memory.accessPolicy().valid()) {
+        result.contextStatus = CxiArmProcessContextStatus::kAccessPolicyUnavailable;
+        return result;
+    }
     state = context.cpu;
     result.stackInitialized = true;
     result.execution = runArmMixedProgram(
-        CpuTarget::kArm11, state, memory.bus(), maxSteps);
+        CpuTarget::kArm11, state, memory.bus(), maxSteps, memory.accessPolicy());
     result.ran = true;
     return result;
 }
@@ -107,6 +112,10 @@ inline CxiArmInterruptRunResult runCxiArmEntryWithInterrupts(
         image, memory, entry, set, process);
     if (result.contextStatus != CxiArmProcessContextStatus::kReady)
         return result;
+    if (!memory.accessPolicy().valid()) {
+        result.contextStatus = CxiArmProcessContextStatus::kAccessPolicyUnavailable;
+        return result;
+    }
     result.execution = runArmWithInterrupts(
         CpuTarget::kArm11, process.cpu, memory.bus(), exceptions,
         lineSamples, lineSampleCount, maxCycles, vectorBase,
