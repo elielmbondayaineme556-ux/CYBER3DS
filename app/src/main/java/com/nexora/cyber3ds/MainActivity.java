@@ -328,7 +328,15 @@ public class MainActivity extends Activity {
     private static final int REQUEST_READABLE_CXI = 3104;
     private static final int MAX_3DSX_FILE_BYTES = 32 * 1024 * 1024;
 
-    private void selectReadableCxiFile() {\n        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);\n        intent.addCategory(Intent.CATEGORY_OPENABLE);\n        intent.setType("*/*");\n        intent.putExtra(Intent.EXTRA_TITLE, "Sélectionner une partition CXI lisible");\n        startActivityForResult(intent, REQUEST_READABLE_CXI);\n    }\n\n    private void selectHomebrewFile() {
+    private void selectReadableCxiFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_TITLE, "Sélectionner une partition CXI lisible");
+        startActivityForResult(intent, REQUEST_READABLE_CXI);
+    }
+
+    private void selectHomebrewFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
