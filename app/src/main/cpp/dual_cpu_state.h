@@ -1,6 +1,7 @@
 #pragma once
 #include "arm_exception_entry.h"
 #include "dual_cpu_scheduler.h"
+#include "dual_cpu_event_mailbox.h"
 
 namespace cyber3ds {
 // Independent ARM9/ARM11 architectural and exception state. Memory buses are
@@ -17,6 +18,7 @@ struct DualCpuState {
     ArmExceptionContext arm11Exceptions{};
     DualInterruptPending arm9Pending{};
     DualInterruptPending arm11Pending{};
+    DualCpuEventMailbox interCpuEvents{};
     DualInterruptPending& pending(CpuId id) noexcept {
         return id == CpuId::Arm9 ? arm9Pending : arm11Pending;
     }
