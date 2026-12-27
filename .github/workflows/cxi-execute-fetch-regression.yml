@@ -1,0 +1,29 @@
+name: CXI execute fetch regression
+on:
+  push:
+    branches:
+      - cyber3ds-1.04.0-tcm-boundaries
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile policy-aware A32 fetch
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp \
+            -c app/src/main/cpp/arm_instruction_fetch.cpp -o /tmp/a32_fetch.o
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp \
+            -c app/src/test/cpp/arm_instruction_fetch_test.cpp -o /tmp/a32_fetch_test.o
+      - name: Compile and run policy-aware Thumb fetch regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp \
+            app/src/main/cpp/arm_thumb_fetch.cpp \
+            app/src/main/cpp/arm_cpu_state.cpp \
+            app/src/main/cpp/arm_condition.cpp \
+            app/src/main/cpp/arm_condition_state.cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/test/cpp/arm_thumb_fetch_test.cpp \
+            -o /tmp/cxi_thumb_fetch_test
+          /tmp/cxi_thumb_fetch_test
