@@ -33,16 +33,18 @@ public:
             !validPageRanges(info, bases) ||
             !validBackingRanges(info, buffers)) return;
 
+        // Only the code segment is executable. Read-only constants, writable
+        // data, and the process stack must never be valid instruction targets.
         if (info.readOnlySize != 0U &&
             !bus_.mapBank(buffers.readOnly, info.readOnlySize,
-                          bases.readOnly, false)) return;
+                          bases.readOnly, false, false)) return;
         if (info.dataSize != 0U &&
             !bus_.mapBank(buffers.data, info.dataSize,
-                          bases.data, true)) return;
+                          bases.data, true, false)) return;
         if (stack != nullptr) {
             if (!validStack(info, bases, *stack) ||
                 !validStackBacking(info, buffers, *stack) ||
-                !bus_.mapBank(stack->data, stack->size, stack->base, true))
+                !bus_.mapBank(stack->data, stack->size, stack->base, true, false))
                 return;
         }
         valid_ = true;
