@@ -30,4 +30,10 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
 
+// CXI policy-enforced variant; all decoded A32 memory transfers use policy.
+ArmUnifiedStepResult executeArmA32UnifiedStep(
+        std::uint32_t instructionWord, CpuTarget target,
+        ArmCpuState& state, ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy& policy) noexcept;
+
 }  // namespace cyber3ds
