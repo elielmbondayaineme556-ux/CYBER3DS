@@ -69,5 +69,18 @@ int main() {
     assert(registry.registerService("", accumulate, &counter) ==
            ServiceDispatchStatus::kInvalidName);
     assert(registry.size() == 2U);
+
+    // Service names may use the full eight-character limit.
+    cyber3ds::ServiceRegistry<1U, 1U> boundaryRegistry;
+    assert(boundaryRegistry.registerService("12345678", accumulate, &counter) ==
+           ServiceDispatchStatus::kDispatched);
+    const std::uint8_t oneByte[] = {9U};
+    assert(boundaryRegistry.dispatch("12345678", oneByte, sizeof(oneByte)) ==
+           ServiceDispatchStatus::kDispatched);
+    assert(counter.calls == 4U && counter.sum == 31U);
+    // A nine-character name is rejected without consuming registry capacity.
+    assert(boundaryRegistry.registerService("123456789", accumulate, &counter) ==
+           ServiceDispatchStatus::kInvalidName);
+    assert(boundaryRegistry.size() == 1U);
     return 0;
 }
