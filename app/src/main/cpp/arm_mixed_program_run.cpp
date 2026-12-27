@@ -52,14 +52,9 @@ static ArmMixedProgramRunResult runArmMixedProgramImpl(
                 return result;
             }
         } else {
-            // Fail closed: Thumb's instruction fetch can be policy-checked,
-            // but its current load/store and PUSH/POP execution path cannot.
-            if (policy != nullptr) {
-                result.status = ArmMixedProgramRunStatus::kStoppedOnError;
-                return result;
-            }
-            const ArmThumbStepResult step =
-                    executeArmThumbFetchedStep(pc, state, memory);
+            const ArmThumbStepResult step = policy
+                    ? executeArmThumbFetchedStep(pc, state, memory, *policy)
+                    : executeArmThumbFetchedStep(pc, state, memory);
             result.thumbFetchStatus = step.fetchStatus;
             result.thumbExecuteStatus = step.executeStatus;
             if (step.fetchStatus != ArmThumbFetchStatus::kReady ||
