@@ -3,6 +3,7 @@
 #include "arm_cpu_state.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace cyber3ds {
