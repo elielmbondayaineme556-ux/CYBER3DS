@@ -831,7 +831,8 @@ int main() {
     ThreeDsxSegmentBases overflowBases = bases;
     overflowBases.data = 0xFFFFF000U;
     // Capacity is checked first, so provide sufficient backing storage.
-    std::vector<std::uint8_t> largeData(oversized.dataSize);
+    std::vector<std::uint8_t> largeData(
+            static_cast<std::size_t>(oversized.dataSize) + oversized.bssSize);
     ThreeDsxSegmentBuffers largeBuffers = buffers;
     largeBuffers.data = largeData.data();
     largeBuffers.dataCapacity = largeData.size();
