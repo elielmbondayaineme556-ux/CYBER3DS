@@ -147,5 +147,38 @@ int main() {
     assert(plan.bssSizeBytes == 0x200U);
     assert(plan.expandedCodeBytes == 0x10CU);
     assert(plan.totalReservedBytes == 0x4000U);
+
+    // A valid compressed .code stream must pass planning when its footer's
+    // expansion size matches the combined text/rodata/data byte sizes.
+    std::array<std::uint8_t, 22U> compressed{};
+    compressed[13] = 0x1FU;
+    compressed[12] = 'A'; compressed[11] = 'A'; compressed[10] = 'A';
+    for (std::size_t p : {8U, 6U, 4U, 2U, 0U}) {
+        compressed[p] = 0U;
+        compressed[p + 1U] = 0xF0U;
+    }
+    putLe32(compressed.data() + 14U, 0x08000016U);
+    putLe32(compressed.data() + 18U, 71U);
+    std::memcpy(bytes.data() + 0x800U, compressed.data(), compressed.size());
+    putLe32(bytes.data() + 0x60CU, static_cast<std::uint32_t>(compressed.size()));
+    bytes[0x20DU] = 1U;
+    putLe32(bytes.data() + 0x210U, 0x00100000U);
+    putLe32(bytes.data() + 0x214U, 1U);
+    putLe32(bytes.data() + 0x218U, 93U);
+    putLe32(bytes.data() + 0x220U, 0U);
+    putLe32(bytes.data() + 0x224U, 0U);
+    putLe32(bytes.data() + 0x228U, 0U);
+    putLe32(bytes.data() + 0x230U, 0U);
+    putLe32(bytes.data() + 0x234U, 0U);
+    putLe32(bytes.data() + 0x238U, 0U);
+    putLe32(bytes.data() + 0x21CU, 0x1000U);
+    putLe32(bytes.data() + 0x23CU, 0U);
+    assert(inspectReadableCxiExecutable(partition, executable) ==
+           CxiExecutableStatus::kValid);
+    assert(planReadableCxiProcess(executable, plan) == CxiProcessPlanStatus::kValid);
+    assert(plan.compressedCode);
+    assert(plan.expandedCodeBytes == 93U);
+    assert(plan.segments[0].byteSize == 93U);
+    assert(plan.totalReservedBytes == 0x2000U);
     return 0;
 }
