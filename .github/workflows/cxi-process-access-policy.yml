@@ -1,0 +1,14 @@
+name: CXI process access policy regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run access policy regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -I app/src/main/cpp \
+            app/src/test/cpp/cxi_process_access_policy_test.cpp \
+            -o /tmp/cxi-process-access-policy-test
+          /tmp/cxi-process-access-policy-test
