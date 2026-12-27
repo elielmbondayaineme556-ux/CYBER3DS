@@ -49,6 +49,15 @@ int main() {
     assert(dispatchCxiSvc(process, exceptions, run, nullptr, &calls) ==
            CxiSvcDispatchStatus::kNoHandler);
     assert(calls == 0);
+    // Reject a stale request before invoking a side-effecting handler.
+    auto stale = run;
+    stale.execution.lastSvcRequest.arguments[0] ^= 1U;
+    assert(dispatchCxiSvc(process, exceptions, stale, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRequest);
+    assert(calls == 0);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
+    assert(process.context.cpu.registers[0] == 41U);
     // A declined service must leave the yielded process unchanged.
     assert(dispatchCxiSvc(process, exceptions, run, decline, &calls) ==
            CxiSvcDispatchStatus::kUnhandled);
