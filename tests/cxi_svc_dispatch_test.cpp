@@ -45,6 +45,13 @@ int main() {
     // A valid supervisor exception return to user mode.
     const auto slot = exceptionBankIndex(static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor));
     assert(slot >= 0);
+    // An invalid saved processor mode must not reach the host handler.
+    exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0U;
+    assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRequest);
+    assert(calls == 0);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
     exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0x10U;
     assert(dispatchCxiSvc(process, exceptions, run, nullptr, &calls) ==
            CxiSvcDispatchStatus::kNoHandler);
