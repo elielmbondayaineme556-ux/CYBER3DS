@@ -70,6 +70,14 @@ int main() {
     assert(untouchedCode[0] == 0xA5U && untouchedRo[0] == 0xA5U &&
            untouchedData[0] == 0xA5U);
 
+    ThreeDsxSegmentBuffers missingBssCapacity{
+        code.data(), code.size(), rodata.data(), rodata.size(), data.data(), 4U
+    };
+    const auto dataBeforeShortBss = data;
+    assert(loadThreeDsxSegments(file.data(), file.size(), missingBssCapacity) ==
+           ThreeDsxLoadStatus::kInsufficientCapacity);
+    assert(data == dataBeforeShortBss);
+
     ThreeDsxSegmentBuffers missingOutput{
         nullptr, 0U, rodata.data(), rodata.size(), data.data(), data.size()
     };
