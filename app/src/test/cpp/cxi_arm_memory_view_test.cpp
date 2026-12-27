@@ -18,6 +18,12 @@ int main() {
     assert(view.valid());
     std::uint8_t value = 0;
     assert(view.bus().read8(0x100000, value) && value == 1);
+    // Instruction fetch is permitted only from the executable text segment.
+    std::uint32_t fetchedInstruction = 0U;
+    assert(view.bus().fetch32(0x100000U, fetchedInstruction));
+    assert(fetchedInstruction == 0x04030201U);
+    assert(!view.bus().fetch16(0x101000U, *reinterpret_cast<std::uint16_t*>(&value)));
+    assert(!view.bus().fetch32(0x102000U, fetchedInstruction));
     assert(!view.bus().write8(0x100000, 9));
     assert(!view.bus().write8(0x101000, 9));
     assert(view.bus().write8(0x102000, 9) && bytes[6] == 9);
@@ -35,6 +41,9 @@ int main() {
            ArmStackInitStatus::kReady);
     assert(state.registers[kArmStackPointer] == 0x200020U);
     assert(stackedView.bus().write32(0x20001CU, 0x53544143U));
+    // Stack memory is writable but never an instruction source.
+    std::uint32_t stackInstruction = 0U;
+    assert(!stackedView.bus().fetch32(0x20001CU, stackInstruction));
     std::uint32_t stackWord = 0U;
     assert(stackedView.bus().read32(0x20001CU, stackWord) &&
            stackWord == 0x53544143U);
