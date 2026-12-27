@@ -24,7 +24,7 @@ static std::vector<std::uint8_t> makeFile() {
     put16(b, 6U, 8U);
     put32(b, 16U, 4U); // code
     put32(b, 20U, 3U); // rodata
-    put32(b, 24U, 5U); // data including BSS
+    put32(b, 24U, 3U); // initialized data only
     put32(b, 28U, 2U); // BSS tail
     const std::size_t payload = 56U;
     b[payload + 0U] = 0x11U; b[payload + 1U] = 0x12U;
