@@ -64,6 +64,18 @@ int main() {
     assert(exited.context.cpu.cpsr == exitedCpu.cpsr);
     for (unsigned i = 0; i < 16; ++i)
         assert(exited.context.cpu.registers[i] == exitedCpu.registers[i]);
+    // A fault while waiting must also reject a late service completion.
+    auto faulted = process;
+    assert(yieldCxiProcessForSvc(faulted, 1U) == CxiProcessLifecycleResult::kOk);
+    assert(faultCxiProcess(faulted) == CxiProcessLifecycleResult::kOk);
+    const auto faultedCpu = faulted.context.cpu;
+    assert(completeCxiSvc(faulted, exceptions, request, 99U) ==
+           CxiSvcResumeStatus::kInvalidState);
+    assert(faulted.lifecycle.state == CxiProcessLifecycleState::kFaulted);
+    assert(faulted.lifecycle.dispatchedServices == 1U);
+    assert(faulted.context.cpu.cpsr == faultedCpu.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(faulted.context.cpu.registers[i] == faultedCpu.registers[i]);
     // A second service can resume the same process with a new result.
     assert(yieldCxiProcessForSvc(process, 2U) == CxiProcessLifecycleResult::kOk);
     process.context.cpu.cpsr = 0x13U;
