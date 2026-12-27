@@ -446,4 +446,34 @@ int main() {
     assert(stressState.arm9.registers[15] == stressArm9Bytes.size());
     assert(stressState.arm11.registers[15] == stressArm11Bytes.size());
 
+    // Mailbox notification is sampled by the dual-CPU execution loop as an
+    // IRQ source and remains latched until explicit acknowledgement.
+    std::array<std::uint8_t, 128> mailboxArm9Bytes{};
+    std::array<std::uint8_t, 128> mailboxArm11Bytes{};
+    ArmMemoryBus mailboxArm9Memory(mailboxArm9Bytes.data(), mailboxArm9Bytes.size());
+    ArmMemoryBus mailboxArm11Memory(mailboxArm11Bytes.data(), mailboxArm11Bytes.size());
+    assert(mailboxArm9Memory.write32(0U, 0xE1A00000U));
+    assert(mailboxArm11Memory.write32(24U, 0xE1A00000U)); // ARM11 IRQ vector
+    assert(mailboxArm11Memory.write32(64U, 0xE0810002U));
+    DualCpuState mailboxState{};
+    mailboxState.arm9.cpsr = 0x1FU;
+    mailboxState.arm9.registers[15] = 0U;
+    mailboxState.arm11.cpsr = 0x1FU;
+    mailboxState.arm11.registers[15] = 64U;
+    signalInterCpuEvent(mailboxState, CpuId::Arm9);
+    const std::array<ArmInterruptLines, 2> mailboxQuietLines{};
+    DualCpuInterruptInputs mailboxInputs{
+            mailboxQuietLines.data(), 2U, mailboxQuietLines.data(), 2U, 0U, 0U};
+    DualCpuExecution mailboxRunner(1U);
+    const auto mailboxResult = mailboxRunner.run(mailboxState,
+            arm9Module, arm11Module, mailboxArm9Memory, mailboxArm11Memory,
+            mailboxInputs, 2U);
+    assert(!mailboxResult.stopped && mailboxResult.slicesCompleted == 2U);
+    assert(mailboxState.arm11.registers[15] == 24U);
+    assert(mailboxState.pending(CpuId::Arm11).interCpuIrq);
+    assert(mailboxState.interCpuEvents.pendingFor(CpuId::Arm11));
+    assert(acknowledgeInterCpuEvent(mailboxState, CpuId::Arm11));
+    assert(!mailboxState.pending(CpuId::Arm11).interCpuIrq);
+    assert(!mailboxState.interCpuEvents.pendingFor(CpuId::Arm11));
+
 }
