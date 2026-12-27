@@ -19,4 +19,39 @@ int main() {
     assert(process.lifecycle.state == CxiProcessLifecycleState::kRunning);
     assert(process.lifecycle.completedCycles == 0);
     assert(process.lifecycle.dispatchedServices == 0);
+
+    // Synthetic A32 program: MOV r0,#1; SVC #1; MOV r1,#2.
+    CxiLoadedProcessImage program{};
+    program.segments[0] = {0x1000U, 12U, 0U};
+    program.codeBytes = program.bssOffsetBytes = 12U;
+    program.hasProcessPlan = true;
+    program.processPlan.segments[0] = {0x1000U, 1U, 12U, 0x1000U};
+    program.processPlan.stackSizeBytes = 0x1000U;
+    std::uint8_t code[] = {1,0,0xA0,0xE3, 1,0,0,0xEF, 2,0x10,0xA0,0xE3};
+    std::uint8_t stack[0x1000]{};
+    CxiArmMemoryView mapped(program, code, sizeof(code), stack, sizeof(stack), 0x8000U);
+    assert(mapped.valid() && mapped.accessPolicy().valid());
+    CxiArmProcessContext context{};
+    assert(initializeCxiArmProcessContext(program, mapped, 0x1000U,
+        ArmInstructionSetState::kA32, context) == CxiArmProcessContextStatus::kReady);
+    CxiProcessControlBlock active{};
+    ArmExceptionContext banks{};
+    ArmInterruptLines quiet[4]{};
+    assert(adoptCxiProcessContext(context, active) == CxiProcessLifecycleResult::kOk);
+    assert(startCxiProcess(active) == CxiProcessLifecycleResult::kOk);
+    auto slice = runCxiProcessSlice(active, mapped, banks, quiet, 4, 4, 0);
+    assert(slice.status == CxiProcessRunStatus::kYieldedForSvc);
+    assert(active.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(active.lifecycle.completedCycles == 2U);
+    assert(slice.execution.lastSvcRequest.immediate == 1U);
+    assert(runCxiProcessSlice(active, mapped, banks, quiet, 4, 1, 0).status ==
+           CxiProcessRunStatus::kInvalidState);
+    assert(completeCxiSvc(active, banks, slice.execution.lastSvcRequest, 42U) ==
+           CxiSvcResumeStatus::kOk);
+    assert(active.context.cpu.registers[0] == 42U);
+    auto next = runCxiProcessSlice(active, mapped, banks, quiet, 4, 1, 0);
+    assert(next.status == CxiProcessRunStatus::kBudgetReached);
+    assert(active.context.cpu.registers[1] == 2U);
+    assert(active.lifecycle.completedCycles == 3U);
+    assert(active.lifecycle.dispatchedServices == 1U);
 }
