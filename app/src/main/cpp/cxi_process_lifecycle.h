@@ -89,4 +89,43 @@ inline CxiProcessLifecycleResult faultCxiProcess(
     return CxiProcessLifecycleResult::kOk;
 }
 
+// Control block joining a validated CPU/stack context to lifecycle state.
+// It owns no guest memory and does not provide process isolation.
+struct CxiProcessControlBlock {
+    CxiArmProcessContext context{};
+    CxiProcessLifecycle lifecycle{};
+};
+
+inline CxiProcessLifecycleResult adoptCxiProcessContext(
+        const CxiArmProcessContext& context,
+        CxiProcessControlBlock& process) noexcept {
+    if (!context.ready) return CxiProcessLifecycleResult::kContextNotReady;
+    if (process.lifecycle.state != CxiProcessLifecycleState::kEmpty)
+        return CxiProcessLifecycleResult::kInvalidTransition;
+    process.context = context;
+    process.lifecycle.state = CxiProcessLifecycleState::kReady;
+    return CxiProcessLifecycleResult::kOk;
+}
+
+inline CxiProcessLifecycleResult startCxiProcess(
+        CxiProcessControlBlock& process) noexcept {
+    return startCxiProcess(process.lifecycle);
+}
+inline CxiProcessLifecycleResult yieldCxiProcessForSvc(
+        CxiProcessControlBlock& process, std::uint32_t cycles) noexcept {
+    return yieldCxiProcessForSvc(process.lifecycle, cycles);
+}
+inline CxiProcessLifecycleResult resumeCxiProcessAfterSvc(
+        CxiProcessControlBlock& process) noexcept {
+    return resumeCxiProcessAfterSvc(process.lifecycle);
+}
+inline CxiProcessLifecycleResult exitCxiProcess(
+        CxiProcessControlBlock& process) noexcept {
+    return exitCxiProcess(process.lifecycle);
+}
+inline CxiProcessLifecycleResult faultCxiProcess(
+        CxiProcessControlBlock& process) noexcept {
+    return faultCxiProcess(process.lifecycle);
+}
+
 } // namespace cyber3ds
