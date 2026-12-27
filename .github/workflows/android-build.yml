@@ -1927,6 +1927,14 @@ jobs:
             -o /tmp/cyber3ds-arm-svc-service-test
           /tmp/cyber3ds-arm-svc-service-test
 
+      - name: Test native dual CPU IPC FIFO
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_ipc_fifo_test.cpp \
+            -o /tmp/cyber3ds-dual-cpu-ipc-fifo-test
+          /tmp/cyber3ds-dual-cpu-ipc-fifo-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
