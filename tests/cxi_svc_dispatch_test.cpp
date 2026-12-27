@@ -159,5 +159,21 @@ int main() {
     assert(process.lifecycle.dispatchedServices == oldCount + 1U);
     assert(process.context.cpu.registers[15] == oldPc);
     assert(dispatchCxiExitProcess(process, exceptions, exiting) == CxiSvcDispatchStatus::kInvalidState);
+    // The generic dispatcher must route ExitProcess without a host callback.
+    process.lifecycle.state = CxiProcessLifecycleState::kYieldedForSvc;
+    process.context.cpu.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor);
+    process.context.cpu.registers[14] = 0x1000U;
+    exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0x10U;
+    auto exitRun = run;
+    assert(captureArmSvcRequest(process.context.cpu, 0x03U, exitRun.execution.lastSvcRequest)
+           == ArmSvcCaptureStatus::kOk);
+    const auto countBeforeExit = process.lifecycle.dispatchedServices;
+    const auto callsBeforeExit = calls;
+    const auto pcBeforeExit = process.context.cpu.registers[15];
+    assert(dispatchCxiSvc(process, exceptions, exitRun, handler, &calls) == CxiSvcDispatchStatus::kOk);
+    assert(calls == callsBeforeExit);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kExited);
+    assert(process.lifecycle.dispatchedServices == countBeforeExit + 1U);
+    assert(process.context.cpu.registers[15] == pcBeforeExit);
     return 0;
 }
