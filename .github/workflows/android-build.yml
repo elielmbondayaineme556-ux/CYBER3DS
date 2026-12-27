@@ -29,6 +29,14 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
 
+      - name: Test native ARM9 and ARM11 event mailbox
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/dual_cpu_event_mailbox_test.cpp \
+            -o /tmp/cyber3ds-dual-cpu-event-mailbox-test
+          /tmp/cyber3ds-dual-cpu-event-mailbox-test
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
