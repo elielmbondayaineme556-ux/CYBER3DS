@@ -101,5 +101,26 @@ int main() {
             [](std::uint8_t value) { return value == 0U; }));
     assert(std::all_of(depth.begin(), depth.end(),
             [](float value) { return value == 1.0F; }));
+
+    // Alpha testing rejects fragments before color or depth is committed.
+    std::fill(pixels.begin(), pixels.end(), 0U);
+    std::fill(depth.begin(), depth.end(), 1.0F);
+    const cyber3ds::RasterAlphaTest rejectOpaque{
+        true, cyber3ds::DepthCompare::Less, 0xFFU};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), a, b, c, cyber3ds::DepthCompare::Less, true,
+            0xFFFFFFFFU, {}, rejectOpaque));
+    assert(frame.getPixel(2U, 2U, color) && color == 0U);
+    assert(depth[2U * width + 2U] == 1.0F);
+
+    // Scissor bounds constrain both color and depth writes.
+    const cyber3ds::RasterScissor smallScissor{2U, 2U, 2U, 2U, true};
+    assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
+            depth.size(), a, b, c, cyber3ds::DepthCompare::Less, true,
+            0xFFFFFFFFU, smallScissor));
+    assert(frame.getPixel(2U, 2U, color) && color == 0xFF0000FFU);
+    assert(frame.getPixel(4U, 2U, color) && color == 0U);
+    assert(depth[2U * width + 2U] == 0.4F);
+    assert(depth[2U * width + 4U] == 1.0F);
     return 0;
 }
