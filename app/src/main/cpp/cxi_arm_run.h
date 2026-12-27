@@ -109,22 +109,17 @@ inline CxiArmInterruptRunResult runCxiArmEntryWithInterrupts(
         result.contextStatus = CxiArmProcessContextStatus::kInvalidRunArguments;
         return result;
     }
-    result.contextStatus = initializeCxiArmProcessContext(
-        image, memory, entry, set, process);
-    if (result.contextStatus != CxiArmProcessContextStatus::kReady)
-        return result;
-    if (!memory.accessPolicy().valid()) {
-        result.contextStatus = CxiArmProcessContextStatus::kAccessPolicyUnavailable;
-        return result;
-    }
     // The interrupt/exception loop still uses unguarded vector and data paths.
-    // Do not execute a CXI process through it until policy plumbing is complete.
+    // Reject before mutating the caller's process context.
+    (void)image;
+    (void)memory;
+    (void)entry;
+    (void)set;
+    (void)process;
+    (void)exceptions;
+    (void)vectorBase;
+    (void)stopOnSoftwareInterrupt;
     result.contextStatus = CxiArmProcessContextStatus::kPolicyAwareInterruptRunnerUnavailable;
-    return result;
-    result.execution = runArmWithInterrupts(
-        CpuTarget::kArm11, process.cpu, memory.bus(), exceptions,
-        lineSamples, lineSampleCount, maxCycles, vectorBase,
-        stopOnSoftwareInterrupt);
     return result;
 }
 
