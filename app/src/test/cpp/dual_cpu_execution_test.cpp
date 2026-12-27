@@ -508,4 +508,66 @@ int main() {
     assert(!reverseMailboxState.pending(CpuId::Arm9).interCpuIrq);
     assert(!reverseMailboxState.interCpuEvents.pendingFor(CpuId::Arm9));
 
+
+    // End-to-end FIFO delivery: a queued word raises the receiving CPU's
+    // IRQ, remains pending while data is queued, and is acknowledged only
+    // after the final word is consumed.
+    std::array<std::uint8_t, 128> fifoArm9Bytes{};
+    std::array<std::uint8_t, 128> fifoArm11Bytes{};
+    ArmMemoryBus fifoArm9Memory(fifoArm9Bytes.data(), fifoArm9Bytes.size());
+    ArmMemoryBus fifoArm11Memory(fifoArm11Bytes.data(), fifoArm11Bytes.size());
+    assert(fifoArm9Memory.write32(0U, 0xE1A00000U)); // ARM9 NOP
+    assert(fifoArm11Memory.write32(24U, 0xE1A00000U)); // ARM11 IRQ vector
+    assert(fifoArm11Memory.write32(64U, 0xE1A00000U)); // ARM11 handler body
+    DualCpuState fifoState{};
+    fifoState.arm9.cpsr = 0x1FU;
+    fifoState.arm11.cpsr = 0x1FU;
+    fifoState.arm9.registers[15] = 0U;
+    fifoState.arm11.registers[15] = 64U;
+    assert(sendInterCpuMessage(fifoState, CpuId::Arm9, 0x13579BDFU));
+    assert(sendInterCpuMessage(fifoState, CpuId::Arm9, 0x2468ACE0U));
+    DualCpuExecution fifoRunner(1U);
+    const auto fifoRun = fifoRunner.run(fifoState, arm9Module, arm11Module,
+            fifoArm9Memory, fifoArm11Memory, mailboxInputs, 2U);
+    assert(!fifoRun.stopped && fifoRun.slicesCompleted == 2U);
+    assert(fifoState.arm11.registers[15] == 24U);
+    assert(fifoState.pending(CpuId::Arm11).interCpuIrq);
+    std::uint32_t fifoWord = 0U;
+    assert(receiveInterCpuMessage(fifoState, CpuId::Arm11, fifoWord));
+    assert(fifoWord == 0x13579BDFU);
+    assert(fifoState.pending(CpuId::Arm11).interCpuIrq);
+    assert(receiveInterCpuMessage(fifoState, CpuId::Arm11, fifoWord));
+    assert(fifoWord == 0x2468ACE0U);
+    assert(!fifoState.pending(CpuId::Arm11).interCpuIrq);
+    assert(!receiveInterCpuMessage(fifoState, CpuId::Arm11, fifoWord));
+
+    // Reverse FIFO path: ARM11 sends a word, ARM9 receives its IRQ and drains
+    // the inbox; the independent ARM11 instruction stream still advances.
+    std::array<std::uint8_t, 128> fifoReverseArm9Bytes{};
+    std::array<std::uint8_t, 128> fifoReverseArm11Bytes{};
+    ArmMemoryBus fifoReverseArm9Memory(
+            fifoReverseArm9Bytes.data(), fifoReverseArm9Bytes.size());
+    ArmMemoryBus fifoReverseArm11Memory(
+            fifoReverseArm11Bytes.data(), fifoReverseArm11Bytes.size());
+    assert(fifoReverseArm9Memory.write32(24U, 0xE1A00000U)); // ARM9 IRQ vector
+    assert(fifoReverseArm9Memory.write32(64U, 0xE1A00000U));
+    assert(fifoReverseArm11Memory.write32(0U, 0xE1A00000U)); // ARM11 NOP
+    DualCpuState fifoReverseState{};
+    fifoReverseState.arm9.cpsr = 0x1FU;
+    fifoReverseState.arm11.cpsr = 0x1FU;
+    fifoReverseState.arm9.registers[15] = 64U;
+    fifoReverseState.arm11.registers[15] = 0U;
+    assert(sendInterCpuMessage(fifoReverseState, CpuId::Arm11, 0xCAFEBABEU));
+    DualCpuExecution fifoReverseRunner(1U);
+    const auto fifoReverseRun = fifoReverseRunner.run(
+            fifoReverseState, arm9Module, arm11Module,
+            fifoReverseArm9Memory, fifoReverseArm11Memory, mailboxInputs, 2U);
+    assert(!fifoReverseRun.stopped && fifoReverseRun.slicesCompleted == 2U);
+    assert(fifoReverseState.arm9.registers[15] == 24U);
+    assert(fifoReverseState.arm11.registers[15] == 4U);
+    assert(fifoReverseState.pending(CpuId::Arm9).interCpuIrq);
+    assert(receiveInterCpuMessage(fifoReverseState, CpuId::Arm9, fifoWord));
+    assert(fifoWord == 0xCAFEBABEU);
+    assert(!fifoReverseState.pending(CpuId::Arm9).interCpuIrq);
+
 }
