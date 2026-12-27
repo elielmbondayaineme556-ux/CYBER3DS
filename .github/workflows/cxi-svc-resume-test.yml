@@ -1,0 +1,17 @@
+name: CXI SVC resume regression
+on:
+  push:
+    paths:
+      - 'app/src/main/cpp/**'
+      - 'tests/cxi_svc_resume_test.cpp'
+      - '.github/workflows/cxi-svc-resume-test.yml'
+  workflow_dispatch:
+jobs:
+  svc-resume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile regression test
+        run: g++ -std=c++17 -Wall -Wextra tests/cxi_svc_resume_test.cpp -o /tmp/cxi_svc_resume_test
+      - name: Run regression test
+        run: /tmp/cxi_svc_resume_test
