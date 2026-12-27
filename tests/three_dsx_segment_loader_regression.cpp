@@ -34,5 +34,6 @@ int main() {
     b.readOnly = ro;
     assert(cyber3ds::loadThreeDsxSegments(file, sizeof(file), b) == S::kLoaded);
     assert(code[0] == 1 && code[3] == 4 && ro[0] == 5 && ro[1] == 6);
-    assert(data[0] == 7 && data[1] == 8 && data[2] == 9 && data[3] == 10 && data[4] == 11);\n    assert(data[5] == 0 && data[6] == 0 && data[7] == 0);
+    assert(data[0] == 7 && data[1] == 8 && data[2] == 9 && data[3] == 10 && data[4] == 11);
+    assert(data[5] == 0 && data[6] == 0 && data[7] == 0);
 }
