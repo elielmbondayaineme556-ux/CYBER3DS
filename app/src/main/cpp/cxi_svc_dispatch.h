@@ -51,4 +51,37 @@ inline CxiSvcDispatchStatus dispatchCxiSvc(
     return CxiSvcDispatchStatus::kOk;
 }
 
+// ExitProcess (SVC 0x03) terminates the guest rather than returning to it.
+// Keep this separate from ordinary returning services.
+inline CxiSvcDispatchStatus dispatchCxiExitProcess(
+        CxiProcessControlBlock& process, ArmExceptionContext& exceptions,
+        const CxiProcessRunResult& run) noexcept {
+    if (run.status != CxiProcessRunStatus::kYieldedForSvc ||
+        run.execution.status != ArmInterruptRunStatus::kSoftwareInterrupt ||
+        run.execution.svcCaptureStatus != ArmSvcCaptureStatus::kOk)
+        return CxiSvcDispatchStatus::kInvalidRun;
+    if (!process.context.ready ||
+        process.lifecycle.state != CxiProcessLifecycleState::kYieldedForSvc ||
+        process.lifecycle.dispatchedServices == UINT32_MAX)
+        return CxiSvcDispatchStatus::kInvalidState;
+    const auto& request = run.execution.lastSvcRequest;
+    ArmSvcRequest current{};
+    if (request.immediate != 0x03U ||
+        captureArmSvcRequest(process.context.cpu, request.immediate, current) !=
+            ArmSvcCaptureStatus::kOk ||
+        current.returnAddress != request.returnAddress ||
+        current.arguments != request.arguments)
+        return CxiSvcDispatchStatus::kInvalidRequest;
+    // Validate the boundary without committing a return to guest execution.
+    auto candidate = process;
+    auto candidateExceptions = exceptions;
+    if (completeCxiSvc(candidate, candidateExceptions, request, 0U) !=
+            CxiSvcResumeStatus::kOk)
+        return CxiSvcDispatchStatus::kInvalidRequest;
+    if (exitCxiProcess(process) != CxiProcessLifecycleResult::kOk)
+        return CxiSvcDispatchStatus::kInvalidState;
+    ++process.lifecycle.dispatchedServices;
+    return CxiSvcDispatchStatus::kOk;
+}
+
 } // namespace cyber3ds
