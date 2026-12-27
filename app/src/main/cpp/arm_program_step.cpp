@@ -39,8 +39,9 @@ bool instructionCompleted(const ArmFetchedStepResult& fetched,
 
 }  // namespace
 
-ArmProgramStepResult executeArmA32ProgramStep(
-        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept {
+static ArmProgramStepResult executeArmA32ProgramStepImpl(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy* policy) noexcept {
     std::uint32_t pc = 0U;
     if (!readArmRegister(state, kArmProgramCounter, pc)) {
         const auto fetched = emptyFetch(0U);
@@ -57,15 +58,18 @@ ArmProgramStepResult executeArmA32ProgramStep(
         return {ArmProgramStepStatus::kProgramCounterOverflow, pc, pc, fetched};
     }
 
-    const ArmFetchedStepResult fetched =
-            executeArmA32FetchedStep(pc, target, state, memory);
+    const ArmFetchedStepResult fetched = policy
+            ? executeArmA32FetchedStep(pc, target, state, memory, *policy)
+            : executeArmA32FetchedStep(pc, target, state, memory);
     if (fetched.fetchStatus == ArmInstructionFetchStatus::kUnalignedAddress)
         return {ArmProgramStepStatus::kFetchUnaligned, pc, pc, fetched};
-    if (fetched.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange)
+    if (fetched.fetchStatus == ArmInstructionFetchStatus::kMemoryOutOfRange ||
+        fetched.fetchStatus == ArmInstructionFetchStatus::kAccessDenied)
         return {ArmProgramStepStatus::kFetchOutOfRange, pc, pc, fetched};
 
     if (fetched.step.kind == ArmUnifiedStepKind::kMemoryTransfer &&
-        fetched.step.memoryStatus == ArmMemoryTransferStatus::kMemoryOutOfRange)
+        (fetched.step.memoryStatus == ArmMemoryTransferStatus::kMemoryOutOfRange ||
+         fetched.step.memoryStatus == ArmMemoryTransferStatus::kAccessDenied))
         return {ArmProgramStepStatus::kDataAbort, pc, pc, fetched};
 
     bool conditionFailed = false;
@@ -81,6 +85,18 @@ ArmProgramStepResult executeArmA32ProgramStep(
     return {conditionFailed ? ArmProgramStepStatus::kConditionFailed
                             : ArmProgramStepStatus::kExecuted,
             pc, nextPc, fetched};
+}
+
+
+ArmProgramStepResult executeArmA32ProgramStep(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept {
+    return executeArmA32ProgramStepImpl(target, state, memory, nullptr);
+}
+
+ArmProgramStepResult executeArmA32ProgramStep(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy& policy) noexcept {
+    return executeArmA32ProgramStepImpl(target, state, memory, &policy);
 }
 
 
