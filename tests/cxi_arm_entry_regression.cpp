@@ -46,9 +46,12 @@ int main() {
     assert(bus.mapBanksAtomically(validBanks, validBanks.size()));
     assert(bus.read8(0x2000U, byte) && byte == 5U);
     assert(!bus.write8(0x2000U, 0U));
-    assert(bus.fetch32(0x2000U, *reinterpret_cast<std::uint32_t*>(&byte)) == false);
+    std::uint32_t instruction = 0U;
+    assert(bus.fetch32(0x2000U, instruction));
+    assert(instruction == 0x08070605U);
     assert(bus.write8(0x3000U, 0x5AU));
-    assert(!bus.fetch16(0x3000U, *reinterpret_cast<std::uint16_t*>(&byte)));
+    std::uint16_t halfword = 0U;
+    assert(!bus.fetch16(0x3000U, halfword));
 
     return 0;
 }
