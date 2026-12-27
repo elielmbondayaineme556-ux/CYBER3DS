@@ -87,7 +87,7 @@ public:
             for (std::uint32_t cycle = 0U; cycle < slice.ticks; ++cycle) {
                 ArmInterruptLines merged = samples[sampleOffset + cycle];
                 const auto& pending = state.pending(slice.cpu);
-                merged.irq = merged.irq || pending.irq;
+                merged.irq = merged.irq || pending.irq || pending.interCpuIrq;
                 merged.fiq = merged.fiq || pending.fiq;
                 const auto& cpu = state.cpu(slice.cpu);
                 const bool takeFiq = merged.fiq && !(cpu.cpsr & 0x40U);
