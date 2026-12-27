@@ -103,10 +103,8 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
         (plan.stackSizeBytes & 0x0FU) != 0U ||
         declaredReservedBytes >
             std::numeric_limits<std::uint64_t>::max() - plan.stackSizeBytes ||
-        declaredReservedBytes + plan.stackSizeBytes >
-            std::numeric_limits<std::uint64_t>::max() - plan.bssSizeBytes ||
         plan.totalReservedBytes != declaredReservedBytes +
-            plan.stackSizeBytes + plan.bssSizeBytes)
+            plan.stackSizeBytes)
         return CxiImageLoadStatus::kInvalidInput;
 
     if (declaredCodeBytes > std::numeric_limits<std::size_t>::max() ||
