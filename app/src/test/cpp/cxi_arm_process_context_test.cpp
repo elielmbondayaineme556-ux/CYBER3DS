@@ -43,6 +43,14 @@ int main() {
     assert(initializeCxiArmProcessContext(
         image, memory, 0x00100000U, ArmInstructionSetState::kA32, context) ==
         CxiArmProcessContextStatus::kReady);
+    assert(context.cpu.registers[kArmProgramCounter] == 0x00100000U);
+    assert(context.cpu.registers[kArmStackPointer] == 0x00201000U);
+    assert(context.cpu.cpsr == 0x10U);
+    assert(!memory.bus().write32(0x00100000U, 0U));
+    assert(memory.bus().write32(0x00200FFCU, 0x53544143U));
+    std::uint32_t stackWord = 0U;
+    assert(memory.bus().read32(0x00200FFCU, stackWord));
+    assert(stackWord == 0x53544143U);
     CxiProcessControlBlock process{};
     assert(adoptCxiProcessContext(context, process) ==
            CxiProcessLifecycleResult::kOk);
