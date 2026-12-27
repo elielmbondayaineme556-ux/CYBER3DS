@@ -61,8 +61,7 @@ inline DualInterruptDispatch dispatchPendingArmInterrupt(
         const auto result = deliverArmInterrupt(
             cpu, exceptions, ArmExceptionKind::kIrq, vectorBase, returnAddress);
         if (result == ArmInterruptDelivery::kDelivered) {
-            if (pending.irq) pending.irq = false;
-            else pending.interCpuIrq = false;
+            pending.irq = false;
             return DualInterruptDispatch::kDelivered;
         }
         if (result == ArmInterruptDelivery::kMasked)
