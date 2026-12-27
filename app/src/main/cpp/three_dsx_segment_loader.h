@@ -85,7 +85,7 @@ inline ThreeDsxLoadStatus loadThreeDsxSegments(
         std::memcpy(buffers.readOnly, bytes + readOnlyOffset, readOnlySize);
     if (initializedDataSize != 0U)
         std::memcpy(buffers.data, bytes + dataOffset, initializedDataSize);
-        if (info.bssSize != 0U)
+    if (info.bssSize != 0U)
         std::memset(buffers.data + initializedDataSize, 0, info.bssSize);
 
     if (loadedInfo != nullptr) *loadedInfo = info;
