@@ -1,0 +1,24 @@
+name: CXI guest process descriptor regression
+
+on:
+  push:
+    paths:
+      - 'app/src/main/cpp/cxi_guest_process_descriptor.h'
+      - 'app/src/test/cpp/cxi_guest_process_descriptor_test.cpp'
+      - '.github/workflows/cxi-guest-process-descriptor.yml'
+  pull_request:
+    paths:
+      - 'app/src/main/cpp/cxi_guest_process_descriptor.h'
+      - 'app/src/test/cpp/cxi_guest_process_descriptor_test.cpp'
+      - '.github/workflows/cxi-guest-process-descriptor.yml'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run descriptor regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Iapp/src/main/cpp app/src/test/cpp/cxi_guest_process_descriptor_test.cpp -o /tmp/cxi_guest_process_descriptor_test
+          /tmp/cxi_guest_process_descriptor_test
