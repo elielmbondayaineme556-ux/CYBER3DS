@@ -175,6 +175,18 @@ int main() {
     assert(interruptRun.execution.executedInstructions == 1U);
     assert(interruptProcess.cpu.registers[kArmProgramCounter] == 0x300004U);
 
+    // Interrupt execution must reject a PC outside the process executable map.
+    ArmCpuState outOfPolicyCpu{};
+    outOfPolicyCpu.registers[kArmProgramCounter] = 0x500000U;
+    ArmExceptionContext outOfPolicyExceptions{};
+    const auto deniedInterruptFetch = runArmWithInterrupts(
+        CpuTarget::kArm11, outOfPolicyCpu, runnableView.bus(),
+        outOfPolicyExceptions, &quietLine, 1U, 1U, 0x800000U, false,
+        &runnableView.accessPolicy());
+    assert(deniedInterruptFetch.status == ArmInterruptRunStatus::kStoppedOnError);
+    assert(deniedInterruptFetch.completedCycles == 0U);
+    assert(outOfPolicyCpu.registers[kArmProgramCounter] == 0x500000U);
+
     // Invalid budgets or missing line samples must not mutate a live context.
     CxiArmProcessContext preservedProcess{};
     preservedProcess.ready = true;
