@@ -93,7 +93,9 @@ ArmProgramStepStatus executeArmThumbProgramStep(
     if (pc & 1U) return ArmProgramStepStatus::kFetchUnaligned;
     if (pc > 0xFFFFFFFDU) return ArmProgramStepStatus::kProgramCounterOverflow;
     std::uint16_t op = 0U;
-    if (!memory.read16(pc, op)) return ArmProgramStepStatus::kFetchOutOfRange;
+    // Instruction fetch must enforce execute permission; read16 alone would
+    // allow execution from writable DATA or stack mappings.
+    if (!memory.fetch16(pc, op)) return ArmProgramStepStatus::kFetchOutOfRange;
     std::uint32_t next = pc + 2U;
     bool conditionFailed = false;
     if ((op & 0xF800U) == 0xF000U) {
