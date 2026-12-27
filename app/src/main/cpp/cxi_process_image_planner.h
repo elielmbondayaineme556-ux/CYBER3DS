@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cxi_executable_inspector.h"
+#include "backward_lz_decompressor.h"
 
 #include <array>
 #include <cstddef>
@@ -22,6 +23,7 @@ struct CxiProcessImagePlan {
     std::uint32_t bssSizeBytes{0U};
     std::uint64_t totalReservedBytes{0U};
     bool compressedCode{false};
+    std::uint32_t expandedCodeBytes{0U};
 };
 
 enum class CxiProcessPlanStatus : std::uint8_t {
@@ -53,8 +55,6 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
 
     CxiProcessImagePlan candidate{};
     candidate.compressedCode = (sci[0x0DU] & 0x01U) != 0U;
-    if (candidate.compressedCode)
-        return CxiProcessPlanStatus::kUnsupportedCompressedCode;
 
     constexpr std::array<std::size_t, 3U> kOffsets{{0x10U, 0x20U, 0x30U}};
     std::uint64_t total = 0U;
@@ -103,8 +103,23 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
         }
     }
 
-    if (codeBytes != executable.code.sizeBytes())
+    if (codeBytes > std::numeric_limits<std::uint32_t>::max())
         return CxiProcessPlanStatus::kCodeSizeMismatch;
+    if (candidate.compressedCode) {
+        if (executable.code.sizeBytes() < 8U)
+            return CxiProcessPlanStatus::kCodeSizeMismatch;
+        std::array<std::uint8_t, 8U> footer{};
+        const std::uint64_t footerOffset = executable.code.sizeBytes() - footer.size();
+        if (!executable.code.read(footerOffset, footer.data(), footer.size()))
+            return CxiProcessPlanStatus::kReadFailure;
+        const std::uint32_t extra = readBackwardLzLe32(footer.data() + 4U);
+        if (extra > std::numeric_limits<std::uint32_t>::max() - executable.code.sizeBytes() ||
+            executable.code.sizeBytes() + extra != codeBytes)
+            return CxiProcessPlanStatus::kCodeSizeMismatch;
+    } else if (codeBytes != executable.code.sizeBytes()) {
+        return CxiProcessPlanStatus::kCodeSizeMismatch;
+    }
+    candidate.expandedCodeBytes = static_cast<std::uint32_t>(codeBytes);
 
     candidate.stackSizeBytes = readCxiPlanLe32(sci.data() + 0x1CU);
     candidate.bssSizeBytes = readCxiPlanLe32(sci.data() + 0x3CU);
