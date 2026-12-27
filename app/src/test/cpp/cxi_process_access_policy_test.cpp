@@ -38,12 +38,20 @@ int main() {
     auto overlap = plan;
     overlap.segments[2].virtualAddress = 0x8000U;
     assert(!policy.initialize(overlap, 0x8000U));
+    // A failed replacement must revoke every permission from the old plan.
+    assert(!policy.valid());
+    assert(!policy.allows(0x1000U, 4U, CxiGuestAccess::kExecute));
+    assert(!policy.allows(0x5000U, 4U, CxiGuestAccess::kWrite));
+
+    // A valid policy can be initialized again after the failed replacement.
+    assert(policy.initialize(plan, 0x8000U));
     assert(policy.allows(0x1000U, 4U, CxiGuestAccess::kExecute));
 
     auto invalid = plan;
     invalid.stackSizeBytes = 0U;
     assert(!policy.initialize(invalid, 0x8000U));
-    assert(policy.allows(0x5000U, 4U, CxiGuestAccess::kWrite));
+    assert(!policy.valid());
+    assert(!policy.allows(0x5000U, 4U, CxiGuestAccess::kWrite));
 
     CxiProcessAccessPolicy top{};
     auto topPlan = plan;
