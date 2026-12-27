@@ -82,7 +82,7 @@ inline ThreeDsxStatus inspectThreeDsx(
     if (info.relocationHeaderSize < 8U ||
         (info.relocationHeaderSize % 4U) != 0U)
         return ThreeDsxStatus::kInvalidRelocationHeaderSize;
-    if (info.bssSize > info.dataSize || info.codeSize == 0U)
+    if (info.codeSize == 0U)
         return ThreeDsxStatus::kInvalidSegmentSizes;
 
     if (info.headerSize >= 44U) {
@@ -105,7 +105,7 @@ inline ThreeDsxStatus inspectThreeDsx(
     if (offset > length) return ThreeDsxStatus::kTruncatedRelocationHeaders;
     if (!addThreeDsxSize(offset, info.codeSize) ||
         !addThreeDsxSize(offset, info.readOnlySize) ||
-        !addThreeDsxSize(offset, info.dataSize - info.bssSize))
+        !addThreeDsxSize(offset, info.dataSize))
         return ThreeDsxStatus::kSizeOverflow;
     info.relocationTablesOffset = offset;
 
