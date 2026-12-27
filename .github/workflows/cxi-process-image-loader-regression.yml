@@ -1,0 +1,32 @@
+name: CXI process image loader regression
+
+on:
+  push:
+    branches:
+      - cyber3ds-1.04.0-tcm-boundaries
+    paths:
+      - 'app/src/main/cpp/cxi_process_image_loader.h'
+      - 'app/src/main/cpp/cxi_process_image_planner.h'
+      - 'app/src/main/cpp/backward_lz_decompressor.h'
+      - 'app/src/main/cpp/bounded_reader.h'
+      - 'app/src/test/cpp/cxi_process_image_loader_test.cpp'
+      - '.github/workflows/cxi-process-image-loader-regression.yml'
+  pull_request:
+    paths:
+      - 'app/src/main/cpp/cxi_process_image_loader.h'
+      - 'app/src/main/cpp/cxi_process_image_planner.h'
+      - 'app/src/main/cpp/backward_lz_decompressor.h'
+      - 'app/src/main/cpp/bounded_reader.h'
+      - 'app/src/test/cpp/cxi_process_image_loader_test.cpp'
+      - '.github/workflows/cxi-process-image-loader-regression.yml'
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run CXI process image loader regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Iapp/src/main/cpp app/src/test/cpp/cxi_process_image_loader_test.cpp -o /tmp/cxi_process_image_loader_test
+          /tmp/cxi_process_image_loader_test
