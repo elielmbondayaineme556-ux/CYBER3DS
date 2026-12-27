@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bounded_reader.h"
+#include "backward_lz_decompressor.h"
 #include "cxi_process_image_planner.h"
 
 #include <array>
@@ -39,7 +40,7 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
         std::uint8_t* destination, std::size_t destinationCapacity,
         CxiLoadedProcessImage& out) noexcept {
     if (!code.valid() || scratch == nullptr || destination == nullptr ||
-        code.sizeBytes() == 0U || plan.compressedCode)
+        code.sizeBytes() == 0U)
         return CxiImageLoadStatus::kInvalidInput;
 
     const std::uintptr_t scratchAddress =
@@ -108,11 +109,14 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
             plan.stackSizeBytes + plan.bssSizeBytes)
         return CxiImageLoadStatus::kInvalidInput;
 
-    if (declaredCodeBytes != code.sizeBytes() ||
-        declaredCodeBytes > std::numeric_limits<std::size_t>::max())
+    if (declaredCodeBytes > std::numeric_limits<std::size_t>::max() ||
+        declaredCodeBytes != plan.expandedCodeBytes)
         return CxiImageLoadStatus::kInvalidInput;
-
     const std::size_t codeBytes = static_cast<std::size_t>(declaredCodeBytes);
+    const std::size_t sourceCodeBytes = code.sizeBytes();
+    if ((!plan.compressedCode && sourceCodeBytes != codeBytes) ||
+        (plan.compressedCode && sourceCodeBytes >= codeBytes))
+        return CxiImageLoadStatus::kInvalidInput;
     if (codeBytes > scratchCapacity)
         return CxiImageLoadStatus::kInsufficientScratch;
     if (plan.bssSizeBytes > std::numeric_limits<std::size_t>::max() - codeBytes)
@@ -133,8 +137,16 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
         totalBytes > plan.totalReservedBytes)
         return CxiImageLoadStatus::kInvalidInput;
 
-    if (!code.read(0U, scratch, codeBytes))
+    if (!code.read(0U, scratch, sourceCodeBytes))
         return CxiImageLoadStatus::kReadFailure;
+    if (plan.compressedCode) {
+        std::size_t decodedBytes = 0U;
+        const BackwardLzStatus decodeStatus = decompressBackwardLz(
+            scratch, sourceCodeBytes, scratch, scratchCapacity, decodedBytes);
+        if (decodeStatus != BackwardLzStatus::kDecompressed ||
+            decodedBytes != codeBytes)
+            return CxiImageLoadStatus::kInvalidInput;
+    }
 
     CxiLoadedProcessImage candidate{};
     std::size_t offset = 0U;
