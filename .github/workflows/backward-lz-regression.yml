@@ -1,0 +1,16 @@
+name: Backward LZ decompression regression
+on:
+  push:
+    branches: ["cyber3ds-1.04.0-tcm-boundaries"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run backward LZ tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+            app/src/test/cpp/backward_lz_decompressor_test.cpp \
+            -o /tmp/backward_lz_decompressor_test
+          /tmp/backward_lz_decompressor_test
