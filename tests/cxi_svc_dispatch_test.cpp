@@ -82,6 +82,14 @@ int main() {
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
     assert(process.lifecycle.dispatchedServices == 0U);
     assert(process.context.cpu.registers[0] == 41U);
+    // A cycle-budget stop is not a service yield.
+    auto budget = run;
+    budget.status = CxiProcessRunStatus::kBudgetReached;
+    assert(dispatchCxiSvc(process, exceptions, budget, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRun);
+    assert(calls == 0);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
     // A declined service must leave the yielded process unchanged.
     assert(dispatchCxiSvc(process, exceptions, run, decline, &calls) ==
            CxiSvcDispatchStatus::kUnhandled);
