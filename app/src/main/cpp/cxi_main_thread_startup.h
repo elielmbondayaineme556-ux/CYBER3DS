@@ -62,7 +62,7 @@ inline CxiMainThreadStartupStatus makeCxiMainThreadStartupInfo(
         CxiMainThreadStartupInfo& out) noexcept {
     if (priority < 0x18 || priority > 0x3F)
         return CxiMainThreadStartupStatus::kInvalidPriority;
-    if (process.stackBytes == 0U)
+    if (process.stackBytes == 0U || (process.stackBytes & 0x0FU) != 0U)
         return CxiMainThreadStartupStatus::kInvalidStack;
 
     CxiMainThreadStartupInfo candidate{};
