@@ -98,7 +98,19 @@ int main() {
     assert(topDevice.write32(0U, 0x11223344U));
     assert(topDevice.read32(0U, v32) && v32 == 0x11223344U);
 
-\n    // Instruction fetch permissions are independent from ordinary reads.\n    std::array<std::uint8_t, 8U> execCode{}, nonExecData{};\n    ArmMemoryBus executeBus(execCode.data(), execCode.size(), nullptr, 0U, 0x4000U, false, true);\n    assert(executeBus.fetch32(0x4000U, v32));\n    assert(executeBus.read32(0x4000U, v32));\n    assert(!executeBus.write32(0x4000U, 1U));\n    assert(executeBus.mapBank(nonExecData.data(), nonExecData.size(), 0x5000U, true, false));\n    assert(executeBus.read16(0x5000U, v16));\n    assert(!executeBus.fetch16(0x5000U, v16));\n    assert(!executeBus.fetch32(0x5004U, v32));\n\n    // Read-only banks permit reads but reject all write widths atomically.
+
+    // Instruction fetch permissions are independent from ordinary reads.
+    std::array<std::uint8_t, 8U> execCode{}, nonExecData{};
+    ArmMemoryBus executeBus(execCode.data(), execCode.size(), nullptr, 0U, 0x4000U, false, true);
+    assert(executeBus.fetch32(0x4000U, v32));
+    assert(executeBus.read32(0x4000U, v32));
+    assert(!executeBus.write32(0x4000U, 1U));
+    assert(executeBus.mapBank(nonExecData.data(), nonExecData.size(), 0x5000U, true, false));
+    assert(executeBus.read16(0x5000U, v16));
+    assert(!executeBus.fetch16(0x5000U, v16));
+    assert(!executeBus.fetch32(0x5004U, v32));
+
+    // Read-only banks permit reads but reject all write widths atomically.
     ArmMemoryBus readOnly(bank.data(), bank.size(), nullptr, 0U, guestBase, false);
     const auto beforeReadOnly = bank;
     assert(readOnly.read32(guestBase, v32) && v32 == 0x11223344U);
@@ -221,6 +233,7 @@ int main() {
     assert(aliasBatch.write8(0x2000U, 7U));
     assert(atomicBacking[8U] == 7U);
 
-    std::cout << "ARM bounded memory bus tests passed\n";
+    std::cout << "ARM bounded memory bus tests passed
+";
     return 0;
 }
