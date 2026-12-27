@@ -41,6 +41,17 @@ int main() {
     ArmInterruptLines quiet[4]{};
     assert(adoptCxiProcessContext(context, active) == CxiProcessLifecycleResult::kOk);
     assert(startCxiProcess(active) == CxiProcessLifecycleResult::kOk);
+    // Invalid budgets must not advance the running process.
+    const auto before = active.context.cpu;
+    assert(runCxiProcessSlice(active, mapped, banks, quiet, 4, 0, 0).status ==
+           CxiProcessRunStatus::kInvalidArguments);
+    assert(runCxiProcessSlice(active, mapped, banks, quiet, 1, 2, 0).status ==
+           CxiProcessRunStatus::kInvalidArguments);
+    assert(active.lifecycle.completedCycles == 0U);
+    assert(active.lifecycle.state == CxiProcessLifecycleState::kRunning);
+    assert(active.context.cpu.cpsr == before.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(active.context.cpu.registers[i] == before.registers[i]);
     auto slice = runCxiProcessSlice(active, mapped, banks, quiet, 4, 4, 0);
     assert(slice.status == CxiProcessRunStatus::kYieldedForSvc);
     assert(active.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
