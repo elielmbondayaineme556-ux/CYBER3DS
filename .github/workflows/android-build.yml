@@ -1862,6 +1862,21 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/test/cpp/cxi_executable_inspector_test.cpp -o /tmp/cyber3ds-cxi-preparation-test
           /tmp/cyber3ds-cxi-preparation-test
 
+      - name: Test CXI process image planner
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Iapp/src/main/cpp app/src/test/cpp/cxi_process_image_planner_test.cpp -o /tmp/cyber3ds-cxi-planner-test
+          /tmp/cyber3ds-cxi-planner-test
+
+      - name: Test CXI guest process descriptor
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Iapp/src/main/cpp app/src/test/cpp/cxi_guest_process_descriptor_test.cpp -o /tmp/cyber3ds-cxi-descriptor-test
+          /tmp/cyber3ds-cxi-descriptor-test
+
+      - name: Test CXI process image loader
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Iapp/src/main/cpp app/src/test/cpp/cxi_process_image_loader_test.cpp -o /tmp/cyber3ds-cxi-loader-test
+          /tmp/cyber3ds-cxi-loader-test
+
       - name: Test CXI ARM memory bridge
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
