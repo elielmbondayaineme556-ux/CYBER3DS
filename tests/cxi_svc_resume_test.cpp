@@ -52,6 +52,18 @@ int main() {
     assert(process.lifecycle.dispatchedServices == 1U);
     assert(completeCxiSvc(process, exceptions, request, 7U) ==
            CxiSvcResumeStatus::kInvalidState);
+    // Exiting while waiting for a service must prevent a late completion.
+    auto exited = process;
+    assert(yieldCxiProcessForSvc(exited, 1U) == CxiProcessLifecycleResult::kOk);
+    assert(exitCxiProcess(exited) == CxiProcessLifecycleResult::kOk);
+    const auto exitedCpu = exited.context.cpu;
+    assert(completeCxiSvc(exited, exceptions, request, 99U) ==
+           CxiSvcResumeStatus::kInvalidState);
+    assert(exited.lifecycle.state == CxiProcessLifecycleState::kExited);
+    assert(exited.lifecycle.dispatchedServices == 1U);
+    assert(exited.context.cpu.cpsr == exitedCpu.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(exited.context.cpu.registers[i] == exitedCpu.registers[i]);
     // A second service can resume the same process with a new result.
     assert(yieldCxiProcessForSvc(process, 2U) == CxiProcessLifecycleResult::kOk);
     process.context.cpu.cpsr = 0x13U;
