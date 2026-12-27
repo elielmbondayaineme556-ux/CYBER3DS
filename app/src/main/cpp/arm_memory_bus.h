@@ -8,16 +8,19 @@ namespace cyber3ds {
 // CYBER3DS and is not a Nintendo 3DS hardware address map.
 class ArmMemoryBus final {
 public:
-    ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes, const InputPort* inputPort = nullptr, std::uint32_t inputPortBase = 0U, std::uint32_t ramBase = 0U, bool writable = true,\n                 bool executable = true) noexcept;
+    ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes, const InputPort* inputPort = nullptr, std::uint32_t inputPortBase = 0U, std::uint32_t ramBase = 0U, bool writable = true,
+                 bool executable = true) noexcept;
     // Maps up to three additional non-overlapping guest banks. Backing storage
     // remains caller-owned; all host and guest ranges are checked.
     bool mapBank(std::uint8_t* data, std::size_t sizeBytes,
-                 std::uint32_t base, bool writable,\n                 bool executable = true) noexcept;
+                 std::uint32_t base, bool writable,
+                 bool executable = true) noexcept;
     struct BankMapping {
         std::uint8_t* data;
         std::size_t sizeBytes;
         std::uint32_t base;
         bool writable;
+        bool executable{true};
     };
     // All mappings succeed together, or the bus remains unchanged.
     bool mapBanksAtomically(const std::array<BankMapping, 2U>& mappings,
@@ -28,7 +31,9 @@ public:
     bool write8(std::uint32_t address, std::uint8_t value) noexcept;
     bool write16(std::uint32_t address, std::uint16_t value) noexcept;
     bool write32(std::uint32_t address, std::uint32_t value) noexcept;
-    bool canWrite32(std::uint32_t address) const noexcept;\n    bool fetch16(std::uint32_t address, std::uint16_t& value) const noexcept;\n    bool fetch32(std::uint32_t address, std::uint32_t& value) const noexcept;
+    bool canWrite32(std::uint32_t address) const noexcept;
+    bool fetch16(std::uint32_t address, std::uint16_t& value) const noexcept;
+    bool fetch32(std::uint32_t address, std::uint32_t& value) const noexcept;
     std::size_t sizeBytes() const noexcept;
 private:
     struct Bank {
@@ -43,7 +48,8 @@ private:
     std::uint8_t* data_; std::size_t sizeBytes_;
     const InputPort* inputPort_; std::uint32_t inputPortBase_;
     std::uint32_t ramBase_;
-    bool writable_;\n    bool executable_;
+    bool writable_;
+    bool executable_;
     std::array<Bank, 3U> banks_{};
 };
 }
