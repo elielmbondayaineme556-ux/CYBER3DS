@@ -42,6 +42,27 @@ int main() {
     }
     assert(fifo.emptyFor(CpuId::Arm11));
 
+    // Ring-buffer wraparound: pop part of the queue, append across the
+    // physical end, then verify logical FIFO order is preserved.
+    for (std::size_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i)
+        assert(fifo.send(CpuId::Arm9, static_cast<std::uint32_t>(100U + i)));
+    for (std::size_t i = 0U; i < 7U; ++i) {
+        assert(fifo.receive(CpuId::Arm11, value));
+        assert(value == 100U + i);
+    }
+    for (std::size_t i = 0U; i < 7U; ++i)
+        assert(fifo.send(CpuId::Arm9, static_cast<std::uint32_t>(200U + i)));
+    assert(fifo.fullFor(CpuId::Arm11));
+    for (std::size_t i = 7U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(fifo.receive(CpuId::Arm11, value));
+        assert(value == 100U + i);
+    }
+    for (std::size_t i = 0U; i < 7U; ++i) {
+        assert(fifo.receive(CpuId::Arm11, value));
+        assert(value == 200U + i);
+    }
+    assert(fifo.emptyFor(CpuId::Arm11));
+
     // Reset clears both directions and permits fresh traffic.
     assert(fifo.send(CpuId::Arm9, 7U));
     assert(fifo.send(CpuId::Arm11, 9U));
