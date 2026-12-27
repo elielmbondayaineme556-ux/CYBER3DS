@@ -1,0 +1,23 @@
+name: CYBER3DS ARM SVC request regression
+on:
+  push:
+    branches: ["cyber3ds-1.04.0-tcm-boundaries"]
+    paths:
+      - "app/src/main/cpp/arm_svc_request.h"
+      - "app/src/test/cpp/arm_svc_request_test.cpp"
+      - ".github/workflows/arm-svc-request-regression.yml"
+  workflow_dispatch:
+jobs:
+  arm-svc-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile SVC request regression
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/test/cpp/arm_svc_request_test.cpp \
+            -o /tmp/cyber3ds-arm-svc-request
+      - name: Run SVC request regression
+        run: /tmp/cyber3ds-arm-svc-request
