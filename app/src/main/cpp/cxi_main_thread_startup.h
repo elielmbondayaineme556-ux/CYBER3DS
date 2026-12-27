@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cxi_guest_process_descriptor.h"
+#include "exheader_inspector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,12 +30,32 @@ static_assert(offsetof(CxiMainThreadStartupInfo, envpAddress) == 0x10U);
 enum class CxiMainThreadStartupStatus : std::uint8_t {
     kReady = 0,
     kInvalidPriority = 1,
-    kInvalidStack = 2
+    kInvalidStack = 2,
+    kInvalidAccessControlInfo = 3,
+    kReadFailure = 4
 };
 
-// For a normal application, libctru documents priorities [0x18, 0x3F].
-// The priority must ultimately come from validated process metadata.
-// Retail svcRun does not use argc, argv or envp; keep their guest addresses 0.
+// ACI begins at ExHeader offset 0x200. Within ACI, ARM11 local system
+// capabilities begin at 0x00 and the main-thread priority byte is at 0x0F.
+inline CxiMainThreadStartupStatus readCxiMainThreadPriority(
+        const ExHeaderViews& exHeader,
+        std::int32_t& outPriority) noexcept {
+    constexpr std::uint64_t kPriorityOffset = 0x0FU;
+    if (!exHeader.accessControlInfo.valid() ||
+        exHeader.accessControlInfo.sizeBytes() <= kPriorityOffset)
+        return CxiMainThreadStartupStatus::kInvalidAccessControlInfo;
+
+    std::uint8_t priority = 0U;
+    if (!exHeader.accessControlInfo.read(kPriorityOffset, &priority, 1U))
+        return CxiMainThreadStartupStatus::kReadFailure;
+    if (priority < 0x18U || priority > 0x3FU)
+        return CxiMainThreadStartupStatus::kInvalidPriority;
+
+    outPriority = static_cast<std::int32_t>(priority);
+    return CxiMainThreadStartupStatus::kReady;
+}
+
+// Retail svcRun does not use argc, argv or envp; their guest addresses stay 0.
 inline CxiMainThreadStartupStatus makeCxiMainThreadStartupInfo(
         const CxiGuestProcessDescriptor& process,
         std::int32_t priority,
@@ -49,6 +70,20 @@ inline CxiMainThreadStartupStatus makeCxiMainThreadStartupInfo(
     candidate.stackSizeBytes = process.stackBytes;
     out = candidate;
     return CxiMainThreadStartupStatus::kReady;
+}
+
+// Full metadata path: extract priority from ACI, then validate the startup
+// parameters against the process descriptor. Outputs remain unchanged on error.
+inline CxiMainThreadStartupStatus makeCxiMainThreadStartupInfo(
+        const CxiGuestProcessDescriptor& process,
+        const ExHeaderViews& exHeader,
+        CxiMainThreadStartupInfo& out) noexcept {
+    std::int32_t priority = 0;
+    const CxiMainThreadStartupStatus readStatus =
+        readCxiMainThreadPriority(exHeader, priority);
+    if (readStatus != CxiMainThreadStartupStatus::kReady)
+        return readStatus;
+    return makeCxiMainThreadStartupInfo(process, priority, out);
 }
 
 } // namespace cyber3ds
