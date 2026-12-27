@@ -24,12 +24,16 @@ public:
                           const ThreeDsxSegmentBases& bases,
                           const ThreeDsxStack* stack = nullptr) noexcept
         : bus_(buffers.code, info.codeSize, nullptr, 0U, bases.code, false) {
+        const std::uint64_t dataMemorySize64 =
+                static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
+        if (dataMemorySize64 > static_cast<std::uint64_t>(SIZE_MAX)) return;
+        const std::size_t dataMemorySize = static_cast<std::size_t>(dataMemorySize64);
         if (info.codeSize == 0U || buffers.code == nullptr ||
             buffers.codeCapacity < info.codeSize ||
             buffers.readOnlyCapacity < info.readOnlySize ||
-            buffers.dataCapacity < info.dataSize ||
+            buffers.dataCapacity < dataMemorySize ||
             (info.readOnlySize != 0U && buffers.readOnly == nullptr) ||
-            (info.dataSize != 0U && buffers.data == nullptr) ||
+            (dataMemorySize != 0U && buffers.data == nullptr) ||
             !validPageRanges(info, bases) ||
             !validBackingRanges(info, buffers)) return;
 
@@ -38,8 +42,8 @@ public:
         if (info.readOnlySize != 0U &&
             !bus_.mapBank(buffers.readOnly, info.readOnlySize,
                           bases.readOnly, false, false)) return;
-        if (info.dataSize != 0U &&
-            !bus_.mapBank(buffers.data, info.dataSize,
+        if (dataMemorySize != 0U &&
+            !bus_.mapBank(buffers.data, dataMemorySize,
                           bases.data, true, false)) return;
         if (stack != nullptr) {
             if (!validStack(info, bases, *stack) ||
@@ -63,7 +67,12 @@ private:
             stack.size > static_cast<std::uint64_t>(UINT32_MAX) - stack.base)
             return false;
         const std::uint64_t end = static_cast<std::uint64_t>(stack.base) + stack.size;
-        const std::uint32_t sizes[3] = {info.codeSize, info.readOnlySize, info.dataSize};
+                const std::uint64_t dataMemorySize =
+                static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
+        if (dataMemorySize > UINT32_MAX) return false;
+        const std::uint32_t sizes[3] = {
+            info.codeSize, info.readOnlySize, static_cast<std::uint32_t>(dataMemorySize)
+        };
         const std::uint32_t starts[3] = {bases.code, bases.readOnly, bases.data};
         for (std::size_t i = 0U; i < 3U; ++i) {
             if (sizes[i] == 0U) continue;
@@ -82,7 +91,12 @@ private:
         if (stack.size > UINTPTR_MAX - begin) return false;
         const auto end = begin + stack.size;
         const std::uint8_t* pointers[3] = {buffers.code, buffers.readOnly, buffers.data};
-        const std::size_t sizes[3] = {info.codeSize, info.readOnlySize, info.dataSize};
+                const std::uint64_t dataMemorySize =
+                static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
+        if (dataMemorySize > SIZE_MAX) return false;
+        const std::size_t sizes[3] = {
+            info.codeSize, info.readOnlySize, static_cast<std::size_t>(dataMemorySize)
+        };
         for (std::size_t i = 0; i < 3; ++i) {
             if (sizes[i] == 0U) continue;
             const auto other = reinterpret_cast<std::uintptr_t>(pointers[i]);
@@ -98,7 +112,8 @@ private:
             buffers.code, buffers.readOnly, buffers.data
         };
         const std::size_t sizes[3] = {
-            info.codeSize, info.readOnlySize, info.dataSize
+            info.codeSize, info.readOnlySize,
+            static_cast<std::uint32_t>(static_cast<std::uint64_t>(info.dataSize) + info.bssSize)
         };
         for (std::size_t i = 0U; i < 3U; ++i) {
             if (sizes[i] == 0U) continue;
