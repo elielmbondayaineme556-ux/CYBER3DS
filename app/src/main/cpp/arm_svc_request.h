@@ -30,7 +30,7 @@ inline ArmSvcCaptureStatus captureArmSvcRequest(
         return ArmSvcCaptureStatus::kNotInSupervisorMode;
 
     const std::uint32_t returnAddress = cpu.registers[14U];
-    if (returnAddress == 0U || (returnAddress & 1U) != 0U)
+    if ((returnAddress & 1U) != 0U)
         return ArmSvcCaptureStatus::kInvalidReturnAddress;
 
     ArmSvcRequest request{};
