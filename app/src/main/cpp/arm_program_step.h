@@ -35,4 +35,8 @@ ArmProgramStepStatus executeArmThumbProgramStep(
 ArmProgramStepResult executeArmA32ProgramStep(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory) noexcept;
 
+ArmProgramStepResult executeArmA32ProgramStep(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy& policy) noexcept;
+
 }  // namespace cyber3ds
