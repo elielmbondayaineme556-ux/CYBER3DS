@@ -1,4 +1,5 @@
 #include "arm_thumb_step.h"
+#include "arm_thumb_memory.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
@@ -307,5 +308,41 @@ int main() {
     assert(a.executeStatus == ArmThumbExecuteStatus::kDataAbort);
     assert(s.registers[13] == 36U && s.registers[15] == 0U);
     assert(mem.read32(28U, value) && value == 0x13579BDFU);
+
+    // CXI policy-aware Thumb data accesses: data writes allowed, text writes
+    // denied without mutation, rodata reads allowed, outside reads denied.
+    {
+        std::array<std::uint8_t, 0x4000> policyBytes{};
+        ArmMemoryBus policyMem(policyBytes.data(), policyBytes.size(), nullptr, 0U, 0x1000U);
+        CxiProcessImagePlan plan{};
+        plan.segments[0] = {0x1000U, 1U, 0x100U, 0x1000U};
+        plan.segments[1] = {0x2000U, 1U, 0x100U, 0x1000U};
+        plan.segments[2] = {0x3000U, 1U, 0x100U, 0x1000U};
+        plan.stackSizeBytes = 0x1000U;
+        CxiProcessAccessPolicy policy;
+        assert(policy.initialize(plan, 0x4000U));
+        ArmCpuState ps{};
+        writeArmInstructionSetState(ps, ArmInstructionSetState::kThumb);
+        ps.registers[0] = 0xAABBCCDDU;
+        ps.registers[1] = 0x3000U;
+        assert(executeArmThumbMemory(ps, 0x6048U, policyMem, policy)
+                == ArmThumbExecuteStatus::kExecuted); // STR r0,[r1,#4]
+        std::uint32_t word = 0U;
+        assert(policyMem.read32(0x3004U, word) && word == 0xAABBCCDDU);
+        ps.registers[1] = 0x1000U;
+        assert(executeArmThumbMemory(ps, 0x6048U, policyMem, policy)
+                == ArmThumbExecuteStatus::kDataAbort);
+        assert(policyMem.read32(0x1004U, word) && word == 0U);
+        assert(policyMem.write32(0x2004U, 0x12345678U));
+        ps.registers[1] = 0x2000U;
+        assert(executeArmThumbMemory(ps, 0x684AU, policyMem, policy)
+                == ArmThumbExecuteStatus::kExecuted); // LDR r2,[r1,#4]
+        assert(ps.registers[2] == 0x12345678U);
+        ps.registers[1] = 0x5000U;
+        ps.registers[2] = 0xCAFEBABEU;
+        assert(executeArmThumbMemory(ps, 0x684AU, policyMem, policy)
+                == ArmThumbExecuteStatus::kDataAbort);
+        assert(ps.registers[2] == 0xCAFEBABEU);
+    }
     return 0;
 }
