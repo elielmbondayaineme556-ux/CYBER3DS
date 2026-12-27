@@ -5,13 +5,17 @@
 
 using namespace cyber3ds;
 
-int main() {
+static CxiProcessImagePlan validPlan() {
     CxiProcessImagePlan plan{};
     plan.segments[0] = CxiCodeSegment{0x00100000U, 1U, 0x180U, 0x1000U};
     plan.stackSizeBytes = 0x1000U;
     plan.expandedCodeBytes = 0x180U;
     plan.totalReservedBytes = 0x2000U;
+    return plan;
+}
 
+int main() {
+    CxiProcessImagePlan plan = validPlan();
     CxiGuestProcessDescriptor descriptor{};
     descriptor.entryPoint = 0xDEADBEEFU;
     assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
@@ -22,21 +26,46 @@ int main() {
     assert(descriptor.reservedBytes == 0x2000U);
 
     const auto preservedEntry = descriptor.entryPoint;
+    plan = validPlan();
     plan.segments[0].byteSize = 0U;
+    plan.segments[0].pageCount = 0U;
     plan.segments[0].reservedBytes = 0U;
+    plan.expandedCodeBytes = 0U;
+    plan.totalReservedBytes = 0x1000U;
     assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
            CxiGuestProcessDescriptorStatus::kMissingText);
     assert(descriptor.entryPoint == preservedEntry);
 
-    plan.segments[0] = CxiCodeSegment{0x00100002U, 1U, 4U, 0x1000U};
+    plan = validPlan();
+    plan.segments[0].virtualAddress = 0x00100002U;
     assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
            CxiGuestProcessDescriptorStatus::kInvalidEntryPoint);
     assert(descriptor.entryPoint == preservedEntry);
 
-    plan.segments[0] = CxiCodeSegment{0x00100000U, 1U, 4U, 0x1000U};
+    plan = validPlan();
     plan.stackSizeBytes = 0U;
     assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
            CxiGuestProcessDescriptorStatus::kInvalidStack);
+    assert(descriptor.entryPoint == preservedEntry);
+
+    plan = validPlan();
+    plan.segments[1] = CxiCodeSegment{0x00100000U, 1U, 0x20U, 0x1000U};
+    plan.expandedCodeBytes = 0x1A0U;
+    plan.totalReservedBytes = 0x3000U;
+    assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
+           CxiGuestProcessDescriptorStatus::kInvalidPlan);
+    assert(descriptor.entryPoint == preservedEntry);
+
+    plan = validPlan();
+    plan.totalReservedBytes = 0x3000U;
+    assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
+           CxiGuestProcessDescriptorStatus::kInvalidPlan);
+    assert(descriptor.entryPoint == preservedEntry);
+
+    plan = validPlan();
+    plan.segments[0].virtualAddress = 0xFFFFF000U;
+    assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
+           CxiGuestProcessDescriptorStatus::kInvalidPlan);
     assert(descriptor.entryPoint == preservedEntry);
     return 0;
 }
