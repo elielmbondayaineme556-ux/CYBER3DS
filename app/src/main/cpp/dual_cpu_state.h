@@ -86,6 +86,11 @@ inline void signalInterCpuEvent(DualCpuState& state, CpuId sender) noexcept {
 
 // Guest-side acknowledgement consumes the mailbox event. It does not clear
 // unrelated IRQ sources and does not bypass the CPU's interrupt mask.
+inline bool acknowledgeInterCpuEvent(DualCpuState& state, CpuId receiver) noexcept {
+    const bool consumed = state.interCpuEvents.consume(receiver);
+    if (consumed) state.pending(receiver).interCpuIrq = false;
+    return consumed;
+}
 // Queue one word for the opposite CPU and raise its coalesced event IRQ.
 // A full FIFO rejects the write and does not generate a notification.
 inline bool sendInterCpuMessage(
@@ -105,9 +110,4 @@ inline bool receiveInterCpuMessage(
     return true;
 }
 
-inline bool acknowledgeInterCpuEvent(DualCpuState& state, CpuId receiver) noexcept {
-    const bool consumed = state.interCpuEvents.consume(receiver);
-    if (consumed) state.pending(receiver).interCpuIrq = false;
-    return consumed;
-}
 } // namespace cyber3ds
