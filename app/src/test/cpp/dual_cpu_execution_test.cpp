@@ -570,4 +570,27 @@ int main() {
     assert(fifoWord == 0xCAFEBABEU);
     assert(!fifoReverseState.pending(CpuId::Arm9).interCpuIrq);
 
+    // FIFO saturation through the dual-CPU API: the seventeenth message is
+    // rejected, the first sixteen remain ordered, and the receiver IRQ stays
+    // asserted until the inbox is completely drained.
+    DualCpuState saturatedFifoState{};
+    for (std::uint32_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(sendInterCpuMessage(saturatedFifoState, CpuId::Arm9,
+                0x90000000U + i));
+    }
+    assert(saturatedFifoState.ipcFifo.fullFor(CpuId::Arm11));
+    assert(saturatedFifoState.pending(CpuId::Arm11).interCpuIrq);
+    assert(!sendInterCpuMessage(saturatedFifoState, CpuId::Arm9,
+            0xFFFFFFFFU));
+    assert(saturatedFifoState.ipcFifo.sizeFor(CpuId::Arm11) ==
+            DualCpuIpcFifo::kCapacity);
+    assert(saturatedFifoState.pending(CpuId::Arm11).interCpuIrq);
+    for (std::uint32_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(receiveInterCpuMessage(saturatedFifoState, CpuId::Arm11, fifoWord));
+        assert(fifoWord == 0x90000000U + i);
+        assert(saturatedFifoState.pending(CpuId::Arm11).interCpuIrq ==
+                (i + 1U < DualCpuIpcFifo::kCapacity));
+    }
+    assert(saturatedFifoState.ipcFifo.emptyFor(CpuId::Arm11));
+
 }
