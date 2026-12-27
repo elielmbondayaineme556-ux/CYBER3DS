@@ -127,5 +127,22 @@ int main() {
     assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
            CxiSvcDispatchStatus::kInvalidState);
     assert(calls == 1);
+    // Thumb exception returns may be halfword-aligned (unlike ARM returns).
+    process.lifecycle.state = CxiProcessLifecycleState::kYieldedForSvc;
+    process.context.cpu.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor);
+    process.context.cpu.registers[14] = 0x1002U;
+    process.context.cpu.registers[0] = 7U;
+    exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0x30U;
+    auto thumb = run;
+    assert(captureArmSvcRequest(process.context.cpu, 1U, thumb.execution.lastSvcRequest)
+           == ArmSvcCaptureStatus::kOk);
+    assert(dispatchCxiSvc(process, exceptions, thumb, handler, &calls) ==
+           CxiSvcDispatchStatus::kOk);
+    assert(calls == 2);
+    assert(process.context.cpu.registers[0] == 8U);
+    assert(process.context.cpu.registers[15] == 0x1002U);
+    assert((process.context.cpu.cpsr & 0x20U) != 0U);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kRunning);
+    assert(process.lifecycle.dispatchedServices == 2U);
     return 0;
 }
