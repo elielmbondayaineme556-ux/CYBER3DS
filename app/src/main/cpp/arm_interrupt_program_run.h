@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arm_interrupt_step.h"
+#include "arm_svc_request.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +14,8 @@ enum class ArmInterruptRunStatus : std::uint8_t {
     kCycleLimitReached = 0,
     kStoppedOnError = 1,
     kInvalidArguments = 2,
-    kSoftwareInterrupt = 3
+    kSoftwareInterrupt = 3,
+    kInvalidSvcContext = 4
 };
 
 struct ArmInterruptRunResult {
@@ -25,6 +27,8 @@ struct ArmInterruptRunResult {
     ArmInterruptStepStatus lastStepStatus;
     // Valid when lastStepStatus is kSoftwareInterruptTaken.
     std::uint32_t lastSoftwareInterruptImmediate = 0U;
+    ArmSvcRequest lastSvcRequest{};
+    ArmSvcCaptureStatus svcCaptureStatus = ArmSvcCaptureStatus::kNotInSupervisorMode;
 };
 
 // Bounded integration loop. One interrupt-line sample is consumed per cycle;
@@ -62,7 +66,7 @@ inline ArmInterruptRunResult runArmWithInterrupts(
                 interruptReturnAddress);
         result.lastStepStatus = step.status;
         result.lastSoftwareInterruptImmediate = step.softwareInterruptImmediate;
-        if (step.status == ArmInterruptStepStatus::kStopped) {
+        if (step.status == ArmInterruptStepStatus::kSoftwareInterruptTaken) {\n            result.svcCaptureStatus = captureArmSvcRequest(\n                    cpu, step.softwareInterruptImmediate, result.lastSvcRequest);\n            if (result.svcCaptureStatus != ArmSvcCaptureStatus::kOk) {\n                result.status = ArmInterruptRunStatus::kInvalidSvcContext;\n                return result;\n            }\n        }\n        if (step.status == ArmInterruptStepStatus::kStopped) {
             result.status = ArmInterruptRunStatus::kStoppedOnError;
             return result;
         }
