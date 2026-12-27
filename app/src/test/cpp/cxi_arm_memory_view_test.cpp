@@ -100,6 +100,26 @@ int main() {
     assert(runResult.contextStatus == CxiArmProcessContextStatus::kReady);
     assert(runResult.stackInitialized && runResult.ran);
     assert(runState.registers[kArmStackPointer] == 0x400020U);
+
+    // A32 STR targeting executable TEXT must be denied by the process runner.
+    std::array<std::uint8_t, 4> forbiddenStoreCode{{0x00U, 0x00U, 0x81U, 0xE5U}}; // STR R0,[R1]
+    CxiLoadedProcessImage storeImage = runnable;
+    std::array<std::uint8_t, 32> storeStack{};
+    CxiArmMemoryView storeView(storeImage, forbiddenStoreCode.data(),
+        forbiddenStoreCode.size(), storeStack.data(), storeStack.size(), 0x400000U);
+    assert(storeView.valid() && storeView.accessPolicy().valid());
+    ArmCpuState storeState{};
+    storeState.registers[0] = 0xDEADBEEFU;
+    storeState.registers[1] = 0x300000U;
+    const auto deniedStore = runCxiArmEntry(storeImage, storeView, 0x300000U,
+        ArmInstructionSetState::kA32, storeState, 1U);
+    assert(deniedStore.contextStatus == CxiArmProcessContextStatus::kReady);
+    assert(deniedStore.execution.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    assert(deniedStore.execution.completedSteps == 0U);
+    assert(deniedStore.execution.a32Status == ArmProgramStepStatus::kDataAbort);
+    assert(deniedStore.execution.hasLastStep);
+    assert(deniedStore.execution.lastInstructionSet == ArmInstructionSetState::kA32);
+    assert(deniedStore.execution.pcBefore == 0x300000U);
     CxiArmMemoryView noStackView(runnable, code.data(), code.size());
     ArmCpuState noStackState{};
     const auto noStackResult = runCxiArmEntry(runnable, noStackView,
