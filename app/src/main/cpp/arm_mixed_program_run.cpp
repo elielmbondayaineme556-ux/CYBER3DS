@@ -2,9 +2,9 @@
 
 namespace cyber3ds {
 
-ArmMixedProgramRunResult runArmMixedProgram(
+static ArmMixedProgramRunResult runArmMixedProgramImpl(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
-        std::uint32_t maxSteps) noexcept {
+        std::uint32_t maxSteps, const CxiProcessAccessPolicy* policy) noexcept {
     ArmMixedProgramRunResult result{
         ArmMixedProgramRunStatus::kInvalidStepLimit,
         maxSteps,
@@ -41,8 +41,9 @@ ArmMixedProgramRunResult runArmMixedProgram(
         result.pcAfter = pc;
 
         if (result.lastInstructionSet == ArmInstructionSetState::kA32) {
-            const ArmProgramStepResult step =
-                    executeArmA32ProgramStep(target, state, memory);
+            const ArmProgramStepResult step = policy
+                    ? executeArmA32ProgramStep(target, state, memory, *policy)
+                    : executeArmA32ProgramStep(target, state, memory);
             result.a32Status = step.status;
             result.pcAfter = step.pcAfter;
             if (step.status != ArmProgramStepStatus::kExecuted &&
@@ -51,6 +52,12 @@ ArmMixedProgramRunResult runArmMixedProgram(
                 return result;
             }
         } else {
+            // Fail closed: Thumb's instruction fetch can be policy-checked,
+            // but its current load/store and PUSH/POP execution path cannot.
+            if (policy != nullptr) {
+                result.status = ArmMixedProgramRunStatus::kStoppedOnError;
+                return result;
+            }
             const ArmThumbStepResult step =
                     executeArmThumbFetchedStep(pc, state, memory);
             result.thumbFetchStatus = step.fetchStatus;
@@ -70,6 +77,18 @@ ArmMixedProgramRunResult runArmMixedProgram(
     }
 
     return result;
+}
+
+ArmMixedProgramRunResult runArmMixedProgram(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        std::uint32_t maxSteps) noexcept {
+    return runArmMixedProgramImpl(target, state, memory, maxSteps, nullptr);
+}
+
+ArmMixedProgramRunResult runArmMixedProgram(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        std::uint32_t maxSteps, const CxiProcessAccessPolicy& policy) noexcept {
+    return runArmMixedProgramImpl(target, state, memory, maxSteps, &policy);
 }
 
 }  // namespace cyber3ds
