@@ -115,7 +115,7 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
     const std::size_t codeBytes = static_cast<std::size_t>(declaredCodeBytes);
     const std::size_t sourceCodeBytes = code.sizeBytes();
     if ((!plan.compressedCode && sourceCodeBytes != codeBytes) ||
-        (plan.compressedCode && sourceCodeBytes >= codeBytes))
+        (plan.compressedCode && sourceCodeBytes > codeBytes))
         return CxiImageLoadStatus::kInvalidInput;
     if (codeBytes > scratchCapacity)
         return CxiImageLoadStatus::kInsufficientScratch;
