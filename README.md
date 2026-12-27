@@ -22,6 +22,10 @@ Ces résultats prouvent que les tests concernés et la compilation ont réussi. 
 
 L'APK produite est une **version de débogage expérimentale**, pas une version jouable garantie.
 
+## Vérifications du prototype ARM
+
+Pour le commit `8417f98e78570f60f3167b1f75e1257c7a5a60d4`, les 21 contrôles de régression observés ont réussi. La [compilation Android](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/52115281356) était encore en cours lors de la vérification. Ces résultats ne valident pas le lancement d’un jeu commercial. La prochaine priorité est l’intégration de la boucle d’exécution et des services système, puis un essai homebrew reproductible.
+
 ## Composants et limites connus
 
 - **CPU :** sous-ensemble d'instructions ARM/Thumb et exécution bornée ; ce n'est pas une implémentation complète de l'ARM11.
