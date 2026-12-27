@@ -1,5 +1,6 @@
 #include "cxi_main_thread_startup.h"
 
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -44,5 +45,35 @@ int main() {
     assert(makeCxiMainThreadStartupInfo(process, 0x30, info) ==
            CxiMainThreadStartupStatus::kInvalidStack);
     assert(info.stackSizeBytes == 0x4000U);
+
+    // ACI local-system-capabilities priority is byte 0x0F.
+    std::array<std::uint8_t, 0x200U> aci{};
+    aci[0x0FU] = 0x2AU;
+    MemoryByteSource source(aci.data(), aci.size());
+    ExHeaderViews exHeader{};
+    exHeader.accessControlInfo = BoundedReader(source, 0U, aci.size());
+
+    std::int32_t priority = -1;
+    assert(readCxiMainThreadPriority(exHeader, priority) ==
+           CxiMainThreadStartupStatus::kReady);
+    assert(priority == 0x2A);
+
+    assert(makeCxiMainThreadStartupInfo(process, exHeader, info) ==
+           CxiMainThreadStartupStatus::kReady);
+    assert(info.priority == 0x2A);
+    assert(info.stackSizeBytes == 0x4000U);
+
+    aci[0x0FU] = 0x17U;
+    priority = -1;
+    assert(readCxiMainThreadPriority(exHeader, priority) ==
+           CxiMainThreadStartupStatus::kInvalidPriority);
+    assert(priority == -1);
+
+    ExHeaderViews missingAccess{};
+    assert(readCxiMainThreadPriority(missingAccess, priority) ==
+           CxiMainThreadStartupStatus::kInvalidAccessControlInfo);
+    assert(makeCxiMainThreadStartupInfo(process, missingAccess, info) ==
+           CxiMainThreadStartupStatus::kInvalidAccessControlInfo);
+    assert(info.priority == 0x2A);
     return 0;
 }
