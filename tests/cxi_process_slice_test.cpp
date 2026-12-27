@@ -78,6 +78,7 @@ int main() {
     }
     // An unhandled service must leave the process yielded, not execute past SVC.
     {
+        int calls = 0;
         auto pending = active;
         auto pendingBanks = banks;
         auto pendingStep = stepCxiProcess(pending, mapped, pendingBanks, quiet, 4, 4, 0,
