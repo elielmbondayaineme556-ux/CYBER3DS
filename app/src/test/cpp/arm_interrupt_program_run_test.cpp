@@ -146,6 +146,9 @@ int main() {
         assert(result.completedCycles == 1U && result.takenExceptions == 1U);
         assert(result.executedInstructions == 0U);
         assert(result.lastSoftwareInterruptImmediate == 0x42U);
+        assert(result.svcCaptureStatus == ArmSvcCaptureStatus::kOk);
+        assert(result.lastSvcRequest.immediate == 0x42U);
+        assert(result.lastSvcRequest.returnAddress == 68U);
         assert(cpu.registers[15] == 8U);
     }
 
@@ -166,6 +169,9 @@ int main() {
         assert(result.takenExceptions == 1U);
         assert(result.executedInstructions == 0U);
         assert(result.lastSoftwareInterruptImmediate == 0x7AU);
+        assert(result.svcCaptureStatus == ArmSvcCaptureStatus::kOk);
+        assert(result.lastSvcRequest.immediate == 0x7AU);
+        assert(result.lastSvcRequest.returnAddress == 66U);
         assert(cpu.registers[15] == 8U);
         assert((cpu.cpsr & 0x20U) == 0U);
     }
