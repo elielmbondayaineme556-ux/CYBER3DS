@@ -15,7 +15,7 @@ inline ArmInterruptStepResult stepDualCpu(CpuId id, DualCpuState& state,
     auto& cpu = state.cpu(id);
     auto& pending = state.pending(id);
     ArmInterruptLines lines{
-        boundary.lines.irq || pending.irq,
+        boundary.lines.irq || pending.irq || pending.interCpuIrq,
         boundary.lines.fiq || pending.fiq
     };
     const bool takeFiq = lines.fiq && !(cpu.cpsr & 0x40U);
