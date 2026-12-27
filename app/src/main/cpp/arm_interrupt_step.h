@@ -17,7 +17,8 @@ struct ArmInterruptStepResult {
 inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
         ArmCpuState& cpu, ArmMemoryBus& memory, ArmExceptionContext& context,
         const ArmInterruptLines& lines, std::uint32_t vectorBase,
-        std::uint32_t returnAddress) noexcept {
+        std::uint32_t returnAddress,
+        const CxiProcessAccessPolicy* policy = nullptr) noexcept {
     const bool interruptEligible =
             (lines.fiq && !(cpu.cpsr & 0x40U)) ||
             (lines.irq && !(cpu.cpsr & 0x80U));
@@ -35,6 +36,20 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
     // SWI is synchronous: only recognize it after interrupt sampling and
     // a successful aligned fetch. A failed A32 condition is not an exception.
     const auto pc = cpu.registers[kArmProgramCounter];
+    if (policy != nullptr) {
+        const bool thumb = readArmInstructionSetState(cpu) == ArmInstructionSetState::kThumb;
+        const std::uint32_t width = thumb ? 2U : 4U;
+        if (!policy->allows(pc, width, CxiGuestAccess::kExecute)) {
+            ArmMixedProgramRunResult denied{};
+            denied.status = ArmMixedProgramRunStatus::kStoppedOnError;
+            denied.requestedSteps = 1U;
+            denied.hasLastStep = true;
+            denied.lastInstructionSet = thumb ? ArmInstructionSetState::kThumb
+                                              : ArmInstructionSetState::kA32;
+            denied.pcBefore = denied.pcAfter = pc;
+            return {ArmInterruptStepStatus::kStopped, denied};
+        }
+    }
     if (target == CpuTarget::kArm9 || target == CpuTarget::kArm11) {
         // A failed aligned instruction fetch is a prefetch abort, not an
         // unsupported opcode. Keep unaligned PCs as explicit stop errors.
@@ -179,7 +194,9 @@ inline ArmInterruptStepResult stepArmWithInterrupts(CpuTarget target,
             return {ArmInterruptStepStatus::kStopped, stopped};
         }
     }
-    auto result = runArmMixedProgram(target, cpu, memory, 1U);
+    auto result = policy
+            ? runArmMixedProgram(target, cpu, memory, 1U, *policy)
+            : runArmMixedProgram(target, cpu, memory, 1U);
     // A supported data transfer that faults must not be reported as an
     // unsupported opcode. ARM data abort LR is the faulting instruction + 8.
     const bool dataAbort = result.status == ArmMixedProgramRunStatus::kStoppedOnError &&
