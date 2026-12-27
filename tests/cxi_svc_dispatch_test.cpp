@@ -73,6 +73,15 @@ int main() {
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
     assert(process.lifecycle.dispatchedServices == 0U);
     assert(process.context.cpu.registers[0] == 41U);
+    // A stale return address must not reach the handler either.
+    auto wrongReturn = run;
+    wrongReturn.execution.lastSvcRequest.returnAddress ^= 4U;
+    assert(dispatchCxiSvc(process, exceptions, wrongReturn, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRequest);
+    assert(calls == 0);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
+    assert(process.context.cpu.registers[0] == 41U);
     // A declined service must leave the yielded process unchanged.
     assert(dispatchCxiSvc(process, exceptions, run, decline, &calls) ==
            CxiSvcDispatchStatus::kUnhandled);
