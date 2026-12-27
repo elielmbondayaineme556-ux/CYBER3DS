@@ -12,6 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile
-        run: g++ -std=c++17 -Wall -Wextra tests/cxi_process_slice_test.cpp -o /tmp/cxi_process_slice_test
+        run: g++ -std=c++17 -Wall -Wextra tests/cxi_process_slice_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/input_port.cpp -o /tmp/cxi_process_slice_test
       - name: Run
         run: /tmp/cxi_process_slice_test
