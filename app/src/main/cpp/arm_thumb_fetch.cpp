@@ -16,7 +16,7 @@ ArmThumbFetchedInstruction fetchArmThumbInstruction(
     }
 
     std::uint16_t instructionHalfword = 0U;
-    if (!memory.read16(instructionAddress, instructionHalfword)) {
+    if (!memory.fetch16(instructionAddress, instructionHalfword)) {
         return {ArmThumbFetchStatus::kMemoryOutOfRange,
                 instructionAddress, 0U};
     }
