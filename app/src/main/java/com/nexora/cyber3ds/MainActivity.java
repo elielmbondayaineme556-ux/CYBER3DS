@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private int nativeButtonMask = 0;
     private native String nativeInspectThreeDsx(byte[] fileBytes);
     private native String nativeRunThreeDsx(byte[] fileBytes);
+    private native String nativePrepareReadableCxi(byte[] fileBytes);
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
     private native String nativeGetMemoryStatus();
@@ -149,6 +150,10 @@ public class MainActivity extends Activity {
         homebrewButton.setText("Charger et tester un homebrew 3DSX");
         homebrewButton.setOnClickListener(view -> selectHomebrewFile());
         content.addView(homebrewButton);
+        Button cxiButton = new Button(this);
+        cxiButton.setText("Préparer une partition CXI lisible");
+        cxiButton.setOnClickListener(view -> selectReadableCxiFile());
+        content.addView(cxiButton);
         Button previewButton = new Button(this);
         previewButton.setText("Afficher les deux écrans de test");
         android.widget.ImageView preview = new android.widget.ImageView(this);
@@ -320,9 +325,10 @@ public class MainActivity extends Activity {
     }
 
     private static final int REQUEST_HOMEBREW_3DSX = 3103;
+    private static final int REQUEST_READABLE_CXI = 3104;
     private static final int MAX_3DSX_FILE_BYTES = 32 * 1024 * 1024;
 
-    private void selectHomebrewFile() {
+    private void selectReadableCxiFile() {\n        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);\n        intent.addCategory(Intent.CATEGORY_OPENABLE);\n        intent.setType("*/*");\n        intent.putExtra(Intent.EXTRA_TITLE, "Sélectionner une partition CXI lisible");\n        startActivityForResult(intent, REQUEST_READABLE_CXI);\n    }\n\n    private void selectHomebrewFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
@@ -339,7 +345,7 @@ public class MainActivity extends Activity {
             statusInfo.setText("Chargement impossible : noyau natif non chargé.");
             return;
         }
-        statusInfo.setText("Chargement et test d’exécution ARM limité du 3DSX…");
+        final boolean isCxi = requestCode == REQUEST_READABLE_CXI;\n        statusInfo.setText(isCxi ? "Inspection et préparation de la partition CXI lisible…"\n                : "Chargement et test d’exécution ARM limité du 3DSX…");
         final Uri uri = data.getData();
         diagnosticsExecutor.execute(() -> {
             String report;
@@ -353,7 +359,7 @@ public class MainActivity extends Activity {
                         throw new IOException("Fichier trop volumineux (limite : 32 Mo).");
                     output.write(chunk, 0, count);
                 }
-                report = nativeRunThreeDsx(output.toByteArray());
+                report = isCxi ? nativePrepareReadableCxi(output.toByteArray())\n                        : nativeRunThreeDsx(output.toByteArray());
             } catch (IOException | SecurityException | OutOfMemoryError error) {
                 report = "Lecture 3DSX impossible : " + error.getMessage();
             } catch (UnsatisfiedLinkError error) {
