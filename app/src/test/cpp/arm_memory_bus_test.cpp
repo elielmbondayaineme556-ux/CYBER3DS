@@ -233,7 +233,6 @@ int main() {
     assert(aliasBatch.write8(0x2000U, 7U));
     assert(atomicBacking[8U] == 7U);
 
-    std::cout << "ARM bounded memory bus tests passed
-";
+    std::cout << "ARM bounded memory bus tests passed\n";
     return 0;
 }
