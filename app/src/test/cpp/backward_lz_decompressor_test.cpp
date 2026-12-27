@@ -51,6 +51,25 @@ int main() {
            BackwardLzStatus::kDecompressed);
     for (const auto value : inPlaceBuffer) assert(value == 'A');
 
+    // Partial overlap in either direction is rejected before any writes.
+    std::array<std::uint8_t, 128U> overlapForward{};
+    for (std::size_t i = 0U; i < compressed.size(); ++i)
+        overlapForward[i] = compressed[i];
+    actual = 55U;
+    assert(decompressBackwardLz(overlapForward.data(), compressed.size(),
+                                overlapForward.data() + 8U, 120U, actual) ==
+           BackwardLzStatus::kOverlappingBuffers);
+    assert(actual == 55U);
+
+    std::array<std::uint8_t, 128U> overlapBackward{};
+    for (std::size_t i = 0U; i < compressed.size(); ++i)
+        overlapBackward[i + 8U] = compressed[i];
+    actual = 66U;
+    assert(decompressBackwardLz(overlapBackward.data() + 8U, compressed.size(),
+                                overlapBackward.data(), 120U, actual) ==
+           BackwardLzStatus::kOverlappingBuffers);
+    assert(actual == 66U);
+
     std::array<std::uint8_t, 92U> tooSmall{};
     actual = 77U;
     assert(decompressBackwardLz(compressed.data(), compressed.size(),
