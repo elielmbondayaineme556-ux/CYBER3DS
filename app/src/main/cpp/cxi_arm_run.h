@@ -12,7 +12,8 @@ enum class CxiArmProcessContextStatus : std::uint8_t {
     kStackNotProvided = 2,
     kStackRejected = 3,
     kInvalidRunArguments = 4,
-    kAccessPolicyUnavailable = 5
+    kAccessPolicyUnavailable = 5,
+    kPolicyAwareInterruptRunnerUnavailable = 6
 };
 
 // Groups the validated CPU entry state and stack state. It is not an OS
@@ -116,6 +117,10 @@ inline CxiArmInterruptRunResult runCxiArmEntryWithInterrupts(
         result.contextStatus = CxiArmProcessContextStatus::kAccessPolicyUnavailable;
         return result;
     }
+    // The interrupt/exception loop still uses unguarded vector and data paths.
+    // Do not execute a CXI process through it until policy plumbing is complete.
+    result.contextStatus = CxiArmProcessContextStatus::kPolicyAwareInterruptRunnerUnavailable;
+    return result;
     result.execution = runArmWithInterrupts(
         CpuTarget::kArm11, process.cpu, memory.bus(), exceptions,
         lineSamples, lineSampleCount, maxCycles, vectorBase,
