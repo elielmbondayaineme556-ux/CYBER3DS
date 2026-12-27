@@ -236,7 +236,11 @@ Java_com_nexora_cyber3ds_MainActivity_nativePrepareReadableCxi(JNIEnv* env, jobj
                     + std::to_string(static_cast<unsigned int>(status)) + ").";
             return env->NewStringUTF(message.c_str());
         }
-        constexpr std::uint32_t kCxiSmokeCycles = 64U;
+        // Execute a bounded series of short ARM11 slices. A guest that
+        // reaches the slice budget may continue, but SVCs and faults stop
+        // immediately; the total instruction budget is never unbounded.
+        constexpr std::uint32_t kCxiSliceCycles = 64U;
+        constexpr std::uint32_t kCxiMaximumSlices = 16U;
         constexpr std::uint32_t kCxiStackBase = 0xE0000000U;
         std::vector<std::uint8_t> guestStack(prepared.plan.stackSizeBytes, 0U);
         cyber3ds::CxiArmMemoryView memory(prepared.image, staged.data(),
@@ -261,15 +265,21 @@ Java_com_nexora_cyber3ds_MainActivity_nativePrepareReadableCxi(JNIEnv* env, jobj
             return env->NewStringUTF(
                     "CXI préparée, mais le démarrage du contexte invité a échoué.");
         }
-        std::array<cyber3ds::ArmInterruptLines, kCxiSmokeCycles> quietLines{};
+        std::array<cyber3ds::ArmInterruptLines, kCxiSliceCycles> quietLines{};
         cyber3ds::ArmExceptionContext exceptions{};
-        const auto run = cyber3ds::stepCxiProcess(process, memory, exceptions,
-                quietLines.data(), quietLines.size(), kCxiSmokeCycles, 0U,
-                nullptr, nullptr);
+        cyber3ds::CxiProcessStepResult run{};
+        for (std::uint32_t slice = 0U; slice < kCxiMaximumSlices; ++slice) {
+            run = cyber3ds::stepCxiProcess(process, memory, exceptions,
+                    quietLines.data(), quietLines.size(), kCxiSliceCycles, 0U,
+                    nullptr, nullptr);
+            if (run.run.status != cyber3ds::CxiProcessRunStatus::kBudgetReached)
+                break;
+        }
         std::string executionReport;
         if (run.run.status == cyber3ds::CxiProcessRunStatus::kBudgetReached) {
-            executionReport = "ARM11 : " + std::to_string(process.lifecycle.completedCycles)
-                    + " cycles bornés exécutés.";
+            executionReport = "ARM11 : budget borné atteint après "
+                    + std::to_string(process.lifecycle.completedCycles)
+                    + " cycles (maximum 1024).";
         } else if (run.run.status == cyber3ds::CxiProcessRunStatus::kYieldedForSvc) {
             executionReport = run.dispatch == cyber3ds::CxiSvcDispatchStatus::kOk
                     ? "ARM11 : service de sortie traité dans le prototype."
