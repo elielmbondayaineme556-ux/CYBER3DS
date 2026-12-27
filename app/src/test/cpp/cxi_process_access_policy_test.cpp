@@ -51,7 +51,12 @@ int main() {
     topPlan.segments[1] = {};
     topPlan.segments[2] = {0xFFFFE000U, 2U, 0x2000U, 0x2000U};
     topPlan.stackSizeBytes = 0x1000U;
-    assert(top.initialize(topPlan, 0xFFFFD000U) == false);
-    assert(!top.valid());
+    assert(top.initialize(topPlan, 0xFFFFD000U));
+    assert(top.valid());
+    assert(top.allows(0xFFFFE000U, 4U, CxiGuestAccess::kRead));
+    assert(top.allows(0xFFFFE000U, 4U, CxiGuestAccess::kWrite));
+    assert(!top.allows(0xFFFFE000U, 4U, CxiGuestAccess::kExecute));
+    assert(top.allows(0xFFFFD000U, 0x1000U, CxiGuestAccess::kWrite));
+    assert(!top.allows(0xFFFFFFFFU, 2U, CxiGuestAccess::kWrite));
     return 0;
 }
