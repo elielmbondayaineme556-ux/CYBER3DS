@@ -22,8 +22,9 @@ struct CxiAccessRegion {
     bool executable{false};
 };
 
-// Metadata policy for the planned guest image. This validates intended
-// permissions; it is not yet wired into ARM instruction fetch or a guest MMU.
+// Permission policy for a planned guest image. Explicit A32/Thumb fetch and
+// A32 data-transfer paths can enforce it; this is not a guest MMU or a
+// universal guard for every CPU, DMA, service, or device memory access. 
 class CxiProcessAccessPolicy final {
 public:
     bool initialize(const CxiProcessImagePlan& plan,
