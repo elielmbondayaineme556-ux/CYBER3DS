@@ -46,6 +46,11 @@ int main() {
            CxiMainThreadStartupStatus::kInvalidStack);
     assert(info.stackSizeBytes == 0x4000U);
 
+    process.stackBytes = 0x4001U;
+    assert(makeCxiMainThreadStartupInfo(process, 0x30, info) ==
+           CxiMainThreadStartupStatus::kInvalidStack);
+    assert(info.stackSizeBytes == 0x4000U);
+
     // Restore a valid process stack after the invalid-stack test above.
     process.stackBytes = 0x4000U;
 
