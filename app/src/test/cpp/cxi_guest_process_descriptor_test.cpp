@@ -34,7 +34,8 @@ int main() {
     assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
            CxiGuestProcessDescriptorStatus::kReady);
     assert(descriptor.bssBytes == 0x200U);
-    assert(descriptor.reservedBytes == 0x3200U);
+    // BSS is inside the data segment's reserved page, not an extra allocation.
+    assert(descriptor.reservedBytes == 0x3000U);
 
     plan.bssSizeBytes = 0xF01U;
     plan.totalReservedBytes = 0x4001U;
