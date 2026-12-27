@@ -22,13 +22,13 @@ std::size_t boundedBackingSize(std::uint8_t* data, std::size_t requested,
 
 ArmMemoryBus::ArmMemoryBus(std::uint8_t* data, std::size_t sizeBytes,
                            const InputPort* inputPort, std::uint32_t inputPortBase,
-                           std::uint32_t ramBase, bool writable) noexcept
+                           std::uint32_t ramBase, bool writable, bool executable) noexcept
     : data_(data), sizeBytes_(boundedBackingSize(data, sizeBytes, ramBase)),
       inputPort_(inputPort), inputPortBase_(inputPortBase),
-      ramBase_(ramBase), writable_(writable) {}
+      ramBase_(ramBase), writable_(writable), executable_(executable) {}
 
 bool ArmMemoryBus::mapBank(std::uint8_t* data, std::size_t size,
-                           std::uint32_t base, bool writable) noexcept {
+                           std::uint32_t base, bool writable, bool executable) noexcept {
     if (data == nullptr || size == 0U ||
         size - 1U > 0xFFFFFFFFU - base) return false;
     const std::uint64_t start = base, end = start + size;
@@ -63,7 +63,7 @@ bool ArmMemoryBus::mapBank(std::uint8_t* data, std::size_t size,
     if (inputPort_ != nullptr && start < input + 12U && end > input) return false;
     for (Bank& bank : banks_) {
         if (bank.data == nullptr) {
-            bank = Bank{data, size, base, writable};
+            bank = Bank{data, size, base, writable, executable};
             return true;
         }
     }
@@ -76,7 +76,7 @@ bool ArmMemoryBus::mapBanksAtomically(
     ArmMemoryBus candidate = *this;
     for (std::size_t i = 0U; i < count; ++i) {
         const BankMapping& m = mappings[i];
-        if (!candidate.mapBank(m.data, m.sizeBytes, m.base, m.writable))
+        if (!candidate.mapBank(m.data, m.sizeBytes, m.base, m.writable, m.executable))
             return false;
     }
     *this = candidate;
@@ -88,7 +88,7 @@ bool ArmMemoryBus::contains(std::uint32_t address, std::size_t width) const noex
 }
 
 std::uint8_t* ArmMemoryBus::resolve(std::uint32_t address, std::size_t width,
-                                   bool write) const noexcept {
+                                   bool write, bool execute) const noexcept {
     if (width == 0U || width - 1U > 0xFFFFFFFFU - address) return nullptr;
     const std::uint64_t start = address, end = start + width;
     const std::uint64_t input = inputPortBase_;
@@ -96,13 +96,13 @@ std::uint8_t* ArmMemoryBus::resolve(std::uint32_t address, std::size_t width,
     if (data_ != nullptr && address >= ramBase_) {
         const std::size_t offset = address - ramBase_;
         if (offset <= sizeBytes_ && width <= sizeBytes_ - offset)
-            return !write || writable_ ? data_ + offset : nullptr;
+            return (!write || writable_) && (!execute || executable_) ? data_ + offset : nullptr;
     }
     for (const Bank& bank : banks_) {
         if (bank.data == nullptr || address < bank.base) continue;
         const std::size_t offset = address - bank.base;
         if (offset <= bank.size && width <= bank.size - offset)
-            return !write || bank.writable ? bank.data + offset : nullptr;
+            return (!write || bank.writable) && (!execute || bank.executable) ? bank.data + offset : nullptr;
     }
     return nullptr;
 }
