@@ -22,6 +22,11 @@ int main() {
     std::uint32_t fetchedInstruction = 0U;
     assert(view.bus().fetch32(0x100000U, fetchedInstruction));
     assert(fetchedInstruction == 0x04030201U);
+    // A multi-byte access must remain inside one mapped segment; it cannot
+    // spill from executable text into the unmapped gap after that segment.
+    std::uint16_t boundaryHalfword = 0U;
+    assert(!view.bus().fetch16(0x100003U, boundaryHalfword));
+    assert(!view.bus().read16(0x100003U, boundaryHalfword));
     std::uint16_t fetchedHalfword = 0U;
     assert(!view.bus().fetch16(0x101000U, fetchedHalfword));
     assert(!view.bus().fetch32(0x102000U, fetchedInstruction));
