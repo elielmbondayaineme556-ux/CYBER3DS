@@ -67,7 +67,7 @@ public:
                 s.virtualAddress, i == 2U, false};
         }
         // ArmMemoryBus is non-owning; assign a fully validated candidate.
-        ArmMemoryBus candidate(bytes, text.byteSize, nullptr, 0U, text.virtualAddress, false);
+        ArmMemoryBus candidate(bytes, text.byteSize, nullptr, 0U, text.virtualAddress, false, true);
         if (!candidate.mapBanksAtomically(banks, count)) return;
         const bool stackRequested = stackBytes != nullptr || stackSize != 0U ||
                                     stackBase != 0U;
