@@ -1,0 +1,17 @@
+name: SVC dispatch regression
+on:
+  push:
+    paths:
+      - 'app/src/main/cpp/**'
+      - 'tests/cxi_svc_dispatch_test.cpp'
+      - '.github/workflows/svc-dispatch-test.yml'
+  workflow_dispatch:
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile SVC dispatch test
+        run: g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp tests/cxi_svc_dispatch_test.cpp -o /tmp/cxi_svc_dispatch_test
+      - name: Run SVC dispatch test
+        run: /tmp/cxi_svc_dispatch_test
