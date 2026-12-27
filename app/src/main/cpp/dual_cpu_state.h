@@ -86,6 +86,25 @@ inline void signalInterCpuEvent(DualCpuState& state, CpuId sender) noexcept {
 
 // Guest-side acknowledgement consumes the mailbox event. It does not clear
 // unrelated IRQ sources and does not bypass the CPU's interrupt mask.
+// Queue one word for the opposite CPU and raise its coalesced event IRQ.
+// A full FIFO rejects the write and does not generate a notification.
+inline bool sendInterCpuMessage(
+        DualCpuState& state, CpuId sender, std::uint32_t value) noexcept {
+    if (!state.ipcFifo.send(sender, value)) return false;
+    signalInterCpuEvent(state, sender);
+    return true;
+}
+
+// Drain one word. Keep the event asserted while more words remain queued;
+// acknowledge the event only after the receiver has drained its inbox.
+inline bool receiveInterCpuMessage(
+        DualCpuState& state, CpuId receiver, std::uint32_t& value) noexcept {
+    if (!state.ipcFifo.receive(receiver, value)) return false;
+    if (state.ipcFifo.emptyFor(receiver))
+        acknowledgeInterCpuEvent(state, receiver);
+    return true;
+}
+
 inline bool acknowledgeInterCpuEvent(DualCpuState& state, CpuId receiver) noexcept {
     const bool consumed = state.interCpuEvents.consume(receiver);
     if (consumed) state.pending(receiver).interCpuIrq = false;
