@@ -24,5 +24,31 @@ int main() {
     assert(initializeCxiArmEntry(image, view, 0x100001, ArmInstructionSetState::kThumb, state) == CxiArmEntryStatus::kInvalidEntry);
     assert(state.cpsr == 0x30 && state.registers[kArmProgramCounter] == 0x100006);
     assert(initializeCxiArmEntry(image, view, 0x100000, static_cast<ArmInstructionSetState>(9), state) == CxiArmEntryStatus::kInvalidSet);
+
+    // Atomic guest-bank mapping: a failed second mapping must not publish
+    // the valid first mapping.
+    std::array<std::uint8_t, 4> primary{{1U, 2U, 3U, 4U}};
+    std::array<std::uint8_t, 4> bankA{{5U, 6U, 7U, 8U}};
+    std::array<std::uint8_t, 4> bankB{{9U, 10U, 11U, 12U}};
+    ArmMemoryBus bus(primary.data(), primary.size(), nullptr, 0U, 0x1000U);
+    std::array<ArmMemoryBus::BankMapping, 2U> invalidBanks{{
+        {bankA.data(), bankA.size(), 0x2000U, true, true},
+        {bankB.data(), bankB.size(), 0x2002U, true, true}
+    }};
+    assert(!bus.mapBanksAtomically(invalidBanks, invalidBanks.size()));
+    std::uint8_t byte = 0U;
+    assert(!bus.read8(0x2000U, byte));
+
+    std::array<ArmMemoryBus::BankMapping, 2U> validBanks{{
+        {bankA.data(), bankA.size(), 0x2000U, false, true},
+        {bankB.data(), bankB.size(), 0x3000U, true, false}
+    }};
+    assert(bus.mapBanksAtomically(validBanks, validBanks.size()));
+    assert(bus.read8(0x2000U, byte) && byte == 5U);
+    assert(!bus.write8(0x2000U, 0U));
+    assert(bus.fetch32(0x2000U, *reinterpret_cast<std::uint32_t*>(&byte)) == false);
+    assert(bus.write8(0x3000U, 0x5AU));
+    assert(!bus.fetch16(0x3000U, *reinterpret_cast<std::uint16_t*>(&byte)));
+
     return 0;
 }
