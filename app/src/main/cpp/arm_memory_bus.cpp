@@ -171,6 +171,25 @@ bool ArmMemoryBus::canWrite32(std::uint32_t address) const noexcept {
     return resolve(address, 4U, true) != nullptr;
 }
 
+
+bool ArmMemoryBus::fetch16(std::uint32_t address, std::uint16_t& value) const noexcept {
+    const auto* p = resolve(address, 2U, false, true);
+    if (!p) return false;
+    value = static_cast<std::uint16_t>(p[0]) |
+            static_cast<std::uint16_t>(static_cast<std::uint16_t>(p[1]) << 8U);
+    return true;
+}
+
+bool ArmMemoryBus::fetch32(std::uint32_t address, std::uint32_t& value) const noexcept {
+    const auto* p = resolve(address, 4U, false, true);
+    if (!p) return false;
+    value = static_cast<std::uint32_t>(p[0]) |
+            (static_cast<std::uint32_t>(p[1]) << 8U) |
+            (static_cast<std::uint32_t>(p[2]) << 16U) |
+            (static_cast<std::uint32_t>(p[3]) << 24U);
+    return true;
+}
+
 std::size_t ArmMemoryBus::sizeBytes() const noexcept { return sizeBytes_; }
 
 }  // namespace cyber3ds
