@@ -13,6 +13,10 @@ enum class CxiSvcDispatchStatus : std::uint8_t {
     kNoHandler, kUnhandled, kResumeFailed
 };
 
+inline CxiSvcDispatchStatus dispatchCxiExitProcess(
+        CxiProcessControlBlock& process, ArmExceptionContext& exceptions,
+        const CxiProcessRunResult& run) noexcept;
+
 // Validate the yielded boundary before invoking a host service. The callback
 // must not mutate the process or exception context through its user data.
 inline CxiSvcDispatchStatus dispatchCxiSvc(
@@ -28,6 +32,8 @@ inline CxiSvcDispatchStatus dispatchCxiSvc(
         process.lifecycle.dispatchedServices == UINT32_MAX)
         return CxiSvcDispatchStatus::kInvalidState;
     const auto& request = run.execution.lastSvcRequest;
+    if (request.immediate == 0x03U)
+        return dispatchCxiExitProcess(process, exceptions, run);
     ArmSvcRequest current{};
     if (captureArmSvcRequest(process.context.cpu, request.immediate, current) !=
             ArmSvcCaptureStatus::kOk ||
