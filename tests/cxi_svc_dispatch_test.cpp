@@ -10,6 +10,11 @@ static bool handler(const ArmSvcRequest& request, std::uint32_t& result, void* d
     return true;
 }
 
+static bool decline(const ArmSvcRequest&, std::uint32_t&, void* data) {
+    ++*static_cast<int*>(data);
+    return false;
+}
+
 int main() {
     CxiProcessControlBlock process{};
     ArmExceptionContext exceptions{};
@@ -44,6 +49,14 @@ int main() {
     assert(dispatchCxiSvc(process, exceptions, run, nullptr, &calls) ==
            CxiSvcDispatchStatus::kNoHandler);
     assert(calls == 0);
+    // A declined service must leave the yielded process unchanged.
+    assert(dispatchCxiSvc(process, exceptions, run, decline, &calls) ==
+           CxiSvcDispatchStatus::kUnhandled);
+    assert(calls == 1);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
+    assert(process.context.cpu.registers[0] == 41U);
+    calls = 0;
     assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
            CxiSvcDispatchStatus::kOk);
     assert(calls == 1);
