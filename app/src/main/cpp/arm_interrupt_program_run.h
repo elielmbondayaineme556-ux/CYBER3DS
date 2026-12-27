@@ -38,7 +38,8 @@ inline ArmInterruptRunResult runArmWithInterrupts(
         CpuTarget target, ArmCpuState& cpu, ArmMemoryBus& memory,
         ArmExceptionContext& context, const ArmInterruptLines* lineSamples,
         std::size_t lineSampleCount, std::uint32_t maxCycles,
-        std::uint32_t vectorBase, bool stopOnSoftwareInterrupt = false) noexcept {
+        std::uint32_t vectorBase, bool stopOnSoftwareInterrupt = false,
+        const CxiProcessAccessPolicy* policy = nullptr) noexcept {
     ArmInterruptRunResult result{ArmInterruptRunStatus::kInvalidArguments,
             maxCycles, 0U, 0U, 0U, ArmInterruptStepStatus::kStopped};
     if (maxCycles == 0U || maxCycles > kArmMaximumInterruptRunCycles ||
@@ -63,7 +64,7 @@ inline ArmInterruptRunResult runArmWithInterrupts(
         }
         const ArmInterruptStepResult step = stepArmWithInterrupts(
                 target, cpu, memory, context, lineSamples[cycle], vectorBase,
-                interruptReturnAddress);
+                interruptReturnAddress, policy);
         result.lastStepStatus = step.status;
         result.lastSoftwareInterruptImmediate = step.softwareInterruptImmediate;
         if (step.status == ArmInterruptStepStatus::kSoftwareInterruptTaken) {
