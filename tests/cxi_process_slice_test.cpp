@@ -90,6 +90,18 @@ int main() {
     assert(active.context.cpu.registers[1] == 2U);
     assert(active.lifecycle.completedCycles == 3U);
     assert(active.lifecycle.dispatchedServices == 1U);
+    // Faulted processes cannot be scheduled again either.
+    auto faulted = active;
+    assert(faultCxiProcess(faulted) == CxiProcessLifecycleResult::kOk);
+    const auto faultedCpu = faulted.context.cpu;
+    assert(runCxiProcessSlice(faulted, mapped, banks, quiet, 4, 1, 0).status ==
+           CxiProcessRunStatus::kInvalidState);
+    assert(faulted.lifecycle.state == CxiProcessLifecycleState::kFaulted);
+    assert(faulted.lifecycle.completedCycles == 3U);
+    assert(faulted.lifecycle.dispatchedServices == 1U);
+    assert(faulted.context.cpu.cpsr == faultedCpu.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(faulted.context.cpu.registers[i] == faultedCpu.registers[i]);
     // A terminated process must never execute another slice.
     assert(exitCxiProcess(active) == CxiProcessLifecycleResult::kOk);
     const auto exitedCpu = active.context.cpu;
