@@ -109,6 +109,10 @@ inline CxiProcessLifecycleResult adoptCxiProcessContext(
 
 inline CxiProcessLifecycleResult startCxiProcess(
         CxiProcessControlBlock& process) noexcept {
+    if (process.lifecycle.state != CxiProcessLifecycleState::kReady)
+        return CxiProcessLifecycleResult::kInvalidTransition;
+    if (!process.context.ready)
+        return CxiProcessLifecycleResult::kContextNotReady;
     return startCxiProcess(process.lifecycle);
 }
 inline CxiProcessLifecycleResult yieldCxiProcessForSvc(
