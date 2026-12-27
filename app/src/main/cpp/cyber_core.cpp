@@ -11,6 +11,7 @@
 #include <jni.h>
 #include "three_dsx_inspector.h"
 #include "three_dsx_process_session.h"
+#include "cxi_image_preparation.h"
 #include "arm_interrupt_program_run.h"
 #include <array>
 #include <vector>
@@ -181,6 +182,70 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
     } catch (const std::bad_alloc&) {
         if (!bytesReleased) env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
         return env->NewStringUTF("Mémoire insuffisante pour préparer l’image 3DSX.");
+    }
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativePrepareReadableCxi(JNIEnv* env, jobject,
+        jbyteArray fileBytes) {
+    if (fileBytes == nullptr) return env->NewStringUTF("Partition CXI absente.");
+    const jsize length = env->GetArrayLength(fileBytes);
+    if (length <= 0 || length > 32 * 1024 * 1024)
+        return env->NewStringUTF("Taille CXI invalide : limite de 32 Mio.");
+    try {
+        std::vector<std::uint8_t> partitionBytes(static_cast<std::size_t>(length));
+        env->GetByteArrayRegion(fileBytes, 0, length,
+                reinterpret_cast<jbyte*>(partitionBytes.data()));
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            return env->NewStringUTF("Lecture de la partition CXI impossible.");
+        }
+        cyber3ds::MemoryByteSource source(partitionBytes.data(), partitionBytes.size());
+        cyber3ds::BoundedReader partition(source, 0U, partitionBytes.size());
+        cyber3ds::CxiExecutableViews executable{};
+        const auto inspected = cyber3ds::inspectReadableCxiExecutable(partition, executable);
+        if (inspected != cyber3ds::CxiExecutableStatus::kValid) {
+            const std::string message = "CXI non lisible ou non valide (code "
+                    + std::to_string(static_cast<unsigned int>(inspected))
+                    + "). Cette étape ne déchiffre pas les partitions.";
+            return env->NewStringUTF(message.c_str());
+        }
+        cyber3ds::CxiProcessImagePlan plan{};
+        const auto planned = cyber3ds::planReadableCxiProcess(executable, plan);
+        if (planned != cyber3ds::CxiProcessPlanStatus::kValid) {
+            const std::string message = "Plan CXI refusé (code "
+                    + std::to_string(static_cast<unsigned int>(planned)) + ").";
+            return env->NewStringUTF(message.c_str());
+        }
+        constexpr std::uint64_t kGuestBudget = 16ULL * 1024ULL * 1024ULL;
+        if (plan.totalReservedBytes > kGuestBudget ||
+            plan.expandedCodeBytes > kGuestBudget ||
+            plan.bssSizeBytes > kGuestBudget - plan.expandedCodeBytes)
+            return env->NewStringUTF("CXI refusé : budget mémoire prototype de 16 Mio dépassé.");
+        const std::size_t codeBytes = plan.expandedCodeBytes;
+        const std::size_t stagedBytes = codeBytes + plan.bssSizeBytes;
+        std::vector<std::uint8_t> scratch(codeBytes);
+        std::vector<std::uint8_t> staged(stagedBytes);
+        cyber3ds::CxiPreparationResult prepared{};
+        const auto status = cyber3ds::prepareReadableCxiImage(
+                partition, scratch.data(), scratch.size(), staged.data(),
+                staged.size(), prepared);
+        if (status != cyber3ds::CxiPreparationStatus::kPrepared) {
+            const std::string message = "Préparation CXI refusée (code "
+                    + std::to_string(static_cast<unsigned int>(status)) + ").";
+            return env->NewStringUTF(message.c_str());
+        }
+        const std::string message =
+                "Partition CXI lisible préparée avec succès.\n"
+                "Code décompressé : " + std::to_string(prepared.image.codeBytes)
+                + " octets\nBSS initialisé : "
+                + std::to_string(prepared.image.bssBytes)
+                + " octets\nSegments validés : 3\n"
+                  "Limite : image préparée uniquement. Aucun programme ARM11 "
+                  "n'a été lancé ; noyau, services 3DS et déchiffrement absents.";
+        return env->NewStringUTF(message.c_str());
+    } catch (const std::bad_alloc&) {
+        return env->NewStringUTF("Mémoire insuffisante pour préparer cette partition CXI.");
     }
 }
 
