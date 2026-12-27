@@ -48,7 +48,7 @@ int main() {
     plan.bssSizeBytes = 4U;
     plan.stackSizeBytes = 0x1000U;
     plan.expandedCodeBytes = 4U;
-    plan.totalReservedBytes = 0x3004U;
+    plan.totalReservedBytes = 0x3000U;
 
     std::array<std::uint8_t, 8U> scratch{};
     std::array<std::uint8_t, 8U> destination{};
