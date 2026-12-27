@@ -64,7 +64,7 @@ public:
             if (!s.byteSize) continue;
             banks[count++] = {bytes + s.imageOffsetBytes,
                 static_cast<std::size_t>(s.byteSize) + (i == 2U ? image.bssBytes : 0U),
-                s.virtualAddress, i == 2U};
+                s.virtualAddress, i == 2U, false};
         }
         // ArmMemoryBus is non-owning; assign a fully validated candidate.
         ArmMemoryBus candidate(bytes, text.byteSize, nullptr, 0U, text.virtualAddress, false);
@@ -82,7 +82,7 @@ public:
             const std::uint64_t stackTop =
                 static_cast<std::uint64_t>(stackBase) + stackSize;
             if ((stackTop & 0x07U) != 0U ||
-                !candidate.mapBank(stackBytes, stackSize, stackBase, true))
+                !candidate.mapBank(stackBytes, stackSize, stackBase, true, false))
                 return;
             stackTop_ = static_cast<std::uint32_t>(stackTop);
         }
