@@ -103,6 +103,7 @@ int main() {
     putLe32(bytes.data() + 0x23CU, 4092U);
     assert(planReadableCxiProcess(executable, plan) == CxiProcessPlanStatus::kValid);
     const auto validTotal = plan.totalReservedBytes;
+    assert(validTotal == 0x2000U); // data page plus stack; BSS is inside the page
     putLe32(bytes.data() + 0x23CU, 4093U);
     assert(planReadableCxiProcess(executable, plan) ==
            CxiProcessPlanStatus::kInvalidSegment);
