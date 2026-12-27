@@ -37,5 +37,22 @@ int main() {
            CxiSvcDispatchStatus::kInvalidRequest);
     assert(calls == 0);
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    // A valid supervisor exception return to user mode.
+    const auto slot = exceptionBankIndex(static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor));
+    assert(slot >= 0);
+    exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0x10U;
+    assert(dispatchCxiSvc(process, exceptions, run, nullptr, &calls) ==
+           CxiSvcDispatchStatus::kNoHandler);
+    assert(calls == 0);
+    assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
+           CxiSvcDispatchStatus::kOk);
+    assert(calls == 1);
+    assert(process.context.cpu.registers[0] == 42U);
+    assert(process.context.cpu.registers[15] == 0x1000U);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kRunning);
+    assert(process.lifecycle.dispatchedServices == 1U);
+    assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidState);
+    assert(calls == 1);
     return 0;
 }
