@@ -37,7 +37,7 @@ ArmThumbFetchedInstruction fetchArmThumbInstruction(
                        CxiGuestAccess::kExecute))
         return {ArmThumbFetchStatus::kAccessDenied, instructionAddress, 0U};
     std::uint16_t halfword = 0U;
-    if (!memory.read16(instructionAddress, halfword))
+    if (!memory.fetch16(instructionAddress, halfword))
         return {ArmThumbFetchStatus::kMemoryOutOfRange, instructionAddress, 0U};
     return {ArmThumbFetchStatus::kReady, instructionAddress, halfword};
 }
