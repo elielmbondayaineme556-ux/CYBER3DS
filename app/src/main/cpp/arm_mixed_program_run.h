@@ -36,8 +36,8 @@ ArmMixedProgramRunResult runArmMixedProgram(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
         std::uint32_t maxSteps) noexcept;
 
-// CXI process runner: enforces A32 fetch/data permissions. Thumb execution
-// is rejected until its data-transfer path also accepts the process policy.
+// CXI process runner: enforces executable fetch and data-transfer permissions
+// for the implemented A32 and Thumb instruction subsets.
 ArmMixedProgramRunResult runArmMixedProgram(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
         std::uint32_t maxSteps,
