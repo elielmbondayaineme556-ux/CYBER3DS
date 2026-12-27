@@ -471,6 +471,45 @@ int main() {
     const auto badLdrh = executeArmA32MemoryTransfer(0xE1D130B0U, CpuTarget::kArm11, state, memory);
     assert(badLdrh.status == ArmMemoryTransferStatus::kUnalignedAddress);
     assert(readArmRegister(state, 1U, value) && value == 63U);
+    // CXI process permissions gate actual A32 data reads and writes.
+    CxiProcessImagePlan cxiPlan{};
+    cxiPlan.segments[0] = {0x1000U, 1U, 0x800U, 0x1000U};
+    cxiPlan.segments[1] = {0x3000U, 1U, 0x400U, 0x1000U};
+    cxiPlan.segments[2] = {0x5000U, 2U, 0x1000U, 0x2000U};
+    cxiPlan.stackSizeBytes = 0x1000U;
+    CxiProcessAccessPolicy cxiPolicy{};
+    assert(cxiPolicy.initialize(cxiPlan, 0x8000U));
+    std::array<std::uint8_t, 0x8000U> cxiBytes{};
+    ArmMemoryBus cxiMemory(cxiBytes.data(), cxiBytes.size(), nullptr, 0U, 0x1000U);
+    assert(cxiMemory.write32(0x5000U, 0x11223344U));
+    assert(cxiMemory.write32(0x3000U, 0x55667788U));
+    assert(writeArmRegister(state, 1U, 0x5000U));
+    assert(writeArmRegister(state, 2U, 0xAABBCCDDU));
+    const auto cxiDataStore = executeArmA32MemoryTransfer(
+            0xE5812000U, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
+    assert(cxiDataStore.status == ArmMemoryTransferStatus::kExecuted);
+    assert(cxiMemory.read32(0x5000U, value) && value == 0xAABBCCDDU);
+    assert(writeArmRegister(state, 1U, 0x1000U));
+    const auto cxiTextStore = executeArmA32MemoryTransfer(
+            0xE5812000U, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
+    assert(cxiTextStore.status == ArmMemoryTransferStatus::kAccessDenied);
+    assert(cxiMemory.read32(0x1000U, value) && value == 0U);
+    assert(writeArmRegister(state, 1U, 0x3000U));
+    const auto cxiRodataLoad = executeArmA32MemoryTransfer(
+            0xE5913000U, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
+    assert(cxiRodataLoad.status == ArmMemoryTransferStatus::kExecuted);
+    assert(readArmRegister(state, 3U, value) && value == 0x55667788U);
+    assert(writeArmRegister(state, 2U, 0xDEADBEEFU));
+    const auto cxiRodataStore = executeArmA32MemoryTransfer(
+            0xE5812000U, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
+    assert(cxiRodataStore.status == ArmMemoryTransferStatus::kAccessDenied);
+    assert(cxiMemory.read32(0x3000U, value) && value == 0x55667788U);
+    assert(writeArmRegister(state, 1U, 0x7000U));
+    assert(writeArmRegister(state, 3U, 0xCAFEBABEU));
+    const auto cxiOutsideLoad = executeArmA32MemoryTransfer(
+            0xE5913000U, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
+    assert(cxiOutsideLoad.status == ArmMemoryTransferStatus::kAccessDenied);
+    assert(readArmRegister(state, 3U, value) && value == 0xCAFEBABEU);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
