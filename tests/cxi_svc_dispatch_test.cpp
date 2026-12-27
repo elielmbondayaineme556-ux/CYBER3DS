@@ -82,6 +82,15 @@ int main() {
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
     assert(process.lifecycle.dispatchedServices == 0U);
     assert(process.context.cpu.registers[0] == 41U);
+    // An unsuccessful SVC capture must not invoke the handler.
+    auto failedCapture = run;
+    failedCapture.execution.svcCaptureStatus = ArmSvcCaptureStatus::kNotInSupervisorMode;
+    assert(dispatchCxiSvc(process, exceptions, failedCapture, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRun);
+    assert(calls == 0);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
+    assert(process.context.cpu.registers[0] == 41U);
     // A cycle-budget stop is not a service yield.
     auto budget = run;
     budget.status = CxiProcessRunStatus::kBudgetReached;
