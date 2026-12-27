@@ -52,4 +52,15 @@ int main() {
     assert(process.lifecycle.dispatchedServices == 1U);
     assert(completeCxiSvc(process, exceptions, request, 7U) ==
            CxiSvcResumeStatus::kInvalidState);
+    // A second service can resume the same process with a new result.
+    assert(yieldCxiProcessForSvc(process, 2U) == CxiProcessLifecycleResult::kOk);
+    process.context.cpu.cpsr = 0x13U;
+    process.context.cpu.registers[14] = 0x2000U;
+    exceptions.banks.banks[bank].spsr = 0x10U;
+    request.returnAddress = 0x2000U;
+    assert(completeCxiSvc(process, exceptions, request, 42U) == CxiSvcResumeStatus::kOk);
+    assert(process.context.cpu.registers[0] == 42U);
+    assert(process.context.cpu.registers[15] == 0x2000U);
+    assert(process.lifecycle.dispatchedServices == 2U);
+    assert(process.lifecycle.completedCycles == 3U);
 }
