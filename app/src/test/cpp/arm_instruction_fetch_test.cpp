@@ -51,6 +51,30 @@ int main() {
     assert(finalWord.instructionAddress == 60U);
     assert(finalWord.instructionWord == 0U);
 
-    std::cout << "ARM bounded instruction fetch tests passed\n";
+
+    // CXI execute policy is enforced before instruction decode/CPU mutation.
+    CxiProcessImagePlan plan{};
+    plan.segments[0] = {0x1000U, 1U, 0x1000U, 0x1000U};
+    plan.segments[1] = {0x2000U, 1U, 0x1000U, 0x1000U};
+    plan.segments[2] = {0x3000U, 1U, 0x1000U, 0x1000U};
+    plan.stackSizeBytes = 0x1000U;
+    CxiProcessAccessPolicy policy{};
+    assert(policy.initialize(plan, 0x4000U));
+    std::array<std::uint8_t, 0x1000U> cxiBytes{};
+    ArmMemoryBus cxiMemory(cxiBytes.data(), cxiBytes.size(), nullptr, 0U, 0x1000U);
+    assert(cxiMemory.write32(0x1000U, 0xE0810002U));
+    assert(writeArmRegister(state, 1U, 7U));
+    assert(writeArmRegister(state, 2U, 5U));
+    const auto allowed = executeArmA32FetchedStep(
+            0x1000U, CpuTarget::kArm11, state, cxiMemory, policy);
+    assert(allowed.fetchStatus == ArmInstructionFetchStatus::kReady);
+    const ArmCpuState beforeDenied = state;
+    const auto denied = executeArmA32FetchedStep(
+            0x2000U, CpuTarget::kArm11, state, cxiMemory, policy);
+    assert(denied.fetchStatus == ArmInstructionFetchStatus::kAccessDenied);
+    assert(state.registers == beforeDenied.registers);
+    assert(state.cpsr == beforeDenied.cpsr);
+
+    std::cout << "ARM bounded instruction fetch tests passed\\n";
     return 0;
 }
