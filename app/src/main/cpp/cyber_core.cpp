@@ -97,10 +97,13 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         // may declare a very large BSS that is not represented in the file.
         constexpr std::uint64_t kGuestMemoryBudget = 16ULL * 1024ULL * 1024ULL;
         constexpr std::size_t kStackSize = 256U * 1024U;
+        const auto alignGuestPage = [](std::uint32_t size) noexcept -> std::uint64_t {
+            return (static_cast<std::uint64_t>(size) + 0xFFFULL) & ~0xFFFULL;
+        };
         const std::uint64_t requestedGuestMemory =
-                static_cast<std::uint64_t>(info.codeSize) +
-                static_cast<std::uint64_t>(info.readOnlySize) +
-                static_cast<std::uint64_t>(info.dataSize) +
+                alignGuestPage(info.codeSize) +
+                alignGuestPage(info.readOnlySize) +
+                alignGuestPage(info.dataSize) +
                 static_cast<std::uint64_t>(kStackSize);
         if (requestedGuestMemory > kGuestMemoryBudget) {
             env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
@@ -114,9 +117,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         std::vector<std::uint8_t> stackBytes(kStackSize, 0U);
         constexpr std::uint64_t kAddressLimit = 1ULL << 32U;
         std::uint64_t cursor = 0x00100000ULL;
-        const auto alignPage = [](std::uint32_t size) -> std::uint64_t {
-            return (static_cast<std::uint64_t>(size) + 0xFFFULL) & ~0xFFFULL;
-        };
+        const auto& alignPage = alignGuestPage;
         const cyber3ds::ThreeDsxSegmentBases bases{
             static_cast<std::uint32_t>(cursor),
             static_cast<std::uint32_t>(cursor += alignPage(info.codeSize)),
