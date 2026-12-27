@@ -74,10 +74,18 @@ int main() {
     runnable.segments[2].imageOffsetBytes = 4U;
     runnable.codeBytes = code.size();
     runnable.bssOffsetBytes = code.size();
+    runnable.hasProcessPlan = true;
+    runnable.processPlan.segments[0] = {0x300000U, 1U, 4U, 0x1000U};
+    runnable.processPlan.stackSizeBytes = 32U;
+    runnable.processPlan.totalReservedBytes = 0x1020U;
     std::array<std::uint8_t, 32> runStack{};
     CxiArmMemoryView runnableView(runnable, code.data(), code.size(),
                                   runStack.data(), runStack.size(), 0x400000U);
     assert(runnableView.valid());
+    assert(runnableView.accessPolicy().valid());
+    assert(runnableView.accessPolicy().allows(0x300000U, 4U, CxiGuestAccess::kExecute));
+    assert(!runnableView.accessPolicy().allows(0x300000U, 1U, CxiGuestAccess::kWrite));
+    assert(runnableView.accessPolicy().allows(0x40001CU, 4U, CxiGuestAccess::kWrite));
     CxiArmProcessContext processContext{};
     assert(initializeCxiArmProcessContext(runnable, runnableView, 0x300000U,
         ArmInstructionSetState::kA32, processContext) ==
