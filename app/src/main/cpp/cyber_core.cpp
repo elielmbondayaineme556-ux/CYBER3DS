@@ -103,7 +103,8 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         const std::uint64_t requestedGuestMemory =
                 alignGuestPage(info.codeSize) +
                 alignGuestPage(info.readOnlySize) +
-                alignGuestPage(info.dataSize) +
+                alignGuestPage(static_cast<std::uint32_t>(
+                        static_cast<std::uint64_t>(info.dataSize) + info.bssSize)) +
                 static_cast<std::uint64_t>(kStackSize);
         if (requestedGuestMemory > kGuestMemoryBudget) {
             env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
@@ -113,7 +114,14 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         }
         std::vector<std::uint8_t> code(info.codeSize);
         std::vector<std::uint8_t> readOnly(info.readOnlySize);
-        std::vector<std::uint8_t> data(info.dataSize);
+        const std::uint64_t dataMemorySize =
+                static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
+        if (dataMemorySize > static_cast<std::uint64_t>(SIZE_MAX)) {
+            env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+            bytesReleased = true;
+            return env->NewStringUTF("Image 3DSX refusée : segment données/BSS trop grand.");
+        }
+        std::vector<std::uint8_t> data(static_cast<std::size_t>(dataMemorySize));
         std::vector<std::uint8_t> stackBytes(kStackSize, 0U);
         constexpr std::uint64_t kAddressLimit = 1ULL << 32U;
         std::uint64_t cursor = 0x00100000ULL;
