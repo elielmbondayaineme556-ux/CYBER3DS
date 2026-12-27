@@ -510,6 +510,30 @@ int main() {
             0xE5913000U, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
     assert(cxiOutsideLoad.status == ArmMemoryTransferStatus::kAccessDenied);
     assert(readArmRegister(state, 3U, value) && value == 0xCAFEBABEU);
+
+    // STM must validate every word before committing any store. The first
+    // word is inside the writable data region; the second is outside it.
+    assert(cxiMemory.write32(0x6FFCU, 0x11111111U));
+    assert(cxiMemory.write32(0x7000U, 0x22222222U));
+    assert(writeArmRegister(state, 1U, 0x6FFCU));
+    assert(writeArmRegister(state, 2U, 0xAAAAAAAAU));
+    assert(writeArmRegister(state, 3U, 0xBBBBBBBBU));
+    const auto cxiPartialStm = executeArmA32MemoryTransfer(
+            0xE8A1000CU, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
+    assert(cxiPartialStm.status == ArmMemoryTransferStatus::kAccessDenied);
+    assert(cxiMemory.read32(0x6FFCU, value) && value == 0x11111111U);
+    assert(cxiMemory.read32(0x7000U, value) && value == 0x22222222U);
+    assert(readArmRegister(state, 1U, value) && value == 0x6FFCU);
+
+    // LDM may read a complete register list only when every word is permitted.
+    assert(writeArmRegister(state, 1U, 0x6FFCU));
+    assert(writeArmRegister(state, 4U, 0x44444444U));
+    assert(writeArmRegister(state, 5U, 0x55555555U));
+    const auto cxiPartialLdm = executeArmA32MemoryTransfer(
+            0xE8910030U, CpuTarget::kArm11, state, cxiMemory, cxiPolicy);
+    assert(cxiPartialLdm.status == ArmMemoryTransferStatus::kAccessDenied);
+    assert(readArmRegister(state, 4U, value) && value == 0x44444444U);
+    assert(readArmRegister(state, 5U, value) && value == 0x55555555U);
     std::cout << "ARM bounded memory transfer tests passed\n";
     return 0;
 }
