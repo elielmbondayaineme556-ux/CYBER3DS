@@ -30,6 +30,15 @@ int main() {
     assert(completeCxiSvc(process, exceptions, bad, 7U) ==
            CxiSvcResumeStatus::kInvalidRequest);
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    // ARM return addresses must be word aligned, without partial mutation.
+    auto misaligned = request;
+    misaligned.returnAddress = 0x1006U;
+    process.context.cpu.registers[14] = misaligned.returnAddress;
+    assert(completeCxiSvc(process, exceptions, misaligned, 7U) ==
+           CxiSvcResumeStatus::kInvalidRequest);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
+    process.context.cpu.registers[14] = request.returnAddress;
     // An invalid saved processor mode must not partially resume the process.
     const auto bank = exceptionBankIndex(0x13U);
     exceptions.banks.banks[bank].spsr = 0U;
