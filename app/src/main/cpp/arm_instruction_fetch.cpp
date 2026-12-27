@@ -45,7 +45,7 @@ ArmFetchedStepResult executeArmA32FetchedStep(
                 instructionAddress, 0U, emptyStep()};
     }
     std::uint32_t instructionWord = 0U;
-    if (!memory.read32(instructionAddress, instructionWord)) {
+    if (!memory.fetch32(instructionAddress, instructionWord)) {
         return {ArmInstructionFetchStatus::kMemoryOutOfRange,
                 instructionAddress, 0U, emptyStep()};
     }
