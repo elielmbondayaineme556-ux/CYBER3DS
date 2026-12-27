@@ -10,6 +10,7 @@ namespace cyber3ds {
 struct DualInterruptPending {
     bool irq{false};
     bool fiq{false};
+    bool interCpuIrq{false};
 };
 struct DualCpuState {
     ArmCpuState arm9{};
@@ -56,11 +57,12 @@ inline DualInterruptDispatch dispatchPendingArmInterrupt(
         return DualInterruptDispatch::kInvalidState;
     }
 
-    if (pending.irq) {
+    if (pending.irq || pending.interCpuIrq) {
         const auto result = deliverArmInterrupt(
             cpu, exceptions, ArmExceptionKind::kIrq, vectorBase, returnAddress);
         if (result == ArmInterruptDelivery::kDelivered) {
-            pending.irq = false;
+            if (pending.irq) pending.irq = false;
+            else pending.interCpuIrq = false;
             return DualInterruptDispatch::kDelivered;
         }
         if (result == ArmInterruptDelivery::kMasked)
@@ -70,5 +72,22 @@ inline DualInterruptDispatch dispatchPendingArmInterrupt(
 
     if (pending.fiq) return DualInterruptDispatch::kMasked;
     return DualInterruptDispatch::kNoPending;
+}
+
+// Convert a mailbox notification into a distinct pending IRQ source for the
+// receiving CPU. This is a prototype host-side interrupt route, not a claim
+// about the retail 3DS IPCSYNC register encoding.
+inline void signalInterCpuEvent(DualCpuState& state, CpuId sender) noexcept {
+    state.interCpuEvents.signalOther(sender);
+    const CpuId receiver = sender == CpuId::Arm9 ? CpuId::Arm11 : CpuId::Arm9;
+    state.pending(receiver).interCpuIrq = true;
+}
+
+// Guest-side acknowledgement consumes the mailbox event. It does not clear
+// unrelated IRQ sources and does not bypass the CPU's interrupt mask.
+inline bool acknowledgeInterCpuEvent(DualCpuState& state, CpuId receiver) noexcept {
+    const bool consumed = state.interCpuEvents.consume(receiver);
+    if (consumed) state.pending(receiver).interCpuIrq = false;
+    return consumed;
 }
 } // namespace cyber3ds
