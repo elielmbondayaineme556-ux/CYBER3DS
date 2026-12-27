@@ -52,6 +52,17 @@ int main() {
     assert(active.context.cpu.cpsr == before.cpsr);
     for (unsigned i = 0; i < 16; ++i)
         assert(active.context.cpu.registers[i] == before.registers[i]);
+    // Reject a cycle budget that would overflow the lifecycle counter.
+    active.lifecycle.completedCycles = UINT32_MAX;
+    assert(runCxiProcessSlice(active, mapped, banks, quiet, 4, 1, 0).status ==
+           CxiProcessRunStatus::kInvalidArguments);
+    assert(active.lifecycle.state == CxiProcessLifecycleState::kRunning);
+    assert(active.lifecycle.completedCycles == UINT32_MAX);
+    assert(active.lifecycle.dispatchedServices == 0U);
+    assert(active.context.cpu.cpsr == before.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(active.context.cpu.registers[i] == before.registers[i]);
+    active.lifecycle.completedCycles = 0U;
     auto slice = runCxiProcessSlice(active, mapped, banks, quiet, 4, 4, 0);
     assert(slice.status == CxiProcessRunStatus::kYieldedForSvc);
     assert(active.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
