@@ -1,6 +1,7 @@
 #pragma once
 #include "arm_memory_bus.h"
 #include "cxi_process_image_loader.h"
+#include "cxi_process_access_policy.h"
 
 namespace cyber3ds {
 
@@ -86,6 +87,9 @@ public:
                 return;
             stackTop_ = static_cast<std::uint32_t>(stackTop);
         }
+        if (image.hasProcessPlan && stackRequested &&
+            !accessPolicy_.initialize(image.processPlan, stackBase))
+            return;
         bus_ = candidate;
         valid_ = true;
     }
@@ -93,8 +97,10 @@ public:
     bool hasStack() const noexcept { return stackTop_ != 0U; }
     std::uint32_t stackTop() const noexcept { return stackTop_; }
     ArmMemoryBus& bus() noexcept { return bus_; }
+    const CxiProcessAccessPolicy& accessPolicy() const noexcept { return accessPolicy_; }
 private:
     ArmMemoryBus bus_;
+    CxiProcessAccessPolicy accessPolicy_{};
     bool valid_{false};
     std::uint32_t stackTop_{0U};
 };
