@@ -233,6 +233,21 @@ int main() {
     assert(aliasBatch.write8(0x2000U, 7U));
     assert(atomicBacking[8U] == 7U);
 
+    // ARM9 and ARM11 may use distinct bus views over the same shared RAM.
+    // A write through one view must be visible through the other, while the
+    // second CPU's read-only mapping must still reject writes.
+    std::array<std::uint8_t, 16U> sharedRam{};
+    constexpr std::uint32_t sharedBase = 0x08000000U;
+    ArmMemoryBus arm9Shared(sharedRam.data(), sharedRam.size(), nullptr,
+                            0U, sharedBase, true, true);
+    ArmMemoryBus arm11Shared(sharedRam.data(), sharedRam.size(), nullptr,
+                             0U, sharedBase, false, true);
+    assert(arm9Shared.write32(sharedBase + 4U, 0x3D5A91C7U));
+    assert(arm11Shared.read32(sharedBase + 4U, v32) && v32 == 0x3D5A91C7U);
+    assert(!arm11Shared.write32(sharedBase + 4U, 0xFFFFFFFFU));
+    assert(arm9Shared.read32(sharedBase + 4U, v32) && v32 == 0x3D5A91C7U);
+    assert(sharedRam[4U] == 0xC7U && sharedRam[7U] == 0x3DU);
+
     std::cout << "ARM bounded memory bus tests passed\n";
     return 0;
 }
