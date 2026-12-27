@@ -141,15 +141,20 @@ int main() {
     CxiArmMemoryView thumbStackView(runnable, thumbStackCode.data(),
         thumbStackCode.size(), storeStack.data(), storeStack.size(), 0x400000U);
     assert(thumbStackView.valid() && thumbStackView.accessPolicy().valid());
-    ArmCpuState thumbStackState{};
-    thumbStackState.registers[0] = 0x1234ABCDU;
-    const auto thumbStackRun = runCxiArmEntry(runnable, thumbStackView,
-        0x300000U, ArmInstructionSetState::kThumb, thumbStackState, 2U);
-    assert(thumbStackRun.contextStatus == CxiArmProcessContextStatus::kReady);
-    assert(thumbStackRun.execution.status == ArmMixedProgramRunStatus::kStepLimitReached);
-    assert(thumbStackRun.execution.completedSteps == 2U);
-    assert(thumbStackState.registers[0] == 0x1234ABCDU);
-    assert(thumbStackState.registers[kArmStackPointer] == 0x400020U);
+    CxiArmProcessContext thumbStackContext{};
+    assert(initializeCxiArmProcessContext(runnable, thumbStackView,
+        0x300000U, ArmInstructionSetState::kThumb, thumbStackContext) ==
+        CxiArmProcessContextStatus::kReady);
+    // Seed R0 after process initialization: runCxiArmEntry deliberately
+    // creates a fresh CPU context and does not accept caller register seeds.
+    thumbStackContext.cpu.registers[0] = 0x1234ABCDU;
+    const auto thumbStackRun = runArmMixedProgram(CpuTarget::kArm11,
+        thumbStackContext.cpu, thumbStackView.bus(), 2U,
+        thumbStackView.accessPolicy());
+    assert(thumbStackRun.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(thumbStackRun.completedSteps == 2U);
+    assert(thumbStackContext.cpu.registers[0] == 0x1234ABCDU);
+    assert(thumbStackContext.cpu.registers[kArmStackPointer] == 0x400020U);
 
     CxiArmMemoryView noStackView(runnable, code.data(), code.size());
     ArmCpuState noStackState{};
