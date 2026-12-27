@@ -36,4 +36,11 @@ ArmMixedProgramRunResult runArmMixedProgram(
         CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
         std::uint32_t maxSteps) noexcept;
 
+// CXI process runner: enforces A32 fetch/data permissions. Thumb execution
+// is rejected until its data-transfer path also accepts the process policy.
+ArmMixedProgramRunResult runArmMixedProgram(
+        CpuTarget target, ArmCpuState& state, ArmMemoryBus& memory,
+        std::uint32_t maxSteps,
+        const CxiProcessAccessPolicy& policy) noexcept;
+
 }  // namespace cyber3ds
