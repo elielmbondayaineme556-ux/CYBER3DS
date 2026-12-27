@@ -25,6 +25,13 @@ inline CxiSvcResumeStatus completeCxiSvc(
     if ((cpu.cpsr & kArmCpsrModeMask) !=
         static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor))
         return CxiSvcResumeStatus::kInvalidExceptionContext;
+    // ARM returns require word alignment; Thumb returns require halfword
+    // alignment. Reject rather than silently rounding the requested address.
+    const auto bank = exceptionBankIndex(cpu.cpsr & kArmCpsrModeMask);
+    if (bank < 0) return CxiSvcResumeStatus::kInvalidExceptionContext;
+    const auto savedStatus = exceptions.banks.banks[static_cast<unsigned>(bank)].spsr;
+    if ((savedStatus & 0x20U) == 0U && (request.returnAddress & 3U) != 0U)
+        return CxiSvcResumeStatus::kInvalidRequest;
     // Validate and restore on copies so a failed return leaves the process
     // and exception banks unchanged.
     auto candidateCpu = cpu;
