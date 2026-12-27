@@ -372,7 +372,7 @@ public class MainActivity extends Activity {
                 report = isCxi ? nativePrepareReadableCxi(output.toByteArray())
                         : nativeRunThreeDsx(output.toByteArray());
             } catch (IOException | SecurityException | OutOfMemoryError error) {
-                report = "Lecture 3DSX impossible : " + error.getMessage();
+                report = (isCxi ? "Lecture CXI impossible : " : "Lecture 3DSX impossible : ") + error.getMessage();
             } catch (UnsatisfiedLinkError error) {
                 report = "Analyse native indisponible.";
             }
