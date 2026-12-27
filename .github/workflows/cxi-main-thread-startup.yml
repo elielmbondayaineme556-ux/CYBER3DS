@@ -1,0 +1,14 @@
+name: CXI main thread startup regression
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run main thread startup regression
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -I app/src/main/cpp \
+            app/src/test/cpp/cxi_main_thread_startup_test.cpp \
+            -o /tmp/cxi-main-thread-startup-test
+          /tmp/cxi-main-thread-startup-test
