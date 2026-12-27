@@ -47,6 +47,25 @@ int main() {
            CxiProcessLifecycleResult::kInvalidTransition);
     assert(serviceOverflow.state == CxiProcessLifecycleState::kYieldedForSvc);
 
+    CxiProcessControlBlock process{};
+    CxiArmProcessContext invalidContext{};
+    assert(adoptCxiProcessContext(invalidContext, process) ==
+           CxiProcessLifecycleResult::kContextNotReady);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kEmpty);
+    CxiArmProcessContext validContext{};
+    validContext.ready = true;
+    validContext.cpu.registers[15] = 0x1000U;
+    assert(adoptCxiProcessContext(validContext, process) ==
+           CxiProcessLifecycleResult::kOk);
+    assert(process.context.cpu.registers[15] == 0x1000U);
+    assert(startCxiProcess(process) == CxiProcessLifecycleResult::kOk);
+    assert(yieldCxiProcessForSvc(process, 5U) == CxiProcessLifecycleResult::kOk);
+    assert(resumeCxiProcessAfterSvc(process) == CxiProcessLifecycleResult::kOk);
+    assert(process.lifecycle.completedCycles == 5U);
+    assert(process.lifecycle.dispatchedServices == 1U);
+    assert(exitCxiProcess(process) == CxiProcessLifecycleResult::kOk);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kExited);
+
     CxiProcessLifecycle faulted{};
     faulted.state = CxiProcessLifecycleState::kReady;
     assert(faultCxiProcess(faulted) == CxiProcessLifecycleResult::kOk);
