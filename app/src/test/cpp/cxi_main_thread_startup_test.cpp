@@ -46,6 +46,9 @@ int main() {
            CxiMainThreadStartupStatus::kInvalidStack);
     assert(info.stackSizeBytes == 0x4000U);
 
+    // Restore a valid process stack after the invalid-stack test above.
+    process.stackBytes = 0x4000U;
+
     // ACI local-system-capabilities priority is byte 0x0F.
     std::array<std::uint8_t, 0x200U> aci{};
     aci[0x0FU] = 0x2AU;
