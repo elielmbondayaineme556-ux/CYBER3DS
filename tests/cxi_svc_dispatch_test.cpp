@@ -179,7 +179,7 @@ int main() {
     assert(process.lifecycle.dispatchedServices == countBeforeExit);
     assert(calls == callsBeforeExit);
     // ExitProcess does not require a host callback.
-    assert(dispatchCxiSvc(process, exceptions, exitRun, handler, &calls) == CxiSvcDispatchStatus::kOk);
+    assert(dispatchCxiSvc(process, exceptions, exitRun, nullptr, nullptr) == CxiSvcDispatchStatus::kOk);
     assert(calls == callsBeforeExit);
     assert(process.lifecycle.state == CxiProcessLifecycleState::kExited);
     assert(process.lifecycle.dispatchedServices == countBeforeExit + 1U);
