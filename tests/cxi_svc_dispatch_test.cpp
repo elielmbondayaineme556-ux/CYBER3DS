@@ -193,5 +193,12 @@ int main() {
     assert(process.lifecycle.state == CxiProcessLifecycleState::kExited);
     assert(process.lifecycle.dispatchedServices == countBeforeExit + 1U);
     assert(process.context.cpu.registers[15] == pcBeforeExit);
+    // A repeated generic dispatch must not exit the process twice.
+    assert(dispatchCxiSvc(process, exceptions, exitRun, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidState);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kExited);
+    assert(process.lifecycle.dispatchedServices == countBeforeExit + 1U);
+    assert(process.context.cpu.registers[15] == pcBeforeExit);
+    assert(calls == callsBeforeExit);
     return 0;
 }
