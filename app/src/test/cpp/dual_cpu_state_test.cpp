@@ -106,4 +106,11 @@ int main() {
     assert(deferred.pending(CpuId::Arm9).irq);
     assert(deferred.cpu(CpuId::Arm9).registers[15] == 0x8000U);
     assert(deferred.cpu(CpuId::Arm9).cpsr == 0x90U);
+
+    // The dual-CPU state owns an independent host-side event mailbox.
+    deferred.interCpuEvents.signalOther(CpuId::Arm9);
+    assert(deferred.interCpuEvents.pendingFor(CpuId::Arm11));
+    assert(!deferred.interCpuEvents.pendingFor(CpuId::Arm9));
+    assert(deferred.interCpuEvents.consume(CpuId::Arm11));
+    assert(!deferred.interCpuEvents.pendingFor(CpuId::Arm11));
 }
