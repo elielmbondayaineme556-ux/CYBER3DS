@@ -95,6 +95,20 @@ int main() {
     assert(faulted.context.cpu.cpsr == faultedCpu.cpsr);
     for (unsigned i = 0; i < 16; ++i)
         assert(faulted.context.cpu.registers[i] == faultedCpu.registers[i]);
+    // Thumb return permits halfword alignment (unlike ARM).
+    auto thumb = process;
+    auto thumbExceptions = exceptions;
+    auto thumbRequest = request;
+    assert(yieldCxiProcessForSvc(thumb, 1U) == CxiProcessLifecycleResult::kOk);
+    thumb.context.cpu.cpsr = 0x13U;
+    thumb.context.cpu.registers[14] = 0x3002U;
+    thumbRequest.returnAddress = 0x3002U;
+    thumbExceptions.banks.banks[bank].spsr = 0x30U;
+    assert(completeCxiSvc(thumb, thumbExceptions, thumbRequest, 17U) ==
+           CxiSvcResumeStatus::kOk);
+    assert(thumb.context.cpu.registers[15] == 0x3002U);
+    assert((thumb.context.cpu.cpsr & 0x20U) != 0U);
+    assert(thumb.context.cpu.registers[0] == 17U);
     // A second service can resume the same process with a new result.
     assert(yieldCxiProcessForSvc(process, 2U) == CxiProcessLifecycleResult::kOk);
     process.context.cpu.cpsr = 0x13U;
