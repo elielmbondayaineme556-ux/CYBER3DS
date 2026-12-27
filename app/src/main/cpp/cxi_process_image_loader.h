@@ -24,6 +24,8 @@ struct CxiLoadedProcessImage {
     std::size_t bssOffsetBytes{0U};
     std::size_t bssBytes{0U};
     std::uint32_t bssVirtualAddress{0U};
+    CxiProcessImagePlan processPlan{};
+    bool hasProcessPlan{false};
 };
 
 enum class CxiImageLoadStatus : std::uint8_t {
@@ -158,6 +160,8 @@ inline CxiImageLoadStatus loadPlannedCxiImage(
     candidate.bssBytes = bssBytes;
     candidate.bssVirtualAddress = bssBytes == 0U ? 0U :
         dataSegment.virtualAddress + dataSegment.byteSize;
+    candidate.processPlan = plan;
+    candidate.hasProcessPlan = true;
 
     // No destination or output state changes until all validation and reads pass.
     std::memcpy(destination, scratch, codeBytes);
