@@ -33,6 +33,17 @@ int main() {
         assert(process.context.cpu.registers[i] == savedCpu.registers[i]);
     assert(exceptions.banks.banks[bank].spsr == 0U);
     exceptions.banks.banks[bank].spsr = 0x10U;
+    // A saturated service counter must leave the yielded process untouched.
+    process.lifecycle.dispatchedServices = UINT32_MAX;
+    assert(completeCxiSvc(process, exceptions, request, 7U) ==
+           CxiSvcResumeStatus::kInvalidState);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == UINT32_MAX);
+    assert(process.context.cpu.cpsr == savedCpu.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(process.context.cpu.registers[i] == savedCpu.registers[i]);
+    assert(exceptions.banks.banks[bank].spsr == 0x10U);
+    process.lifecycle.dispatchedServices = 0U;
     assert(completeCxiSvc(process, exceptions, request, 7U) == CxiSvcResumeStatus::kOk);
     assert(process.context.cpu.registers[0] == 7U);
     assert(process.context.cpu.registers[15] == 0x1004U);
