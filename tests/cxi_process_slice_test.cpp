@@ -49,6 +49,33 @@ int main() {
     ArmInterruptLines quiet[4]{};
     assert(adoptCxiProcessContext(context, active) == CxiProcessLifecycleResult::kOk);
     assert(startCxiProcess(active) == CxiProcessLifecycleResult::kOk);
+    // End-to-end synthetic SVC ExitProcess: no host handler is needed.
+    {
+        std::uint8_t exitCode[] = {3,0,0,0xEF, 2,0x10,0xA0,0xE3, 0,0,0,0};
+        std::uint8_t exitStack[0x1000]{};
+        CxiArmMemoryView exitMemory(program, exitCode, sizeof(exitCode),
+                                   exitStack, sizeof(exitStack), 0x8000U);
+        CxiArmProcessContext exitContext{};
+        assert(exitMemory.valid());
+        assert(initializeCxiArmProcessContext(program, exitMemory, 0x1000U,
+            ArmInstructionSetState::kA32, exitContext) == CxiArmProcessContextStatus::kReady);
+        CxiProcessControlBlock exiting{};
+        ArmExceptionContext exitBanks{};
+        assert(adoptCxiProcessContext(exitContext, exiting) == CxiProcessLifecycleResult::kOk);
+        assert(startCxiProcess(exiting) == CxiProcessLifecycleResult::kOk);
+        auto exitStep = stepCxiProcess(exiting, exitMemory, exitBanks, quiet, 4, 4, 0,
+                                       nullptr, nullptr);
+        assert(exitStep.run.status == CxiProcessRunStatus::kYieldedForSvc);
+        assert(exitStep.dispatchAttempted && exitStep.dispatch == CxiSvcDispatchStatus::kOk);
+        assert(exiting.lifecycle.state == CxiProcessLifecycleState::kExited);
+        assert(exiting.lifecycle.dispatchedServices == 1U);
+        assert(exiting.context.cpu.registers[1] == 0U);
+        auto afterExit = stepCxiProcess(exiting, exitMemory, exitBanks, quiet, 4, 1, 0,
+                                        nullptr, nullptr);
+        assert(afterExit.run.status == CxiProcessRunStatus::kInvalidState);
+        assert(!afterExit.dispatchAttempted);
+        assert(exiting.lifecycle.dispatchedServices == 1U);
+    }
     // Exercise the integrated step on a separate process and memory image.
     auto stepped = active;
     auto stepBanks = banks;
