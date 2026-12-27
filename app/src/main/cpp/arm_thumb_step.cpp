@@ -211,6 +211,16 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         });
 }
 
+ArmThumbStepResult executeArmThumbFetchedStep(
+        std::uint32_t address, ArmCpuState& state, ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy& policy) noexcept {
+    const auto fetched = fetchArmThumbInstruction(address, state, memory, policy);
+    return executeFetchedStep(address, state, fetched,
+        [&memory, &policy](ArmCpuState& cpu, std::uint16_t instruction) noexcept {
+            return executeArmThumbMemory(cpu, instruction, memory, policy);
+        });
+}
+
 ArmThumbStepResult executeArmThumbTcmFetchedStep(
         std::uint32_t address, ArmCpuState& state,
         ArmTcmBusReadView& reads, ArmTcmBusWriteView& writes) noexcept {
