@@ -30,6 +30,7 @@ int main() {
     plan.segments[2] = CxiCodeSegment{0x00102000U, 1U, 2U, 0x1000U};
     plan.bssSizeBytes = 4U;
     plan.stackSizeBytes = 0x1000U;
+    plan.expandedCodeBytes = 4U;
     plan.totalReservedBytes = 0x3004U;
 
     std::array<std::uint8_t, 8U> scratch{};
