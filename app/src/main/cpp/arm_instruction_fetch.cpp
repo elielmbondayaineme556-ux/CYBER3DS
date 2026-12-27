@@ -51,7 +51,7 @@ ArmFetchedStepResult executeArmA32FetchedStep(
     }
     return {ArmInstructionFetchStatus::kReady, instructionAddress,
             instructionWord,
-            executeArmA32UnifiedStep(instructionWord, target, state, memory)};
+            executeArmA32UnifiedStep(instructionWord, target, state, memory, policy)};
 }
 
 ArmFetchedStepResult executeArmA32TcmFetchedStep(
