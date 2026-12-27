@@ -117,6 +117,8 @@ inline CxiProcessLifecycleResult startCxiProcess(
 }
 inline CxiProcessLifecycleResult yieldCxiProcessForSvc(
         CxiProcessControlBlock& process, std::uint32_t cycles) noexcept {
+    if (!process.context.ready)
+        return CxiProcessLifecycleResult::kContextNotReady;
     return yieldCxiProcessForSvc(process.lifecycle, cycles);
 }
 inline CxiProcessLifecycleResult resumeCxiProcessAfterSvc(
