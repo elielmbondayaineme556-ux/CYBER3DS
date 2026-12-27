@@ -120,5 +120,28 @@ int main() {
     assert(planReadableCxiProcess(executable, plan) ==
            CxiProcessPlanStatus::kCodeSizeMismatch);
     assert(plan.totalReservedBytes == preservedTotal);
+
+    // Decode all three SCI code-set records at their documented offsets.
+    // The .code payload size must equal text + rodata + data byte sizes.
+    bytes[0x20DU] = 0U;
+    putLe32(bytes.data() + 0x60CU, 0x10CU);
+    putLe32(bytes.data() + 0x220U, 0x00200000U);
+    putLe32(bytes.data() + 0x224U, 1U);
+    putLe32(bytes.data() + 0x228U, 8U);
+    putLe32(bytes.data() + 0x230U, 0x00300000U);
+    putLe32(bytes.data() + 0x234U, 1U);
+    putLe32(bytes.data() + 0x238U, 0x100U);
+    putLe32(bytes.data() + 0x23CU, 0x200U);
+    assert(planReadableCxiProcess(executable, plan) == CxiProcessPlanStatus::kValid);
+    assert(plan.segments[0].virtualAddress == 0x00100000U);
+    assert(plan.segments[0].byteSize == 4U);
+    assert(plan.segments[1].virtualAddress == 0x00200000U);
+    assert(plan.segments[1].byteSize == 8U);
+    assert(plan.segments[2].virtualAddress == 0x00300000U);
+    assert(plan.segments[2].byteSize == 0x100U);
+    assert(plan.stackSizeBytes == 0x1000U);
+    assert(plan.bssSizeBytes == 0x200U);
+    assert(plan.expandedCodeBytes == 0x10CU);
+    assert(plan.totalReservedBytes == 0x4200U);
     return 0;
 }
