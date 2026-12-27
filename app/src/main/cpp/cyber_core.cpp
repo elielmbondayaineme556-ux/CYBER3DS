@@ -93,10 +93,24 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
     }
     bool bytesReleased = false;
     try {
+        // Bound guest allocations before constructing vectors. A valid 3DSX
+        // may declare a very large BSS that is not represented in the file.
+        constexpr std::uint64_t kGuestMemoryBudget = 16ULL * 1024ULL * 1024ULL;
+        constexpr std::size_t kStackSize = 256U * 1024U;
+        const std::uint64_t requestedGuestMemory =
+                static_cast<std::uint64_t>(info.codeSize) +
+                static_cast<std::uint64_t>(info.readOnlySize) +
+                static_cast<std::uint64_t>(info.dataSize) +
+                static_cast<std::uint64_t>(kStackSize);
+        if (requestedGuestMemory > kGuestMemoryBudget) {
+            env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
+            bytesReleased = true;
+            return env->NewStringUTF(
+                    "Image 3DSX refusée : mémoire invitée supérieure à 16 Mio.");
+        }
         std::vector<std::uint8_t> code(info.codeSize);
         std::vector<std::uint8_t> readOnly(info.readOnlySize);
         std::vector<std::uint8_t> data(info.dataSize);
-        constexpr std::size_t kStackSize = 256U * 1024U;
         std::vector<std::uint8_t> stackBytes(kStackSize, 0U);
         constexpr std::uint64_t kAddressLimit = 1ULL << 32U;
         std::uint64_t cursor = 0x00100000ULL;
