@@ -75,10 +75,7 @@ inline CxiGuestProcessDescriptorStatus makeCxiGuestProcessDescriptor(
     if (codeBytes != plan.expandedCodeBytes ||
         segmentReserved > std::numeric_limits<std::uint64_t>::max() -
             plan.stackSizeBytes ||
-        segmentReserved + plan.stackSizeBytes >
-            std::numeric_limits<std::uint64_t>::max() - plan.bssSizeBytes ||
-        plan.totalReservedBytes != segmentReserved +
-            plan.stackSizeBytes + plan.bssSizeBytes)
+        plan.totalReservedBytes != segmentReserved + plan.stackSizeBytes)
         return CxiGuestProcessDescriptorStatus::kInvalidPlan;
 
     const CxiCodeSegment& data = plan.segments[2U];
