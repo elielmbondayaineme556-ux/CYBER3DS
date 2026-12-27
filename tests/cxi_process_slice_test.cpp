@@ -76,6 +76,22 @@ int main() {
         assert(!afterExit.dispatchAttempted);
         assert(exiting.lifecycle.dispatchedServices == 1U);
     }
+    // An unhandled service must leave the process yielded, not execute past SVC.
+    {
+        auto pending = active;
+        auto pendingBanks = banks;
+        auto pendingStep = stepCxiProcess(pending, mapped, pendingBanks, quiet, 4, 4, 0,
+                                          nullptr, nullptr);
+        assert(pendingStep.run.status == CxiProcessRunStatus::kYieldedForSvc);
+        assert(pendingStep.dispatchAttempted && pendingStep.dispatch == CxiSvcDispatchStatus::kNoHandler);
+        assert(pending.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+        assert(pending.lifecycle.dispatchedServices == 0U);
+        assert(pending.context.cpu.registers[1] == 0U);
+        auto blocked = stepCxiProcess(pending, mapped, pendingBanks, quiet, 4, 1, 0,
+                                      handleSvc, &calls);
+        assert(blocked.run.status == CxiProcessRunStatus::kInvalidState);
+        assert(!blocked.dispatchAttempted && calls == 0);
+    }
     // Exercise the integrated step on a separate process and memory image.
     auto stepped = active;
     auto stepBanks = banks;
