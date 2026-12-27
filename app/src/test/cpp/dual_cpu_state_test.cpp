@@ -136,4 +136,27 @@ int main() {
     assert(ipc.pending(CpuId::Arm11).irq);
     assert(!ipc.interCpuEvents.pendingFor(CpuId::Arm11));
     assert(!acknowledgeInterCpuEvent(ipc, CpuId::Arm11));
+
+    // FIFO writes and event IRQs are connected in both directions. The
+    // notification remains asserted until the receiver drains its inbox.
+    DualCpuState messageBus{};
+    std::uint32_t message = 0U;
+    assert(sendInterCpuMessage(messageBus, CpuId::Arm9, 0x12345678U));
+    assert(sendInterCpuMessage(messageBus, CpuId::Arm9, 0x90ABCDEFU));
+    assert(messageBus.pending(CpuId::Arm11).interCpuIrq);
+    assert(messageBus.interCpuEvents.pendingFor(CpuId::Arm11));
+    assert(receiveInterCpuMessage(messageBus, CpuId::Arm11, message));
+    assert(message == 0x12345678U);
+    assert(messageBus.pending(CpuId::Arm11).interCpuIrq);
+    assert(receiveInterCpuMessage(messageBus, CpuId::Arm11, message));
+    assert(message == 0x90ABCDEFU);
+    assert(!messageBus.pending(CpuId::Arm11).interCpuIrq);
+    assert(!messageBus.interCpuEvents.pendingFor(CpuId::Arm11));
+    assert(!receiveInterCpuMessage(messageBus, CpuId::Arm11, message));
+
+    assert(sendInterCpuMessage(messageBus, CpuId::Arm11, 0xCAFEBABEU));
+    assert(messageBus.pending(CpuId::Arm9).interCpuIrq);
+    assert(receiveInterCpuMessage(messageBus, CpuId::Arm9, message));
+    assert(message == 0xCAFEBABEU);
+    assert(!messageBus.pending(CpuId::Arm9).interCpuIrq);
 }
