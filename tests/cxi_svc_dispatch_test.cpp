@@ -1,0 +1,41 @@
+// Host regression test for the SVC dispatch adapter.
+#include "cxi_svc_dispatch.h"
+#include <cassert>
+
+using namespace cyber3ds;
+
+static bool handler(const ArmSvcRequest& request, std::uint32_t& result, void* data) {
+    ++*static_cast<int*>(data);
+    result = request.arguments[0] + 1U;
+    return true;
+}
+
+int main() {
+    CxiProcessControlBlock process{};
+    ArmExceptionContext exceptions{};
+    CxiProcessRunResult run{};
+    int calls = 0;
+    assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRun);
+    assert(calls == 0);
+
+    run.status = CxiProcessRunStatus::kYieldedForSvc;
+    run.execution.status = ArmInterruptRunStatus::kSoftwareInterrupt;
+    run.execution.svcCaptureStatus = ArmSvcCaptureStatus::kOk;
+    assert(dispatchCxiSvc(process, exceptions, run, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidState);
+    assert(calls == 0);
+
+    process.context.ready = true;
+    process.lifecycle.state = CxiProcessLifecycleState::kYieldedForSvc;
+    process.context.cpu.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor);
+    process.context.cpu.registers[14] = 0x1000U;
+    process.context.cpu.registers[0] = 41U;
+    assert(captureArmSvcRequest(process.context.cpu, 1U, run.execution.lastSvcRequest)
+           == ArmSvcCaptureStatus::kOk);
+    assert(dispatchCxiSvc(process, exceptions, run, nullptr, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRequest);
+    assert(calls == 0);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    return 0;
+}
