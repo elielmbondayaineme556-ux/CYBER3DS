@@ -1,5 +1,13 @@
-#include "../app/src/main/cpp/cxi_process_run.h"
+#include "../app/src/main/cpp/cxi_process_step.h"
 #include <cassert>
+
+static bool handleSvc(const cyber3ds::ArmSvcRequest& request,
+                      std::uint32_t& result, void* data) {
+    if (request.immediate != 1U) return false;
+    ++*static_cast<int*>(data);
+    result = 42U;
+    return true;
+}
 
 int main() {
     using namespace cyber3ds;
@@ -41,6 +49,22 @@ int main() {
     ArmInterruptLines quiet[4]{};
     assert(adoptCxiProcessContext(context, active) == CxiProcessLifecycleResult::kOk);
     assert(startCxiProcess(active) == CxiProcessLifecycleResult::kOk);
+    // Exercise the integrated step on a separate process and memory image.
+    auto stepped = active;
+    auto stepBanks = banks;
+    int calls = 0;
+    auto step = stepCxiProcess(stepped, mapped, stepBanks, quiet, 4, 4, 0,
+                               handleSvc, &calls);
+    assert(step.run.status == CxiProcessRunStatus::kYieldedForSvc);
+    assert(step.dispatchAttempted && step.dispatch == CxiSvcDispatchStatus::kOk);
+    assert(calls == 1 && stepped.context.cpu.registers[0] == 42U);
+    assert(stepped.lifecycle.state == CxiProcessLifecycleState::kRunning);
+    assert(stepped.lifecycle.dispatchedServices == 1U);
+    step = stepCxiProcess(stepped, mapped, stepBanks, quiet, 4, 1, 0,
+                          handleSvc, &calls);
+    assert(step.run.status == CxiProcessRunStatus::kBudgetReached);
+    assert(!step.dispatchAttempted && calls == 1);
+    assert(stepped.context.cpu.registers[1] == 2U);
     // Invalid budgets must not advance the running process.
     const auto before = active.context.cpu;
     assert(runCxiProcessSlice(active, mapped, banks, quiet, 4, 0, 0).status ==
