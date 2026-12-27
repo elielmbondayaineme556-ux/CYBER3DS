@@ -178,6 +178,15 @@ int main() {
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
     assert(process.lifecycle.dispatchedServices == countBeforeExit);
     assert(calls == callsBeforeExit);
+    // Invalid exception state must not terminate the process.
+    exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0U;
+    assert(dispatchCxiSvc(process, exceptions, exitRun, nullptr, nullptr) ==
+           CxiSvcDispatchStatus::kInvalidRequest);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == countBeforeExit);
+    assert(process.context.cpu.registers[15] == pcBeforeExit);
+    assert(calls == callsBeforeExit);
+    exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0x10U;
     // ExitProcess does not require a host callback.
     assert(dispatchCxiSvc(process, exceptions, exitRun, nullptr, nullptr) == CxiSvcDispatchStatus::kOk);
     assert(calls == callsBeforeExit);
