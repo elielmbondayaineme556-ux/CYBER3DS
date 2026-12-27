@@ -408,5 +408,23 @@ int main() {
     assert(cp15Skipped.status == ArmProgramStepStatus::kConditionFailed);
     assert(cp15State.registers[kArmProgramCounter] == 8U);
 
+    // Program-level stepping must enforce execute permissions for both
+    // instruction sets, not merely use ordinary readable memory.
+    std::array<std::uint8_t, 8U> dataOnlyBytes{{0x00U, 0x00U, 0xA0U, 0xE1U,
+                                               0x00U, 0x20U, 0x00U, 0x20U}};
+    ArmMemoryBus dataOnly(dataOnlyBytes.data(), dataOnlyBytes.size(),
+                          nullptr, 0U, 0U, true, false);
+    ArmCpuState deniedState{};
+    assert(writeArmRegister(deniedState, kArmProgramCounter, 0U));
+    const auto deniedA32 = executeArmA32ProgramStep(
+            CpuTarget::kArm11, deniedState, dataOnly);
+    assert(deniedA32.status != ArmProgramStepStatus::kExecuted);
+    assert(deniedState.registers[kArmProgramCounter] == 0U);
+    writeArmInstructionSetState(deniedState, ArmInstructionSetState::kThumb);
+    const auto deniedThumb = executeArmThumbProgramStep(
+            CpuTarget::kArm11, deniedState, dataOnly);
+    assert(deniedThumb == ArmProgramStepStatus::kFetchOutOfRange);
+    assert(deniedState.registers[kArmProgramCounter] == 0U);
+
     return 0;
 }
