@@ -24,8 +24,10 @@ int main() {
     CxiLoadedProcessImage program{};
     program.segments[0] = {0x1000U, 12U, 0U};
     program.codeBytes = program.bssOffsetBytes = 12U;
+    program.segments[1].imageOffsetBytes = 12U;
+    program.segments[2].imageOffsetBytes = 12U;
     program.hasProcessPlan = true;
-    program.processPlan.segments[0] = {0x1000U, 1U, 12U, 0x1000U};
+    program.processPlan.segments[0] = {0x1000U, 0x1000U, 12U, 0x1000U};
     program.processPlan.stackSizeBytes = 0x1000U;
     std::uint8_t code[] = {1,0,0xA0,0xE3, 1,0,0,0xEF, 2,0x10,0xA0,0xE3};
     std::uint8_t stack[0x1000]{};
