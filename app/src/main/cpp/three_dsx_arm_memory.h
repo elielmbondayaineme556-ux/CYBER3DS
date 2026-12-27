@@ -67,7 +67,7 @@ private:
             stack.size > static_cast<std::uint64_t>(UINT32_MAX) - stack.base)
             return false;
         const std::uint64_t end = static_cast<std::uint64_t>(stack.base) + stack.size;
-                const std::uint64_t dataMemorySize =
+        const std::uint64_t dataMemorySize =
                 static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
         if (dataMemorySize > UINT32_MAX) return false;
         const std::uint32_t sizes[3] = {
@@ -91,7 +91,7 @@ private:
         if (stack.size > UINTPTR_MAX - begin) return false;
         const auto end = begin + stack.size;
         const std::uint8_t* pointers[3] = {buffers.code, buffers.readOnly, buffers.data};
-                const std::uint64_t dataMemorySize =
+        const std::uint64_t dataMemorySize =
                 static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
         if (dataMemorySize > SIZE_MAX) return false;
         const std::size_t sizes[3] = {
@@ -111,9 +111,11 @@ private:
         const std::uint8_t* pointers[3] = {
             buffers.code, buffers.readOnly, buffers.data
         };
+        const std::uint64_t dataMemorySize =
+                static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
+        if (dataMemorySize > SIZE_MAX) return false;
         const std::size_t sizes[3] = {
-            info.codeSize, info.readOnlySize,
-            static_cast<std::uint32_t>(static_cast<std::uint64_t>(info.dataSize) + info.bssSize)
+            info.codeSize, info.readOnlySize, static_cast<std::size_t>(dataMemorySize)
         };
         for (std::size_t i = 0U; i < 3U; ++i) {
             if (sizes[i] == 0U) continue;
@@ -135,8 +137,11 @@ private:
 
     static bool validPageRanges(const ThreeDsxInfo& info,
                                 const ThreeDsxSegmentBases& bases) noexcept {
+        const std::uint64_t dataMemorySize =
+                static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
+        if (dataMemorySize > UINT32_MAX) return false;
         const std::uint32_t sizes[3] = {
-            info.codeSize, info.readOnlySize, info.dataSize
+            info.codeSize, info.readOnlySize, static_cast<std::uint32_t>(dataMemorySize)
         };
         const std::uint32_t starts[3] = {
             bases.code, bases.readOnly, bases.data
