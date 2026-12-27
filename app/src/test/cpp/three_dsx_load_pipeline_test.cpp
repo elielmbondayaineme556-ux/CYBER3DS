@@ -34,14 +34,14 @@ static std::vector<std::uint8_t> makeHomebrewImage() {
     put16(file, 6U, 8U);
     put32(file, 16U, 8U);
     put32(file, 20U, 4U);
-    put32(file, 24U, 8U);
+    put32(file, 24U, 4U);
     put32(file, 28U, 4U);
 
     // Segment payload starts at 56. These two code words reference
     // ROData (image offset 0x1000) and Data (image offset 0x2000).
     put32(file, 56U, 0x00001000U);
     put32(file, 60U, 0x10002000U);
-    put32(file, 68U, 0xAABBCCDDU); // initialized data; final four bytes are BSS
+    put32(file, 68U, 0xAABBCCDDU); // initialized data; BSS is allocated separately
 
     // Code relocation header: one absolute table entry, one relative.
     put32(file, 32U, 1U);
