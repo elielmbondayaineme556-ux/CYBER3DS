@@ -144,5 +144,20 @@ int main() {
     assert((process.context.cpu.cpsr & 0x20U) != 0U);
     assert(process.lifecycle.state == CxiProcessLifecycleState::kRunning);
     assert(process.lifecycle.dispatchedServices == 2U);
+    // ExitProcess must terminate without returning to the guest.
+    process.lifecycle.state = CxiProcessLifecycleState::kYieldedForSvc;
+    process.context.cpu.cpsr = static_cast<std::uint32_t>(ArmProcessorMode::kSupervisor);
+    process.context.cpu.registers[14] = 0x1000U;
+    exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0x10U;
+    auto exiting = run;
+    assert(captureArmSvcRequest(process.context.cpu, 0x03U, exiting.execution.lastSvcRequest)
+           == ArmSvcCaptureStatus::kOk);
+    const auto oldCount = process.lifecycle.dispatchedServices;
+    const auto oldPc = process.context.cpu.registers[15];
+    assert(dispatchCxiExitProcess(process, exceptions, exiting) == CxiSvcDispatchStatus::kOk);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kExited);
+    assert(process.lifecycle.dispatchedServices == oldCount + 1U);
+    assert(process.context.cpu.registers[15] == oldPc);
+    assert(dispatchCxiExitProcess(process, exceptions, exiting) == CxiSvcDispatchStatus::kInvalidState);
     return 0;
 }
