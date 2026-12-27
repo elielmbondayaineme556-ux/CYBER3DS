@@ -1,5 +1,6 @@
 #include "gpu_rasterizer.h"
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <limits>
