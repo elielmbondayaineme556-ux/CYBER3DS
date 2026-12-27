@@ -25,7 +25,6 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Iapp/src/main/cpp \
             app/src/main/cpp/framebuffer.cpp \
-            app/src/main/cpp/texture_sampler.cpp \
             app/src/main/cpp/gpu_rasterizer.cpp \
             app/src/test/cpp/gpu_rasterizer_test.cpp -o /tmp/gpu-rasterizer-test
           /tmp/gpu-rasterizer-test
