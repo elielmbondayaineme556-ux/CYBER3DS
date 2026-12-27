@@ -234,7 +234,9 @@ Java_com_nexora_cyber3ds_MainActivity_nativePrepareReadableCxi(JNIEnv* env, jobj
         if (status != cyber3ds::CxiPreparationStatus::kPrepared) {
             const std::string message = "Préparation CXI refusée (code "
                     + std::to_string(static_cast<unsigned int>(status)) + ").";
-            return env->NewStringUT        constexpr std::uint32_t kCxiSmokeCycles = 64U;
+            return env->NewStringUTF(message.c_str());
+        }
+        constexpr std::uint32_t kCxiSmokeCycles = 64U;
         constexpr std::uint32_t kCxiStackBase = 0xE0000000U;
         std::vector<std::uint8_t> guestStack(prepared.plan.stackSizeBytes, 0U);
         cyber3ds::CxiArmMemoryView memory(prepared.image, staged.data(),
@@ -285,7 +287,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativePrepareReadableCxi(JNIEnv* env, jobj
                 + executionReport + "\\n"
                   "Prototype limité : pas de noyau, services 3DS complets, "
                   "déchiffrement ni rendu de jeu.";
-        return env->NewStringUTF(message.c_str());NewStringUTF(message.c_str());
+        return env->NewStringUTF(message.c_str());
     } catch (const std::bad_alloc&) {
         return env->NewStringUTF("Mémoire insuffisante pour préparer cette partition CXI.");
     }
