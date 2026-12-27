@@ -17,6 +17,14 @@ int main() {
     image.segments[2].imageOffsetBytes = 4U;
     image.codeBytes = 4U;
     image.bssOffsetBytes = 4U;
+    // Supply the validated synthetic plan required by the guest access policy.
+    // The test image has one executable text page and a separate 4 KiB stack.
+    image.processPlan.segments[0] = CxiCodeSegment{
+        0x00100000U, 1U, 4U, 0x1000U};
+    image.processPlan.stackSizeBytes = 0x1000U;
+    image.processPlan.totalReservedBytes = 0x2000U;
+    image.processPlan.expandedCodeBytes = 4U;
+    image.hasProcessPlan = true;
 
     std::array<std::uint8_t, 0x1000U> stack{};
     CxiArmMemoryView memory(image, code.data(), code.size(),
