@@ -2,14 +2,14 @@
 
 **CYBER3DS** est un projet expérimental d'application Android et de moteur d'émulation Nintendo 3DS original.
 
-> **État réel au 26 décembre 2026 :** prototype natif en développement. Le projet possède des fondations CPU ARM/Thumb, mémoire, chargement de conteneurs et rendu logiciel, ainsi que des tests automatisés. Il ne constitue pas encore un émulateur 3DS complet et aucun jeu commercial 3DS n'a été confirmé comme exécuté.
+> **État réel au 27 décembre 2026 :** prototype natif en développement. Le projet possède des fondations CPU ARM/Thumb, mémoire, chargement de conteneurs, rendu logiciel et exécution CXI ARM11 bornée en tranches reprenables. La compilation Android de débogage a réussi sur la branche ci-dessous. Il ne constitue pas encore un émulateur 3DS complet et aucun jeu commercial 3DS n'a été confirmé comme exécuté.
 
 ## État de la branche de développement
 
-Branche : `cyber3ds-1.01.0-arm-arithmetic-ops`  
-Commit vérifié : `d74d4131725af105a82684d250ec82acd60215ae`
+Branche : `cyber3ds-1.04.0-tcm-boundaries`  
+Commit vérifié : `84345b2f9dcaa60c801fc9eee89583e1a0692648`
 
-Au commit indiqué, la porte CI « Parallel compatibility gate » et la compilation Android de débogage ont réussi :
+Au commit indiqué, les tests de régression associés et la compilation Android de débogage ont réussi. La dernière exécution de compilation a terminé avec succès (123 étapes de workflow, aucune étape en échec) :
 - validation des fondations de chargement des titres et conteneurs ;
 - validation des fondations graphiques logicielles ;
 - validation des fondations du pont de services système ;
@@ -17,10 +17,10 @@ Au commit indiqué, la porte CI « Parallel compatibility gate » et la compilat
 
 Ces résultats prouvent que les tests concernés et la compilation ont réussi. Ils ne prouvent ni le lancement d'un jeu 3DS, ni la compatibilité avec MHG ou Pokémon Y, ni les performances sur le téléphone cible.
 
-- [Porte de compatibilité parallèle](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51868434391)
-- [Compilation Android de prototype](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/51868434446)
+- [Commit de l'exécution CXI ARM11 en tranches bornées](https://github.com/elielmbondayaineme556-ux/CYBER3DS/commit/84345b2f9dcaa60c801fc9eee89583e1a0692648)
+- [Compilation Android réussie — run 52125353930](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions/runs/52125353930)
 
-L'APK produite est une **version de débogage expérimentale**, pas une version jouable garantie.
+L'APK produite est une **version de débogage expérimentale**. L'archive contient `lib/armeabi-v7a/libcyber3ds_core.so` (ARM 32 bits). Cela confirme l'architecture du paquet, pas son installation ni son fonctionnement sur l'appareil cible.
 
 ## Vérifications du prototype ARM
 
