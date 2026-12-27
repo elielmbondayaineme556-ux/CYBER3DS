@@ -168,10 +168,12 @@ int main() {
     const auto interruptRun = runCxiArmEntryWithInterrupts(
         runnable, runnableView, 0x300000U, ArmInstructionSetState::kA32,
         interruptProcess, interruptExceptions, &quietLine, 1U, 1U, 0x800000U);
-    assert(interruptRun.contextStatus ==
-           CxiArmProcessContextStatus::kPolicyAwareInterruptRunnerUnavailable);
-    assert(!interruptProcess.ready);
-    assert(interruptRun.execution.status == ArmInterruptRunStatus::kInvalidArguments);
+    assert(interruptRun.contextStatus == CxiArmProcessContextStatus::kReady);
+    assert(interruptProcess.ready);
+    assert(interruptRun.execution.status == ArmInterruptRunStatus::kCycleLimitReached);
+    assert(interruptRun.execution.completedCycles == 1U);
+    assert(interruptRun.execution.executedInstructions == 1U);
+    assert(interruptProcess.cpu.registers[kArmProgramCounter] == 0x300004U);
 
     // Invalid budgets or missing line samples must not mutate a live context.
     CxiArmProcessContext preservedProcess{};
