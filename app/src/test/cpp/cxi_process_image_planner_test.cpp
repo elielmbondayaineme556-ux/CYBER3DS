@@ -143,6 +143,6 @@ int main() {
     assert(plan.stackSizeBytes == 0x1000U);
     assert(plan.bssSizeBytes == 0x200U);
     assert(plan.expandedCodeBytes == 0x10CU);
-    assert(plan.totalReservedBytes == 0x4200U);
+    assert(plan.totalReservedBytes == 0x4000U);
     return 0;
 }
