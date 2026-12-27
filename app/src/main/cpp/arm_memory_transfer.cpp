@@ -275,6 +275,34 @@ struct TcmDataAccess {
     bool canWrite32(std::uint32_t a) const noexcept { return writes.canWrite32(a); }
 };
 }
+namespace {
+struct CxiPolicyMemory final {
+    ArmMemoryBus& memory;
+    const CxiProcessAccessPolicy& policy;
+    bool denied{false};
+    bool allowed(std::uint32_t address, std::size_t width, CxiGuestAccess access) noexcept {
+        if (policy.allows(address, width, access)) return true;
+        denied = true;
+        return false;
+    }
+    bool read8(std::uint32_t a, std::uint8_t& v) noexcept { return allowed(a, 1U, CxiGuestAccess::kRead) && memory.read8(a, v); }
+    bool read16(std::uint32_t a, std::uint16_t& v) noexcept { return allowed(a, 2U, CxiGuestAccess::kRead) && memory.read16(a, v); }
+    bool read32(std::uint32_t a, std::uint32_t& v) noexcept { return allowed(a, 4U, CxiGuestAccess::kRead) && memory.read32(a, v); }
+    bool write8(std::uint32_t a, std::uint8_t v) noexcept { return allowed(a, 1U, CxiGuestAccess::kWrite) && memory.write8(a, v); }
+    bool write16(std::uint32_t a, std::uint16_t v) noexcept { return allowed(a, 2U, CxiGuestAccess::kWrite) && memory.write16(a, v); }
+    bool write32(std::uint32_t a, std::uint32_t v) noexcept { return allowed(a, 4U, CxiGuestAccess::kWrite) && memory.write32(a, v); }
+    bool canWrite32(std::uint32_t a) noexcept { return allowed(a, 4U, CxiGuestAccess::kWrite) && memory.canWrite32(a); }
+};
+}
+ArmMemoryTransferResult executeArmA32MemoryTransfer(
+        std::uint32_t word, CpuTarget target, ArmCpuState& state,
+        ArmMemoryBus& memory, const CxiProcessAccessPolicy& policy) noexcept {
+    CxiPolicyMemory guarded{memory, policy};
+    auto result = executeTransfer(word, target, state, guarded);
+    if (guarded.denied && result.status == ArmMemoryTransferStatus::kMemoryOutOfRange)
+        result.status = ArmMemoryTransferStatus::kAccessDenied;
+    return result;
+}
 ArmMemoryTransferResult executeArmA32MemoryTransfer(
         std::uint32_t word, CpuTarget target, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept {
