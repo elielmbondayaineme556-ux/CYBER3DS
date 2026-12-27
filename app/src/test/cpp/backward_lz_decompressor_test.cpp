@@ -55,20 +55,24 @@ int main() {
     std::array<std::uint8_t, 128U> overlapForward{};
     for (std::size_t i = 0U; i < compressed.size(); ++i)
         overlapForward[i] = compressed[i];
+    const auto overlapForwardBefore = overlapForward;
     actual = 55U;
     assert(decompressBackwardLz(overlapForward.data(), compressed.size(),
                                 overlapForward.data() + 8U, 120U, actual) ==
            BackwardLzStatus::kOverlappingBuffers);
     assert(actual == 55U);
+    assert(overlapForward == overlapForwardBefore);
 
     std::array<std::uint8_t, 128U> overlapBackward{};
     for (std::size_t i = 0U; i < compressed.size(); ++i)
         overlapBackward[i + 8U] = compressed[i];
+    const auto overlapBackwardBefore = overlapBackward;
     actual = 66U;
     assert(decompressBackwardLz(overlapBackward.data() + 8U, compressed.size(),
                                 overlapBackward.data(), 120U, actual) ==
            BackwardLzStatus::kOverlappingBuffers);
     assert(actual == 66U);
+    assert(overlapBackward == overlapBackwardBefore);
 
     std::array<std::uint8_t, 92U> tooSmall{};
     actual = 77U;
