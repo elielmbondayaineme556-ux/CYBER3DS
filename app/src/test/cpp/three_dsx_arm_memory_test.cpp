@@ -22,18 +22,17 @@ static void put32(std::vector<std::uint8_t>& bytes, std::size_t offset,
 }
 
 static std::vector<std::uint8_t> makeExecutableImage() {
-    std::vector<std::uint8_t> file(76U, 0U);
+    std::vector<std::uint8_t> file(72U, 0U);
     file[0] = '3'; file[1] = 'D'; file[2] = 'S'; file[3] = 'X';
     put16(file, 4U, 32U);
     put16(file, 6U, 8U);
     put32(file, 16U, 8U);
     put32(file, 20U, 4U);
-    put32(file, 24U, 8U);
+    put32(file, 24U, 4U);
     put32(file, 28U, 4U);
     put32(file, 56U, 0xE3A0002AU); // MOV r0, #42
     put32(file, 60U, 0xE2801001U); // ADD r1, r0, #1
     put32(file, 64U, 0x12345678U);
-    put32(file, 68U, 0xAABBCCDDU);
     return file;
 }
 
@@ -45,7 +44,7 @@ int main() {
     ThreeDsxInfo info{};
     info.codeSize = 4U;
     info.readOnlySize = 4U;
-    info.dataSize = 8U; // Includes four bytes of BSS.
+    info.dataSize = 4U; // Initialized data only.
     info.bssSize = 4U;
     ThreeDsxSegmentBuffers buffers{
         code.data(), code.size(), ro.data(), ro.size(), data.data(), data.size()
