@@ -149,6 +149,27 @@ int main() {
         assert(cpu.registers[15] == 8U);
     }
 
+    // Thumb SVC entry must yield with its 8-bit immediate preserved.
+    {
+        std::array<std::uint8_t, 256> bytes{};
+        ArmMemoryBus bus(bytes.data(), bytes.size());
+        ArmCpuState cpu{};
+        ArmExceptionContext ctx{};
+        cpu.cpsr = 0x3FU; // System mode, Thumb state
+        cpu.registers[15] = 64U;
+        assert(bus.write16(64U, 0xDF7AU)); // Thumb SVC #0x7A
+        const std::array<ArmInterruptLines, 1> lines{{{false, false}}};
+        const auto result = runArmWithInterrupts(CpuTarget::kArm11, cpu, bus,
+                ctx, lines.data(), lines.size(), 1U, 0U, true);
+        assert(result.status == ArmInterruptRunStatus::kSoftwareInterrupt);
+        assert(result.completedCycles == 1U);
+        assert(result.takenExceptions == 1U);
+        assert(result.executedInstructions == 0U);
+        assert(result.lastSoftwareInterruptImmediate == 0x7AU);
+        assert(cpu.registers[15] == 8U);
+        assert((cpu.cpsr & 0x20U) == 0U);
+    }
+
     // With yielding disabled, execution continues at the SVC vector.
     {
         std::array<std::uint8_t, 256> bytes{};
