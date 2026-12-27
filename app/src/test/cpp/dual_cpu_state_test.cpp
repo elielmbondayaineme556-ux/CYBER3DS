@@ -113,4 +113,27 @@ int main() {
     assert(!deferred.interCpuEvents.pendingFor(CpuId::Arm9));
     assert(deferred.interCpuEvents.consume(CpuId::Arm11));
     assert(!deferred.interCpuEvents.pendingFor(CpuId::Arm11));
+
+    // An ARM9 event raises a distinct IRQ source on ARM11. The IRQ source
+    // remains level-pending until the receiver acknowledges the mailbox.
+    DualCpuState ipc{};
+    ipc.cpu(CpuId::Arm9).cpsr = 0x10U;
+    ipc.cpu(CpuId::Arm11).cpsr = 0x10U;
+    ipc.cpu(CpuId::Arm11).registers[15] = 0x6000U;
+    signalInterCpuEvent(ipc, CpuId::Arm9);
+    assert(ipc.interCpuEvents.pendingFor(CpuId::Arm11));
+    assert(ipc.pending(CpuId::Arm11).interCpuIrq);
+    assert(!ipc.pending(CpuId::Arm9).interCpuIrq);
+    assert(dispatchPendingArmInterrupt(ipc, CpuId::Arm11, 0U, 0x6004U)
+        == DualInterruptDispatch::kDelivered);
+    assert(ipc.cpu(CpuId::Arm11).registers[15] == 0x18U);
+    assert(ipc.pending(CpuId::Arm11).interCpuIrq);
+    assert(ipc.interCpuEvents.pendingFor(CpuId::Arm11));
+    // An unrelated IRQ remains pending when the mailbox event is acknowledged.
+    ipc.pending(CpuId::Arm11).irq = true;
+    assert(acknowledgeInterCpuEvent(ipc, CpuId::Arm11));
+    assert(!ipc.pending(CpuId::Arm11).interCpuIrq);
+    assert(ipc.pending(CpuId::Arm11).irq);
+    assert(!ipc.interCpuEvents.pendingFor(CpuId::Arm11));
+    assert(!acknowledgeInterCpuEvent(ipc, CpuId::Arm11));
 }
