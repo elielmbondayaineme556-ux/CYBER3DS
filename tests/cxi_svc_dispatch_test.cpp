@@ -187,6 +187,15 @@ int main() {
     assert(process.context.cpu.registers[15] == pcBeforeExit);
     assert(calls == callsBeforeExit);
     exceptions.banks.banks[static_cast<unsigned>(slot)].spsr = 0x10U;
+    // A saturated counter must also reject ExitProcess without terminating.
+    process.lifecycle.dispatchedServices = UINT32_MAX;
+    assert(dispatchCxiSvc(process, exceptions, exitRun, nullptr, nullptr) ==
+           CxiSvcDispatchStatus::kInvalidState);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == UINT32_MAX);
+    assert(process.context.cpu.registers[15] == pcBeforeExit);
+    assert(calls == callsBeforeExit);
+    process.lifecycle.dispatchedServices = countBeforeExit;
     // ExitProcess does not require a host callback.
     assert(dispatchCxiSvc(process, exceptions, exitRun, nullptr, nullptr) == CxiSvcDispatchStatus::kOk);
     assert(calls == callsBeforeExit);
