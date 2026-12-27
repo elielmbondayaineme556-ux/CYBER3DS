@@ -70,6 +70,18 @@ int main() {
     assert(slice.execution.lastSvcRequest.immediate == 1U);
     assert(runCxiProcessSlice(active, mapped, banks, quiet, 4, 1, 0).status ==
            CxiProcessRunStatus::kInvalidState);
+    // A full service counter must reject resumption without changing CPU state.
+    const auto yieldedCpu = active.context.cpu;
+    active.lifecycle.dispatchedServices = UINT32_MAX;
+    assert(completeCxiSvc(active, banks, slice.execution.lastSvcRequest, 42U) ==
+           CxiSvcResumeStatus::kInvalidState);
+    assert(active.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(active.lifecycle.dispatchedServices == UINT32_MAX);
+    assert(active.lifecycle.completedCycles == 2U);
+    assert(active.context.cpu.cpsr == yieldedCpu.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(active.context.cpu.registers[i] == yieldedCpu.registers[i]);
+    active.lifecycle.dispatchedServices = 0U;
     assert(completeCxiSvc(active, banks, slice.execution.lastSvcRequest, 42U) ==
            CxiSvcResumeStatus::kOk);
     assert(active.context.cpu.registers[0] == 42U);
