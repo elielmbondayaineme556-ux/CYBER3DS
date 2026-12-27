@@ -88,7 +88,8 @@ public:
             stackTop_ = static_cast<std::uint32_t>(stackTop);
         }
         if (image.hasProcessPlan && stackRequested &&
-            !accessPolicy_.initialize(image.processPlan, stackBase))
+            (stackSize != image.processPlan.stackSizeBytes ||
+             !accessPolicy_.initialize(image.processPlan, stackBase)))
             return;
         bus_ = candidate;
         valid_ = true;
