@@ -1,6 +1,31 @@
 #include "arm_thumb_memory.h"
 namespace cyber3ds {
 namespace {
+struct ThumbPolicyMemory {
+    ArmMemoryBus& memory;
+    const CxiProcessAccessPolicy& policy;
+    bool read8(std::uint32_t a, std::uint8_t& v) noexcept {
+        return policy.allows(a, 1U, CxiGuestAccess::kRead) && memory.read8(a, v);
+    }
+    bool read16(std::uint32_t a, std::uint16_t& v) noexcept {
+        return policy.allows(a, 2U, CxiGuestAccess::kRead) && memory.read16(a, v);
+    }
+    bool read32(std::uint32_t a, std::uint32_t& v) noexcept {
+        return policy.allows(a, 4U, CxiGuestAccess::kRead) && memory.read32(a, v);
+    }
+    bool canWrite32(std::uint32_t a) noexcept {
+        return policy.allows(a, 4U, CxiGuestAccess::kWrite) && memory.canWrite32(a);
+    }
+    bool write8(std::uint32_t a, std::uint8_t v) noexcept {
+        return policy.allows(a, 1U, CxiGuestAccess::kWrite) && memory.write8(a, v);
+    }
+    bool write16(std::uint32_t a, std::uint16_t v) noexcept {
+        return policy.allows(a, 2U, CxiGuestAccess::kWrite) && memory.write16(a, v);
+    }
+    bool write32(std::uint32_t a, std::uint32_t v) noexcept {
+        return policy.allows(a, 4U, CxiGuestAccess::kWrite) && memory.write32(a, v);
+    }
+};
 struct ThumbTcmDataView {
     ArmTcmBusReadView& reads;
     ArmTcmBusWriteView& writes;
@@ -249,6 +274,12 @@ ArmThumbExecuteStatus executeThumbMemory(ArmCpuState& state,
 ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
         std::uint16_t instruction, ArmMemoryBus& memory) noexcept {
     return executeThumbMemory(state, instruction, memory);
+}
+ArmThumbExecuteStatus executeArmThumbMemory(ArmCpuState& state,
+        std::uint16_t instruction, ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy& policy) noexcept {
+    ThumbPolicyMemory guarded{memory, policy};
+    return executeThumbMemory(state, instruction, guarded);
 }
 ArmThumbExecuteStatus executeArmThumbTcmMemory(ArmCpuState& state,
         std::uint16_t instruction, ArmTcmBusReadView& reads, ArmTcmBusWriteView& writes) noexcept {
