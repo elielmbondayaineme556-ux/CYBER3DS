@@ -67,7 +67,6 @@ int main() {
     assert(loaded.segments[0].imageOffsetBytes == 0U);
     assert(loaded.segments[2].imageOffsetBytes == 2U);
 
-    const auto preserved = loaded.codeBytes;
     --plan.totalReservedBytes;
     assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
                                destination.data(), destination.size(), loaded) ==
@@ -116,6 +115,7 @@ int main() {
     std::array<std::uint8_t, 93U> compressedDestination{};
     assert(loadPlannedCxiImage(compressedPlan, compressedCode, compressedScratch.data(), compressedScratch.size(), compressedDestination.data(), compressedDestination.size(), loaded) == CxiImageLoadStatus::kLoaded);
     for (const auto value : compressedDestination) assert(value == 'A');
+    const auto preserved = loaded.codeBytes;
     compressedPlan.expandedCodeBytes = 92U;
     assert(loadPlannedCxiImage(compressedPlan, compressedCode, compressedScratch.data(), compressedScratch.size(), compressedDestination.data(), compressedDestination.size(), loaded) == CxiImageLoadStatus::kInvalidInput);
 
