@@ -12,8 +12,7 @@ enum class CxiArmProcessContextStatus : std::uint8_t {
     kStackNotProvided = 2,
     kStackRejected = 3,
     kInvalidRunArguments = 4,
-    kAccessPolicyUnavailable = 5,
-    kPolicyAwareInterruptRunnerUnavailable = 6
+    kAccessPolicyUnavailable = 5
 };
 
 // Groups the validated CPU entry state and stack state. It is not an OS
@@ -109,17 +108,24 @@ inline CxiArmInterruptRunResult runCxiArmEntryWithInterrupts(
         result.contextStatus = CxiArmProcessContextStatus::kInvalidRunArguments;
         return result;
     }
-    // The interrupt/exception loop still uses unguarded vector and data paths.
-    // Reject before mutating the caller's process context.
-    (void)image;
-    (void)memory;
-    (void)entry;
-    (void)set;
-    (void)process;
-    (void)exceptions;
-    (void)vectorBase;
-    (void)stopOnSoftwareInterrupt;
-    result.contextStatus = CxiArmProcessContextStatus::kPolicyAwareInterruptRunnerUnavailable;
+    CxiArmProcessContext candidate{};
+    result.contextStatus = initializeCxiArmProcessContext(
+        image, memory, entry, set, candidate);
+    if (result.contextStatus != CxiArmProcessContextStatus::kReady)
+        return result;
+    if (!memory.accessPolicy().valid()) {
+        result.contextStatus = CxiArmProcessContextStatus::kAccessPolicyUnavailable;
+        return result;
+    }
+    // The interrupt runner checks every current instruction address against
+    // execute permissions and routes ordinary A32/Thumb steps through the
+    // policy-aware mixed executor. Exception vectors outside mapped CXI
+    // executable regions stop safely on the next cycle.
+    process = candidate;
+    result.execution = runArmWithInterrupts(
+        CpuTarget::kArm11, process.cpu, memory.bus(), exceptions,
+        lineSamples, lineSampleCount, maxCycles, vectorBase,
+        stopOnSoftwareInterrupt, &memory.accessPolicy());
     return result;
 }
 
