@@ -22,6 +22,23 @@ private:
     bool fail_;
 };
 
+class CompressedTestSource final : public ByteSource {
+public:
+    std::uint64_t sizeBytes() const noexcept override { return bytes.size(); }
+    bool readAt(std::uint64_t offset, std::uint8_t* destination, std::size_t length) const noexcept override {
+        if (offset > bytes.size() || length > bytes.size() - offset) return false;
+        for (std::size_t i = 0U; i < length; ++i) destination[i] = bytes[static_cast<std::size_t>(offset) + i];
+        return true;
+    }
+    std::array<std::uint8_t, 22U> bytes = [] {
+        std::array<std::uint8_t, 22U> value{};
+        value[13] = 0x1FU; value[12] = 'A'; value[11] = 'A'; value[10] = 'A';
+        for (std::size_t p : {8U, 6U, 4U, 2U, 0U}) { value[p] = 0U; value[p + 1U] = 0xF0U; }
+        value[14] = 0x16U; value[17] = 0x08U; value[18] = 71U;
+        return value;
+    }();
+};
+
 int main() {
     TestSource source;
     BoundedReader code(source, 0U, 4U);
@@ -86,6 +103,21 @@ int main() {
     plan.segments[2].virtualAddress = 0x00102000U;
     plan.segments[2].pageCount = 1U;
     plan.segments[2].reservedBytes = 0x1000U;
+
+    CompressedTestSource compressedSource;
+    BoundedReader compressedCode(compressedSource, 0U, compressedSource.sizeBytes());
+    CxiProcessImagePlan compressedPlan{};
+    compressedPlan.segments[0] = CxiCodeSegment{0x00100000U, 1U, 93U, 0x1000U};
+    compressedPlan.stackSizeBytes = 0x1000U;
+    compressedPlan.totalReservedBytes = 0x2000U;
+    compressedPlan.compressedCode = true;
+    compressedPlan.expandedCodeBytes = 93U;
+    std::array<std::uint8_t, 93U> compressedScratch{};
+    std::array<std::uint8_t, 93U> compressedDestination{};
+    assert(loadPlannedCxiImage(compressedPlan, compressedCode, compressedScratch.data(), compressedScratch.size(), compressedDestination.data(), compressedDestination.size(), loaded) == CxiImageLoadStatus::kLoaded);
+    for (const auto value : compressedDestination) assert(value == 'A');
+    compressedPlan.expandedCodeBytes = 92U;
+    assert(loadPlannedCxiImage(compressedPlan, compressedCode, compressedScratch.data(), compressedScratch.size(), compressedDestination.data(), compressedDestination.size(), loaded) == CxiImageLoadStatus::kInvalidInput);
 
     plan.compressedCode = true;
     assert(loadPlannedCxiImage(plan, code, scratch.data(), scratch.size(),
