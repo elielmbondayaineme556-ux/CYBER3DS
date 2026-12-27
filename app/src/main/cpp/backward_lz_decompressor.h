@@ -9,7 +9,8 @@ namespace cyber3ds {
 
 enum class BackwardLzStatus : std::uint8_t {
     kDecompressed, kInvalidInput, kTruncated, kInvalidFooter,
-    kSizeOverflow, kInsufficientOutput, kCorruptStream
+    kSizeOverflow, kInsufficientOutput, kCorruptStream,
+    kOverlappingBuffers
 };
 
 inline std::uint32_t readBackwardLzLe32(const std::uint8_t* p) noexcept {
@@ -50,6 +51,18 @@ inline BackwardLzStatus decompressBackwardLz(
     const std::size_t expandedSize = inputSize + static_cast<std::size_t>(extra);
     if (expandedSize > outputCapacity)
         return BackwardLzStatus::kInsufficientOutput;
+
+    // Exact in-place decoding is supported. Any partial overlap is rejected:
+    // moving the compressed bytes could otherwise overwrite bytes that the
+    // decoder still needs to read from the original input range.
+    const std::uintptr_t inputAddress = reinterpret_cast<std::uintptr_t>(input);
+    const std::uintptr_t outputAddress = reinterpret_cast<std::uintptr_t>(output);
+    if (inputAddress != outputAddress) {
+        const bool overlaps = outputAddress > inputAddress
+            ? outputAddress - inputAddress < inputSize
+            : inputAddress - outputAddress < expandedSize;
+        if (overlaps) return BackwardLzStatus::kOverlappingBuffers;
+    }
 
     const std::uint32_t bounds = readBackwardLzLe32(input + inputSize - 8U);
     const std::size_t top = static_cast<std::size_t>(bounds >> 24U);
