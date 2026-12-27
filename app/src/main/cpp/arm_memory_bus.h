@@ -41,6 +41,7 @@ private:
         std::size_t size = 0U;
         std::uint32_t base = 0U;
         bool writable = false;
+        bool executable = true;
     };
     std::uint8_t* resolve(std::uint32_t address, std::size_t width, bool write, bool execute = false) const noexcept;
     bool contains(std::uint32_t address, std::size_t width) const noexcept;
