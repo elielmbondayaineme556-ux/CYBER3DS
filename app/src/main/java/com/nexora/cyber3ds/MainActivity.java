@@ -326,7 +326,7 @@ public class MainActivity extends Activity {
 
     private static final int REQUEST_HOMEBREW_3DSX = 3103;
     private static final int REQUEST_READABLE_CXI = 3104;
-    private static final int MAX_3DSX_FILE_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_EXECUTABLE_FILE_BYTES = 32 * 1024 * 1024;
 
     private void selectReadableCxiFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -365,7 +365,7 @@ public class MainActivity extends Activity {
                 byte[] chunk = new byte[8192];
                 int count;
                 while ((count = input.read(chunk)) != -1) {
-                    if (output.size() > MAX_3DSX_FILE_BYTES - count)
+                    if (output.size() > MAX_EXECUTABLE_FILE_BYTES - count)
                         throw new IOException("Fichier trop volumineux (limite : 32 Mo).");
                     output.write(chunk, 0, count);
                 }
