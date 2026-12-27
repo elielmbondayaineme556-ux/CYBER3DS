@@ -72,6 +72,22 @@ int main() {
     assert(info.priority == 0x2A);
     assert(info.stackSizeBytes == 0x4000U);
 
+    // Validate stack alignment through the metadata path without publishing partial output.
+    process.stackBytes = 0x4001U;
+    assert(makeCxiMainThreadStartupInfo(process, exHeader, info) ==
+           CxiMainThreadStartupStatus::kInvalidStack);
+    assert(info.priority == 0x2A);
+    assert(info.stackSizeBytes == 0x4000U);
+    process.stackBytes = 0x4000U;
+
+    // The priority byte is readable at the exact minimum ACI length.
+    ExHeaderViews minimumAccess{};
+    minimumAccess.accessControlInfo = BoundedReader(source, 0U, 0x10U);
+    priority = -1;
+    assert(readCxiMainThreadPriority(minimumAccess, priority) ==
+           CxiMainThreadStartupStatus::kReady);
+    assert(priority == 0x2A);
+
     // Both endpoints of the accepted priority range must remain valid.
     aci[0x0FU] = 0x18U;
     assert(readCxiMainThreadPriority(exHeader, priority) ==
