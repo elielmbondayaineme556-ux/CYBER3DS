@@ -20,6 +20,19 @@ int main() {
     assert(completeCxiSvc(process, exceptions, bad, 7U) ==
            CxiSvcResumeStatus::kInvalidRequest);
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    // An invalid saved processor mode must not partially resume the process.
+    const auto bank = exceptionBankIndex(0x13U);
+    exceptions.banks.banks[bank].spsr = 0U;
+    const auto savedCpu = process.context.cpu;
+    assert(completeCxiSvc(process, exceptions, request, 7U) ==
+           CxiSvcResumeStatus::kInvalidExceptionContext);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
+    assert(process.context.cpu.cpsr == savedCpu.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(process.context.cpu.registers[i] == savedCpu.registers[i]);
+    assert(exceptions.banks.banks[bank].spsr == 0U);
+    exceptions.banks.banks[bank].spsr = 0x10U;
     assert(completeCxiSvc(process, exceptions, request, 7U) == CxiSvcResumeStatus::kOk);
     assert(process.context.cpu.registers[0] == 7U);
     assert(process.context.cpu.registers[15] == 0x1004U);
