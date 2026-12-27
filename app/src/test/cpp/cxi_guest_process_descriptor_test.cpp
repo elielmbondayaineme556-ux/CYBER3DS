@@ -25,6 +25,23 @@ int main() {
     assert(descriptor.stackBytes == 0x1000U);
     assert(descriptor.reservedBytes == 0x2000U);
 
+    // BSS must fit in the unused reservation of the initialized data segment.
+    plan = validPlan();
+    plan.segments[2] = CxiCodeSegment{0x00300000U, 1U, 0x100U, 0x1000U};
+    plan.expandedCodeBytes = 0x280U;
+    plan.bssSizeBytes = 0x200U;
+    plan.totalReservedBytes = 0x3200U;
+    assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
+           CxiGuestProcessDescriptorStatus::kReady);
+    assert(descriptor.bssBytes == 0x200U);
+    assert(descriptor.reservedBytes == 0x3200U);
+
+    plan.bssSizeBytes = 0xF01U;
+    plan.totalReservedBytes = 0x4001U;
+    assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
+           CxiGuestProcessDescriptorStatus::kInvalidPlan);
+    assert(descriptor.bssBytes == 0x200U);
+
     const auto preservedEntry = descriptor.entryPoint;
     plan = validPlan();
     plan.segments[0].byteSize = 0U;
