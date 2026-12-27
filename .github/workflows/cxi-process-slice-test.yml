@@ -1,0 +1,17 @@
+name: CXI process slice regression
+on:
+  push:
+    paths:
+      - 'app/src/main/cpp/**'
+      - 'tests/cxi_process_slice_test.cpp'
+      - '.github/workflows/cxi-process-slice-test.yml'
+  workflow_dispatch:
+jobs:
+  process-slice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: g++ -std=c++17 -Wall -Wextra tests/cxi_process_slice_test.cpp -o /tmp/cxi_process_slice_test
+      - name: Run
+        run: /tmp/cxi_process_slice_test
