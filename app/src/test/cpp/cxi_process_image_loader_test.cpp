@@ -116,6 +116,18 @@ int main() {
     assert(loadPlannedCxiImage(compressedPlan, compressedCode, compressedScratch.data(), compressedScratch.size(), compressedDestination.data(), compressedDestination.size(), loaded) == CxiImageLoadStatus::kLoaded);
     for (const auto value : compressedDestination) assert(value == 'A');
     const auto preserved = loaded.codeBytes;
+
+    // A malformed compressed footer must not publish partial output or state.
+    CompressedTestSource malformedSource = compressedSource;
+    malformedSource.bytes[17] = 0U; // invalid backward-LZ top bound
+    BoundedReader malformedCode(malformedSource, 0U, malformedSource.sizeBytes());
+    compressedDestination.fill(0x6BU);
+    assert(loadPlannedCxiImage(compressedPlan, malformedCode,
+                               compressedScratch.data(), compressedScratch.size(),
+                               compressedDestination.data(), compressedDestination.size(),
+                               loaded) == CxiImageLoadStatus::kInvalidInput);
+    assert(loaded.codeBytes == preserved);
+    for (const auto value : compressedDestination) assert(value == 0x6BU);
     compressedPlan.expandedCodeBytes = 92U;
     assert(loadPlannedCxiImage(compressedPlan, compressedCode, compressedScratch.data(), compressedScratch.size(), compressedDestination.data(), compressedDestination.size(), loaded) == CxiImageLoadStatus::kInvalidInput);
 
