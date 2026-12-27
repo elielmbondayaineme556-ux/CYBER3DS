@@ -22,6 +22,11 @@ ArmThumbStepResult executeArmThumbFetchedStep(
         std::uint32_t instructionAddress, ArmCpuState& state,
         ArmMemoryBus& memory) noexcept;
 
+// CXI variant: checks executable fetch and every Thumb data transfer.
+ArmThumbStepResult executeArmThumbFetchedStep(
+        std::uint32_t instructionAddress, ArmCpuState& state,
+        ArmMemoryBus& memory, const CxiProcessAccessPolicy& policy) noexcept;
+
 // Experimental step using TCM instruction and data routing.
 ArmThumbStepResult executeArmThumbTcmFetchedStep(
         std::uint32_t address, ArmCpuState& state,
