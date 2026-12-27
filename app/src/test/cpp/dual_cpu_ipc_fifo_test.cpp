@@ -1,0 +1,54 @@
+#include "dual_cpu_ipc_fifo.h"
+
+#include <cassert>
+#include <cstdint>
+
+using namespace cyber3ds;
+
+int main() {
+    DualCpuIpcFifo fifo{};
+    std::uint32_t value = 0xFFFFFFFFU;
+
+    assert(fifo.emptyFor(CpuId::Arm9));
+    assert(fifo.emptyFor(CpuId::Arm11));
+    assert(!fifo.receive(CpuId::Arm9, value));
+    assert(value == 0xFFFFFFFFU);
+
+    // ARM9 -> ARM11 preserves FIFO order.
+    assert(fifo.send(CpuId::Arm9, 0x11223344U));
+    assert(fifo.send(CpuId::Arm9, 0xAABBCCDDU));
+    assert(fifo.sizeFor(CpuId::Arm11) == 2U);
+    assert(fifo.receive(CpuId::Arm11, value));
+    assert(value == 0x11223344U);
+    assert(fifo.receive(CpuId::Arm11, value));
+    assert(value == 0xAABBCCDDU);
+    assert(fifo.emptyFor(CpuId::Arm11));
+
+    // Reverse direction is independent.
+    assert(fifo.send(CpuId::Arm11, 0x55667788U));
+    assert(fifo.emptyFor(CpuId::Arm11));
+    assert(fifo.receive(CpuId::Arm9, value));
+    assert(value == 0x55667788U);
+
+    // Full FIFO rejects overflow without overwriting queued data.
+    for (std::size_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i)
+        assert(fifo.send(CpuId::Arm9, static_cast<std::uint32_t>(i + 1U)));
+    assert(fifo.fullFor(CpuId::Arm11));
+    assert(!fifo.send(CpuId::Arm9, 0xDEADBEEFU));
+    assert(fifo.sizeFor(CpuId::Arm11) == DualCpuIpcFifo::kCapacity);
+    for (std::size_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(fifo.receive(CpuId::Arm11, value));
+        assert(value == i + 1U);
+    }
+    assert(fifo.emptyFor(CpuId::Arm11));
+
+    // Reset clears both directions and permits fresh traffic.
+    assert(fifo.send(CpuId::Arm9, 7U));
+    assert(fifo.send(CpuId::Arm11, 9U));
+    fifo.reset();
+    assert(fifo.emptyFor(CpuId::Arm9));
+    assert(fifo.emptyFor(CpuId::Arm11));
+    assert(!fifo.receive(CpuId::Arm9, value));
+    assert(!fifo.receive(CpuId::Arm11, value));
+    return 0;
+}
