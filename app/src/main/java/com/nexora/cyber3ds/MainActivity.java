@@ -359,7 +359,8 @@ public class MainActivity extends Activity {
                         throw new IOException("Fichier trop volumineux (limite : 32 Mo).");
                     output.write(chunk, 0, count);
                 }
-                report = isCxi ? nativePrepareReadableCxi(output.toByteArray())\n                        : nativeRunThreeDsx(output.toByteArray());
+                report = isCxi ? nativePrepareReadableCxi(output.toByteArray())
+                        : nativeRunThreeDsx(output.toByteArray());
             } catch (IOException | SecurityException | OutOfMemoryError error) {
                 report = "Lecture 3DSX impossible : " + error.getMessage();
             } catch (UnsatisfiedLinkError error) {
