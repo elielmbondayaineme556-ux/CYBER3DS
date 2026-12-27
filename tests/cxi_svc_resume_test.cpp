@@ -13,6 +13,11 @@ int main() {
     request.returnAddress = 0x1004U;
     assert(adoptCxiProcessContext(process.context, process) ==
            CxiProcessLifecycleResult::kOk);
+    // A control block whose context was invalidated must not start.
+    process.context.ready = false;
+    assert(startCxiProcess(process) == CxiProcessLifecycleResult::kContextNotReady);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kReady);
+    process.context.ready = true;
     assert(startCxiProcess(process) == CxiProcessLifecycleResult::kOk);
     assert(yieldCxiProcessForSvc(process, 1U) == CxiProcessLifecycleResult::kOk);
     auto bad = request;
