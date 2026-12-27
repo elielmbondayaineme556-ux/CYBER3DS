@@ -12,6 +12,7 @@
 #include "three_dsx_inspector.h"
 #include "three_dsx_process_session.h"
 #include "cxi_image_preparation.h"
+#include "cxi_process_step.h"
 #include "arm_interrupt_program_run.h"
 #include <array>
 #include <vector>
@@ -233,17 +234,58 @@ Java_com_nexora_cyber3ds_MainActivity_nativePrepareReadableCxi(JNIEnv* env, jobj
         if (status != cyber3ds::CxiPreparationStatus::kPrepared) {
             const std::string message = "Préparation CXI refusée (code "
                     + std::to_string(static_cast<unsigned int>(status)) + ").";
-            return env->NewStringUTF(message.c_str());
+            return env->NewStringUT        constexpr std::uint32_t kCxiSmokeCycles = 64U;
+        constexpr std::uint32_t kCxiStackBase = 0xE0000000U;
+        std::vector<std::uint8_t> guestStack(prepared.plan.stackSizeBytes, 0U);
+        cyber3ds::CxiArmMemoryView memory(prepared.image, staged.data(),
+                staged.size(), guestStack.data(), guestStack.size(), kCxiStackBase);
+        if (!memory.valid()) {
+            return env->NewStringUTF(
+                    "CXI préparée, mais la vue mémoire ARM11 a été refusée.");
+        }
+        cyber3ds::CxiArmProcessContext context{};
+        const auto contextStatus = cyber3ds::initializeCxiArmProcessContext(
+                prepared.image, memory, prepared.image.segments[0].virtualAddress,
+                cyber3ds::ArmInstructionSetState::kA32, context);
+        if (contextStatus != cyber3ds::CxiArmProcessContextStatus::kReady) {
+            return env->NewStringUTF(
+                    "CXI préparée, mais l'initialisation du contexte ARM11 a échoué.");
+        }
+        cyber3ds::CxiProcessControlBlock process{};
+        if (cyber3ds::adoptCxiProcessContext(context, process) !=
+                    cyber3ds::CxiProcessLifecycleResult::kOk ||
+            cyber3ds::startCxiProcess(process) !=
+                    cyber3ds::CxiProcessLifecycleResult::kOk) {
+            return env->NewStringUTF(
+                    "CXI préparée, mais le démarrage du contexte invité a échoué.");
+        }
+        std::array<cyber3ds::ArmInterruptLines, kCxiSmokeCycles> quietLines{};
+        cyber3ds::ArmExceptionContext exceptions{};
+        const auto run = cyber3ds::stepCxiProcess(process, memory, exceptions,
+                quietLines.data(), quietLines.size(), kCxiSmokeCycles, 0U,
+                nullptr, nullptr);
+        std::string executionReport;
+        if (run.run.status == cyber3ds::CxiProcessRunStatus::kBudgetReached) {
+            executionReport = "ARM11 : " + std::to_string(process.lifecycle.completedCycles)
+                    + " cycles bornés exécutés.";
+        } else if (run.run.status == cyber3ds::CxiProcessRunStatus::kYieldedForSvc) {
+            executionReport = run.dispatch == cyber3ds::CxiSvcDispatchStatus::kOk
+                    ? "ARM11 : service de sortie traité dans le prototype."
+                    : "ARM11 : arrêt sûr sur un service 3DS non pris en charge.";
+        } else {
+            executionReport = "ARM11 : exécution arrêtée de façon sûre (état "
+                    + std::to_string(static_cast<unsigned int>(run.run.status)) + ").";
         }
         const std::string message =
-                "Partition CXI lisible préparée avec succès.\n"
+                "Partition CXI lisible préparée avec succès.\\n"
                 "Code décompressé : " + std::to_string(prepared.image.codeBytes)
-                + " octets\nBSS initialisé : "
+                + " octets\\nBSS initialisé : "
                 + std::to_string(prepared.image.bssBytes)
-                + " octets\nSegments validés : 3\n"
-                  "Limite : image préparée uniquement. Aucun programme ARM11 "
-                  "n'a été lancé ; noyau, services 3DS et déchiffrement absents.";
-        return env->NewStringUTF(message.c_str());
+                + " octets\\nSegments validés : 3\\n"
+                + executionReport + "\\n"
+                  "Prototype limité : pas de noyau, services 3DS complets, "
+                  "déchiffrement ni rendu de jeu.";
+        return env->NewStringUTF(message.c_str());NewStringUTF(message.c_str());
     } catch (const std::bad_alloc&) {
         return env->NewStringUTF("Mémoire insuffisante pour préparer cette partition CXI.");
     }
