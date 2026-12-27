@@ -20,6 +20,8 @@ jobs:
             app/src/main/cpp/arm_condition.cpp \
             app/src/main/cpp/arm_condition_state.cpp \
             app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/arm_tcm_region.cpp \
+            app/src/main/cpp/arm_tcm_memory.cpp \
             app/src/main/cpp/input_port.cpp \
             app/src/test/cpp/arm_thumb_memory_test.cpp \
             -o /tmp/cxi-thumb-memory-policy-test
