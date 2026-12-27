@@ -99,6 +99,16 @@ int main() {
     assert(calls == 0);
     assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
     assert(process.lifecycle.dispatchedServices == 0U);
+    // An ARM return to a halfword-only address must be rejected before dispatch.
+    auto misaligned = run;
+    process.context.cpu.registers[14] = 0x1002U;
+    misaligned.execution.lastSvcRequest.returnAddress = 0x1002U;
+    assert(dispatchCxiSvc(process, exceptions, misaligned, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRequest);
+    assert(calls == 0);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == 0U);
+    process.context.cpu.registers[14] = 0x1000U;
     // A declined service must leave the yielded process unchanged.
     assert(dispatchCxiSvc(process, exceptions, run, decline, &calls) ==
            CxiSvcDispatchStatus::kUnhandled);
