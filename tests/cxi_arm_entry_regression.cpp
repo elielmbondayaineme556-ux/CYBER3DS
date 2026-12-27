@@ -20,6 +20,8 @@ int main() {
     assert(state.cpsr == 0x30 && state.registers[kArmProgramCounter] == 0x100006);
     assert(initializeCxiArmEntry(image, view, 0x100006, ArmInstructionSetState::kA32, state) == CxiArmEntryStatus::kInvalidEntry);
     assert(initializeCxiArmEntry(image, view, 0x100008, ArmInstructionSetState::kThumb, state) == CxiArmEntryStatus::kInvalidEntry);
+    assert(initializeCxiArmEntry(image, view, 0x0FFFFC, ArmInstructionSetState::kA32, state) == CxiArmEntryStatus::kInvalidEntry);
+    assert(initializeCxiArmEntry(image, view, 0x100001, ArmInstructionSetState::kThumb, state) == CxiArmEntryStatus::kInvalidEntry);
     assert(state.cpsr == 0x30 && state.registers[kArmProgramCounter] == 0x100006);
     assert(initializeCxiArmEntry(image, view, 0x100000, static_cast<ArmInstructionSetState>(9), state) == CxiArmEntryStatus::kInvalidSet);
     return 0;
