@@ -67,4 +67,15 @@ int main() {
     assert(active.context.cpu.registers[1] == 2U);
     assert(active.lifecycle.completedCycles == 3U);
     assert(active.lifecycle.dispatchedServices == 1U);
+    // A terminated process must never execute another slice.
+    assert(exitCxiProcess(active) == CxiProcessLifecycleResult::kOk);
+    const auto exitedCpu = active.context.cpu;
+    assert(runCxiProcessSlice(active, mapped, banks, quiet, 4, 1, 0).status ==
+           CxiProcessRunStatus::kInvalidState);
+    assert(active.lifecycle.state == CxiProcessLifecycleState::kExited);
+    assert(active.lifecycle.completedCycles == 3U);
+    assert(active.lifecycle.dispatchedServices == 1U);
+    assert(active.context.cpu.cpsr == exitedCpu.cpsr);
+    for (unsigned i = 0; i < 16; ++i)
+        assert(active.context.cpu.registers[i] == exitedCpu.registers[i]);
 }
