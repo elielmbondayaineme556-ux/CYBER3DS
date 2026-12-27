@@ -15,9 +15,9 @@ ArmUnifiedStepResult unsupported() noexcept {
 }
 }
 
-ArmUnifiedStepResult executeArmA32UnifiedStep(
+static ArmUnifiedStepResult executeArmA32UnifiedStepImpl(
         std::uint32_t word, CpuTarget target, ArmCpuState& state,
-        ArmMemoryBus& memory) noexcept {
+        ArmMemoryBus& memory, const CxiProcessAccessPolicy* policy) noexcept {
     const DecodedArmCp15Transfer cp15 =
             decodeArmCp15Transfer(word, target);
     if (cp15.status == ArmCp15DecodeStatus::kUnsupportedTarget) {
@@ -137,7 +137,7 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
     // Extra load/store encodings share the data-processing major class.
     if ((word & 0x0E000090U) == 0x00000090U && ((word >> 5U) & 3U) != 0U) {
         const ArmMemoryTransferResult result =
-                executeArmA32MemoryTransfer(word, target, state, memory);
+                (policy ? executeArmA32MemoryTransfer(word, target, state, memory, *policy) : executeArmA32MemoryTransfer(word, target, state, memory));
         const bool completed = result.status == ArmMemoryTransferStatus::kExecuted ||
                 result.status == ArmMemoryTransferStatus::kConditionFailed;
         const ArmDecodeStatus decodeStatus = result.status == ArmMemoryTransferStatus::kUnsupportedTarget
@@ -181,6 +181,18 @@ ArmUnifiedStepResult executeArmA32UnifiedStep(
                 result.status, result.address, result.value};
     }
     return unsupported();
+}
+
+ArmUnifiedStepResult executeArmA32UnifiedStep(
+        std::uint32_t word, CpuTarget target, ArmCpuState& state,
+        ArmMemoryBus& memory) noexcept {
+    return executeArmA32UnifiedStepImpl(word, target, state, memory, nullptr);
+}
+
+ArmUnifiedStepResult executeArmA32UnifiedStep(
+        std::uint32_t word, CpuTarget target, ArmCpuState& state,
+        ArmMemoryBus& memory, const CxiProcessAccessPolicy& policy) noexcept {
+    return executeArmA32UnifiedStepImpl(word, target, state, memory, &policy);
 }
 
 }  // namespace cyber3ds
