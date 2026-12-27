@@ -120,6 +120,37 @@ int main() {
     assert(deniedStore.execution.hasLastStep);
     assert(deniedStore.execution.lastInstructionSet == ArmInstructionSetState::kA32);
     assert(deniedStore.execution.pcBefore == 0x300000U);
+    // Thumb STR to executable TEXT must also fault through the same CXI runner.
+    std::array<std::uint8_t, 4> thumbForbiddenStore{{0x08U, 0x60U, 0xFEU, 0xE7U}};
+    CxiArmMemoryView thumbStoreView(storeImage, thumbForbiddenStore.data(),
+        thumbForbiddenStore.size(), storeStack.data(), storeStack.size(), 0x400000U);
+    assert(thumbStoreView.valid() && thumbStoreView.accessPolicy().valid());
+    ArmCpuState thumbStoreState{};
+    thumbStoreState.registers[0] = 0xA5A5A5A5U;
+    thumbStoreState.registers[1] = 0x300000U;
+    const auto deniedThumbStore = runCxiArmEntry(storeImage, thumbStoreView,
+        0x300000U, ArmInstructionSetState::kThumb, thumbStoreState, 1U);
+    assert(deniedThumbStore.contextStatus == CxiArmProcessContextStatus::kReady);
+    assert(deniedThumbStore.execution.status == ArmMixedProgramRunStatus::kStoppedOnError);
+    assert(deniedThumbStore.execution.completedSteps == 0U);
+    assert(deniedThumbStore.execution.thumbFetchStatus == ArmThumbFetchStatus::kReady);
+    assert(deniedThumbStore.execution.thumbExecuteStatus == ArmThumbExecuteStatus::kDataAbort);
+
+    // Thumb PUSH/POP must remain usable on the writable, non-executable stack.
+    std::array<std::uint8_t, 4> thumbStackCode{{0x01U, 0xB4U, 0x01U, 0xBCU}};
+    CxiArmMemoryView thumbStackView(runnable, thumbStackCode.data(),
+        thumbStackCode.size(), storeStack.data(), storeStack.size(), 0x400000U);
+    assert(thumbStackView.valid() && thumbStackView.accessPolicy().valid());
+    ArmCpuState thumbStackState{};
+    thumbStackState.registers[0] = 0x1234ABCDU;
+    const auto thumbStackRun = runCxiArmEntry(runnable, thumbStackView,
+        0x300000U, ArmInstructionSetState::kThumb, thumbStackState, 2U);
+    assert(thumbStackRun.contextStatus == CxiArmProcessContextStatus::kReady);
+    assert(thumbStackRun.execution.status == ArmMixedProgramRunStatus::kStepLimitReached);
+    assert(thumbStackRun.execution.completedSteps == 2U);
+    assert(thumbStackState.registers[0] == 0x1234ABCDU);
+    assert(thumbStackState.registers[kArmStackPointer] == 0x400020U);
+
     CxiArmMemoryView noStackView(runnable, code.data(), code.size());
     ArmCpuState noStackState{};
     const auto noStackResult = runCxiArmEntry(runnable, noStackView,
