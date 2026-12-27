@@ -42,5 +42,10 @@ int main() {
     assert(request.immediate == saved.immediate);
     assert(request.arguments == saved.arguments);
     assert(request.returnAddress == saved.returnAddress);
+    // Address zero is aligned and must not be rejected by policy alone.
+    cpu.registers[14] = 0U;
+    assert(captureArmSvcRequest(cpu, 2U, request) ==
+           ArmSvcCaptureStatus::kOk);
+    assert(request.returnAddress == 0U);
     return 0;
 }
