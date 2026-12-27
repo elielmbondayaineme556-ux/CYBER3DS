@@ -22,9 +22,10 @@ struct CxiAccessRegion {
     bool executable{false};
 };
 
-// Permission policy for a planned guest image. Explicit A32/Thumb fetch and
-// A32 data-transfer paths can enforce it; this is not a guest MMU or a
-// universal guard for every CPU, DMA, service, or device memory access. 
+// Permission policy for a planned guest image. The bounded A32/Thumb
+// instruction runners and interrupt cycle runner enforce selected accesses;
+// this is not a guest MMU or a universal guard for CPU, DMA, service, or device
+// memory accesses. 
 class CxiProcessAccessPolicy final {
 public:
     bool initialize(const CxiProcessImagePlan& plan,
