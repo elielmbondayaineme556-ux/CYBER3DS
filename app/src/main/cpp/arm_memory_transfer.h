@@ -3,12 +3,13 @@
 #include "arm_memory_bus.h"
 #include "arm_tcm_bus_view.h"
 #include "cpu_module.h"
+#include "cxi_process_access_policy.h"
 #include <cstdint>
 namespace cyber3ds {
 enum class ArmMemoryTransferStatus : std::uint8_t {
     kExecuted = 0, kConditionFailed = 1, kUnsupportedTarget = 2,
     kUnsupportedEncoding = 3, kInvalidRegister = 4, kAddressOverflow = 5,
-    kUnalignedAddress = 6, kMemoryOutOfRange = 7
+    kUnalignedAddress = 6, kMemoryOutOfRange = 7, kAccessDenied = 8
 };
 struct ArmMemoryTransferResult {
     ArmMemoryTransferStatus status;
@@ -29,6 +30,11 @@ struct ArmMemoryTransferResult {
 ArmMemoryTransferResult executeArmA32MemoryTransfer(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
+// Experimental TCM-aware data path; caller supplies enabled TCM views.
+ArmMemoryTransferResult executeArmA32MemoryTransfer(
+        std::uint32_t instructionWord, CpuTarget target,
+        ArmCpuState& state, ArmMemoryBus& memory,
+        const CxiProcessAccessPolicy& policy) noexcept;
 // Experimental TCM-aware data path; caller supplies enabled TCM views.
 ArmMemoryTransferResult executeArmA32TcmMemoryTransfer(
         std::uint32_t instructionWord, CpuTarget target, ArmCpuState& state,
