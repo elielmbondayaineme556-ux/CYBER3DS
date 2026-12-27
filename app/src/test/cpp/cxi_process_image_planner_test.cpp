@@ -126,6 +126,9 @@ int main() {
     // The .code payload size must equal text + rodata + data byte sizes.
     bytes[0x20DU] = 0U;
     putLe32(bytes.data() + 0x60CU, 0x10CU);
+    // Rebuild the bounded executable views after changing the .code file size.
+    assert(inspectReadableCxiExecutable(partition, executable) ==
+           CxiExecutableStatus::kValid);
     putLe32(bytes.data() + 0x220U, 0x00200000U);
     putLe32(bytes.data() + 0x224U, 1U);
     putLe32(bytes.data() + 0x228U, 8U);
