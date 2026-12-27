@@ -155,7 +155,7 @@ int main() {
     std::fill(depth.begin(), depth.end(), 1.0F);
     assert(cyber3ds::rasterizeTriangle(frame, width, height, depth.data(),
             depth.size(), a, b, c, cyber3ds::DepthCompare::Less, true,
-            0xFFFFFFFFU, {}, {}, {}, cyber3ds::CullMode::Positive));
+            0xFFFFFFFFU, {}, {}, {}, cyber3ds::CullMode::Negative));
     assert(std::all_of(pixels.begin(), pixels.end(),
             [](std::uint8_t value) { return value == 0U; }));
     assert(std::all_of(depth.begin(), depth.end(),
