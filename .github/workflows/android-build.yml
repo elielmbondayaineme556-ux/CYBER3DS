@@ -1891,6 +1891,20 @@ jobs:
             -o /tmp/cyber3ds-cxi-memory-test
           /tmp/cyber3ds-cxi-memory-test
 
+      - name: Test bounded CXI ARM process context execution
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_*.cpp \
+            app/src/main/cpp/cpu_module*.cpp \
+            app/src/main/cpp/input_state.cpp \
+            app/src/main/cpp/touch_input.cpp \
+            app/src/main/cpp/input_snapshot.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/test/cpp/cxi_arm_process_context_test.cpp \
+            -o /tmp/cyber3ds-cxi-arm-process-context-test
+          /tmp/cyber3ds-cxi-arm-process-context-test
+
       - name: Test ARM SVC guest service handoff and exception return
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
