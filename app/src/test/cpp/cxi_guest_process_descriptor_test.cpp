@@ -64,6 +64,8 @@ int main() {
 
     plan = validPlan();
     plan.segments[0].virtualAddress = 0xFFFFF000U;
+    plan.segments[0].pageCount = 2U;
+    plan.segments[0].reservedBytes = 0x2000U;
     assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
            CxiGuestProcessDescriptorStatus::kInvalidPlan);
     assert(descriptor.entryPoint == preservedEntry);
