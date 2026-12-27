@@ -37,25 +37,28 @@ inline ThreeDsxLoadStatus loadThreeDsxSegments(
 
     const std::size_t codeSize = static_cast<std::size_t>(info.codeSize);
     const std::size_t readOnlySize = static_cast<std::size_t>(info.readOnlySize);
-    const std::size_t dataSize = static_cast<std::size_t>(info.dataSize);
-    const std::size_t initializedDataSize =
-            static_cast<std::size_t>(info.dataSize - info.bssSize);
+    const std::size_t initializedDataSize = static_cast<std::size_t>(info.dataSize);
+    const std::uint64_t dataMemorySize64 =
+            static_cast<std::uint64_t>(info.dataSize) + info.bssSize;
+    if (dataMemorySize64 > static_cast<std::uint64_t>(SIZE_MAX))
+        return ThreeDsxLoadStatus::kInsufficientCapacity;
+    const std::size_t dataMemorySize = static_cast<std::size_t>(dataMemorySize64);
 
     // Validate every destination before writing to any of them.
     if ((codeSize != 0U && buffers.code == nullptr) ||
         (readOnlySize != 0U && buffers.readOnly == nullptr) ||
-        (dataSize != 0U && buffers.data == nullptr))
+        (dataMemorySize != 0U && buffers.data == nullptr))
         return ThreeDsxLoadStatus::kInvalidOutputBuffer;
 
     if (buffers.codeCapacity < codeSize ||
         buffers.readOnlyCapacity < readOnlySize ||
-        buffers.dataCapacity < dataSize)
+        buffers.dataCapacity < dataMemorySize)
         return ThreeDsxLoadStatus::kInsufficientCapacity;
 
     // memcpy requires disjoint source and destination; reject aliasing before
     // any writes, including overlapping destination segments.
     const std::uint8_t* pointers[3] = {buffers.code, buffers.readOnly, buffers.data};
-    const std::size_t sizes[3] = {codeSize, readOnlySize, dataSize};
+    const std::size_t sizes[3] = {codeSize, readOnlySize, dataMemorySize};
     const auto overlaps = [](const std::uint8_t* a, std::size_t an,
                              const std::uint8_t* b, std::size_t bn) noexcept {
         if (an == 0U || bn == 0U) return false;
@@ -82,7 +85,7 @@ inline ThreeDsxLoadStatus loadThreeDsxSegments(
         std::memcpy(buffers.readOnly, bytes + readOnlyOffset, readOnlySize);
     if (initializedDataSize != 0U)
         std::memcpy(buffers.data, bytes + dataOffset, initializedDataSize);
-    if (info.bssSize != 0U)
+        if (info.bssSize != 0U)
         std::memset(buffers.data + initializedDataSize, 0, info.bssSize);
 
     if (loadedInfo != nullptr) *loadedInfo = info;
