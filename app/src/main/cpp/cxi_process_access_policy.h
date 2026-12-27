@@ -29,6 +29,10 @@ class CxiProcessAccessPolicy final {
 public:
     bool initialize(const CxiProcessImagePlan& plan,
                     std::uint32_t stackBase) noexcept {
+        // Reinitialization is fail-closed: a rejected new plan must never
+        // leave permissions from an earlier process active.
+        valid_ = false;
+        regions_ = {};
         std::array<CxiAccessRegion, 4U> candidate{};
         for (std::size_t i = 0U; i < plan.segments.size(); ++i) {
             const auto& s = plan.segments[i];
