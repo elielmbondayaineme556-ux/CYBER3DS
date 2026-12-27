@@ -30,7 +30,7 @@ struct ArmMemoryTransferResult {
 ArmMemoryTransferResult executeArmA32MemoryTransfer(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory) noexcept;
-// Experimental TCM-aware data path; caller supplies enabled TCM views.
+// CXI policy-checked A32 data path. Callers must opt in with a process policy.
 ArmMemoryTransferResult executeArmA32MemoryTransfer(
         std::uint32_t instructionWord, CpuTarget target,
         ArmCpuState& state, ArmMemoryBus& memory,
