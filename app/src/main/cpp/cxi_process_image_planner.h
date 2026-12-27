@@ -39,7 +39,7 @@ inline std::uint32_t readCxiPlanLe32(const std::uint8_t* p) noexcept {
 }
 
 // Metadata-only virtual layout validation. It allocates no memory and creates
-// no process. Compressed .code is rejected until a verified decoder exists.
+// no process. Compressed .code expansion is checked against segment metadata.
 inline CxiProcessPlanStatus planReadableCxiProcess(
         const CxiExecutableViews& executable,
         CxiProcessImagePlan& out) noexcept {
@@ -113,7 +113,8 @@ inline CxiProcessPlanStatus planReadableCxiProcess(
         if (!executable.code.read(footerOffset, footer.data(), footer.size()))
             return CxiProcessPlanStatus::kReadFailure;
         const std::uint32_t extra = readBackwardLzLe32(footer.data() + 4U);
-        if (extra > std::numeric_limits<std::uint32_t>::max() - executable.code.sizeBytes() ||
+        if (executable.code.sizeBytes() > std::numeric_limits<std::uint32_t>::max() ||
+            extra > std::numeric_limits<std::uint32_t>::max() - executable.code.sizeBytes() ||
             executable.code.sizeBytes() + extra != codeBytes)
             return CxiProcessPlanStatus::kCodeSizeMismatch;
     } else if (codeBytes != executable.code.sizeBytes()) {
