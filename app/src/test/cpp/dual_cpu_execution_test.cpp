@@ -476,4 +476,36 @@ int main() {
     assert(!mailboxState.pending(CpuId::Arm11).interCpuIrq);
     assert(!mailboxState.interCpuEvents.pendingFor(CpuId::Arm11));
 
+    // Reverse direction: an ARM11-originated mailbox event interrupts ARM9
+    // through the same bounded execution path, without interrupting ARM11.
+    std::array<std::uint8_t, 128> reverseMailboxArm9Bytes{};
+    std::array<std::uint8_t, 128> reverseMailboxArm11Bytes{};
+    ArmMemoryBus reverseMailboxArm9Memory(
+            reverseMailboxArm9Bytes.data(), reverseMailboxArm9Bytes.size());
+    ArmMemoryBus reverseMailboxArm11Memory(
+            reverseMailboxArm11Bytes.data(), reverseMailboxArm11Bytes.size());
+    assert(reverseMailboxArm9Memory.write32(24U, 0xE1A00000U)); // ARM9 IRQ vector
+    assert(reverseMailboxArm9Memory.write32(64U, 0xE0810002U));
+    assert(reverseMailboxArm11Memory.write32(0U, 0xE1A00000U));
+    DualCpuState reverseMailboxState{};
+    reverseMailboxState.arm9.cpsr = 0x1FU;
+    reverseMailboxState.arm9.registers[15] = 64U;
+    reverseMailboxState.arm11.cpsr = 0x1FU;
+    reverseMailboxState.arm11.registers[15] = 0U;
+    signalInterCpuEvent(reverseMailboxState, CpuId::Arm11);
+    DualCpuExecution reverseMailboxRunner(1U);
+    const auto reverseMailboxResult = reverseMailboxRunner.run(
+            reverseMailboxState, arm9Module, arm11Module,
+            reverseMailboxArm9Memory, reverseMailboxArm11Memory,
+            mailboxInputs, 2U);
+    assert(!reverseMailboxResult.stopped);
+    assert(reverseMailboxResult.slicesCompleted == 2U);
+    assert(reverseMailboxState.arm9.registers[15] == 24U);
+    assert(reverseMailboxState.pending(CpuId::Arm9).interCpuIrq);
+    assert(reverseMailboxState.interCpuEvents.pendingFor(CpuId::Arm9));
+    assert(reverseMailboxState.arm11.registers[15] == 4U);
+    assert(acknowledgeInterCpuEvent(reverseMailboxState, CpuId::Arm9));
+    assert(!reverseMailboxState.pending(CpuId::Arm9).interCpuIrq);
+    assert(!reverseMailboxState.interCpuEvents.pendingFor(CpuId::Arm9));
+
 }
