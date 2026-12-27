@@ -91,6 +91,18 @@ int main() {
                                       handleSvc, &calls);
         assert(blocked.run.status == CxiProcessRunStatus::kInvalidState);
         assert(!blocked.dispatchAttempted && calls == 0);
+        // The original yielded request can be dispatched explicitly once a handler exists.
+        assert(dispatchCxiSvc(pending, pendingBanks, pendingStep.run, handleSvc, &calls) ==
+               CxiSvcDispatchStatus::kOk);
+        assert(calls == 1 && pending.context.cpu.registers[0] == 42U);
+        assert(pending.lifecycle.state == CxiProcessLifecycleState::kRunning);
+        assert(pending.lifecycle.dispatchedServices == 1U);
+        auto resumed = stepCxiProcess(pending, mapped, pendingBanks, quiet, 4, 1, 0,
+                                     handleSvc, &calls);
+        assert(resumed.run.status == CxiProcessRunStatus::kBudgetReached);
+        assert(!resumed.dispatchAttempted && calls == 1);
+        assert(pending.context.cpu.registers[1] == 2U);
+        calls = 0;
     }
     // Exercise the integrated step on a separate process and memory image.
     auto stepped = active;
