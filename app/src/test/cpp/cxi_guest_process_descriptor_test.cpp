@@ -30,7 +30,7 @@ int main() {
     plan.segments[2] = CxiCodeSegment{0x00300000U, 1U, 0x100U, 0x1000U};
     plan.expandedCodeBytes = 0x280U;
     plan.bssSizeBytes = 0x200U;
-    plan.totalReservedBytes = 0x3200U;
+    plan.totalReservedBytes = 0x3000U;
     assert(makeCxiGuestProcessDescriptor(plan, descriptor) ==
            CxiGuestProcessDescriptorStatus::kReady);
     assert(descriptor.bssBytes == 0x200U);
