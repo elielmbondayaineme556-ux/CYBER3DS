@@ -170,6 +170,15 @@ int main() {
     const auto countBeforeExit = process.lifecycle.dispatchedServices;
     const auto callsBeforeExit = calls;
     const auto pcBeforeExit = process.context.cpu.registers[15];
+    // A stale ExitProcess request must not terminate the process.
+    auto staleExit = exitRun;
+    staleExit.execution.lastSvcRequest.arguments[0] ^= 1U;
+    assert(dispatchCxiSvc(process, exceptions, staleExit, handler, &calls) ==
+           CxiSvcDispatchStatus::kInvalidRequest);
+    assert(process.lifecycle.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(process.lifecycle.dispatchedServices == countBeforeExit);
+    assert(calls == callsBeforeExit);
+    // ExitProcess does not require a host callback.
     assert(dispatchCxiSvc(process, exceptions, exitRun, handler, &calls) == CxiSvcDispatchStatus::kOk);
     assert(calls == callsBeforeExit);
     assert(process.lifecycle.state == CxiProcessLifecycleState::kExited);
