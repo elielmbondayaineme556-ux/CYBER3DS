@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
         homebrewButton.setOnClickListener(view -> selectHomebrewFile());
         content.addView(homebrewButton);
         Button cxiButton = new Button(this);
-        cxiButton.setText("Préparer une partition CXI lisible");
+        cxiButton.setText("Préparer et tester l’exécution ARM11 CXI (limité)");
         cxiButton.setOnClickListener(view -> selectReadableCxiFile());
         content.addView(cxiButton);
         Button previewButton = new Button(this);
