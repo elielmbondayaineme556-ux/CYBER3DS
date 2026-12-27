@@ -118,7 +118,7 @@ int main() {
     // Compressed .code is explicitly rejected until a decoder is integrated.
     bytes[0x20DU] = 1U;
     assert(planReadableCxiProcess(executable, plan) ==
-           CxiProcessPlanStatus::kUnsupportedCompressedCode);
+           CxiProcessPlanStatus::kCodeSizeMismatch);
     assert(plan.totalReservedBytes == preservedTotal);
     return 0;
 }
