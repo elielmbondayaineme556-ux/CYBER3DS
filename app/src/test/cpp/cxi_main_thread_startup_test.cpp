@@ -82,6 +82,17 @@ int main() {
            CxiMainThreadStartupStatus::kReady);
     assert(priority == 0x3F);
 
+    // Reject the upper out-of-range value without changing the output.
+    aci[0x0FU] = 0x40U;
+    priority = -1;
+    assert(readCxiMainThreadPriority(exHeader, priority) ==
+           CxiMainThreadStartupStatus::kInvalidPriority);
+    assert(priority == -1);
+    assert(makeCxiMainThreadStartupInfo(process, exHeader, info) ==
+           CxiMainThreadStartupStatus::kInvalidPriority);
+    assert(info.priority == 0x2A);
+    assert(info.stackSizeBytes == 0x4000U);
+
     // A truncated ACI must not publish a priority.
     ExHeaderViews truncated{};
     truncated.accessControlInfo = BoundedReader(source, 0U, 0x0FU);
