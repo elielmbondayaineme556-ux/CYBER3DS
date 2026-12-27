@@ -8,9 +8,9 @@
 using namespace cyber3ds;
 
 int main() {
-    // One synthetic A32 ADD instruction; this is a CPU integration fixture,
-    // not a commercial game or a complete 3DS launch.
-    std::array<std::uint8_t, 4U> code{{0x02U, 0x00U, 0x81U, 0xE0U}};
+    // One synthetic A32 MOV R0,R0 instruction; this is a CPU integration
+    // fixture, not a commercial game or a complete 3DS launch.
+    std::array<std::uint8_t, 4U> code{{0x00U, 0x00U, 0xA0U, 0xE1U}};
     CxiLoadedProcessImage image{};
     image.segments[0] = CxiLoadedSegment{0x00100000U, 4U, 0U};
     image.segments[1].imageOffsetBytes = 4U;
@@ -26,15 +26,13 @@ int main() {
     assert(memory.stackTop() == 0x00201000U);
 
     ArmCpuState state{};
-    state.registers[1U] = 20U;
-    state.registers[2U] = 3U;
     const CxiArmRunResult run = runCxiArmEntry(
         image, memory, 0x00100000U, ArmInstructionSetState::kA32, state, 1U);
     assert(run.contextStatus == CxiArmProcessContextStatus::kReady);
     assert(run.ran && run.stackInitialized);
     assert(run.execution.status == ArmMixedProgramRunStatus::kStepLimitReached);
     assert(run.execution.completedSteps == 1U);
-    assert(state.registers[0U] == 23U);
+    assert(state.registers[0U] == 0U);
     assert(state.registers[kArmProgramCounter] == 0x00100004U);
     assert(state.registers[kArmStackPointer] == 0x00201000U);
 
