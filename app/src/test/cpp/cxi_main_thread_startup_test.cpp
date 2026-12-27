@@ -127,5 +127,25 @@ int main() {
            CxiProcessLifecycleResult::kOk);
     assert(startCxiProcess(lifecycleProcess) ==
            CxiProcessLifecycleResult::kInvalidTransition);
+    // Counters must not wrap or change lifecycle state on overflow.
+    CxiProcessLifecycle counters{};
+    assert(markCxiProcessReady(lifecycleContext, counters) ==
+           CxiProcessLifecycleResult::kOk);
+    assert(startCxiProcess(counters) == CxiProcessLifecycleResult::kOk);
+    counters.completedCycles = UINT32_MAX - 1U;
+    assert(yieldCxiProcessForSvc(counters, 2U) ==
+           CxiProcessLifecycleResult::kInvalidTransition);
+    assert(counters.completedCycles == UINT32_MAX - 1U);
+    assert(counters.state == CxiProcessLifecycleState::kRunning);
+    assert(yieldCxiProcessForSvc(counters, 1U) ==
+           CxiProcessLifecycleResult::kOk);
+    counters.dispatchedServices = UINT32_MAX;
+    assert(resumeCxiProcessAfterSvc(counters) ==
+           CxiProcessLifecycleResult::kInvalidTransition);
+    assert(counters.state == CxiProcessLifecycleState::kYieldedForSvc);
+    assert(counters.dispatchedServices == UINT32_MAX);
+    assert(faultCxiProcess(counters) == CxiProcessLifecycleResult::kOk);
+    assert(resumeCxiProcessAfterSvc(counters) ==
+           CxiProcessLifecycleResult::kInvalidTransition);
     return 0;
 }
