@@ -66,7 +66,15 @@ inline ArmInterruptRunResult runArmWithInterrupts(
                 interruptReturnAddress);
         result.lastStepStatus = step.status;
         result.lastSoftwareInterruptImmediate = step.softwareInterruptImmediate;
-        if (step.status == ArmInterruptStepStatus::kSoftwareInterruptTaken) {\n            result.svcCaptureStatus = captureArmSvcRequest(\n                    cpu, step.softwareInterruptImmediate, result.lastSvcRequest);\n            if (result.svcCaptureStatus != ArmSvcCaptureStatus::kOk) {\n                result.status = ArmInterruptRunStatus::kInvalidSvcContext;\n                return result;\n            }\n        }\n        if (step.status == ArmInterruptStepStatus::kStopped) {
+        if (step.status == ArmInterruptStepStatus::kSoftwareInterruptTaken) {
+            result.svcCaptureStatus = captureArmSvcRequest(
+                    cpu, step.softwareInterruptImmediate, result.lastSvcRequest);
+            if (result.svcCaptureStatus != ArmSvcCaptureStatus::kOk) {
+                result.status = ArmInterruptRunStatus::kInvalidSvcContext;
+                return result;
+            }
+        }
+        if (step.status == ArmInterruptStepStatus::kStopped) {
             result.status = ArmInterruptRunStatus::kStoppedOnError;
             return result;
         }
