@@ -23,6 +23,11 @@ public:
         return queueForReceiver(receiver).pop(value);
     }
 
+    // Inspect the next word without consuming it. Empty queues leave value unchanged.
+    bool peek(CpuId receiver, std::uint32_t& value) const noexcept {
+        return queueForReceiver(receiver).peek(value);
+    }
+
     bool emptyFor(CpuId receiver) const noexcept {
         return queueForReceiver(receiver).empty();
     }
@@ -59,6 +64,12 @@ private:
             value = data_[head_];
             head_ = (head_ + 1U) % kCapacity;
             --count_;
+            return true;
+        }
+
+        bool peek(std::uint32_t& value) const noexcept {
+            if (empty()) return false;
+            value = data_[head_];
             return true;
         }
 
