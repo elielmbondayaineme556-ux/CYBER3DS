@@ -76,6 +76,13 @@ int main() {
            ThreeDsxRelocationStatus::kApplied);
     assert(readLe32(code.data()) == bases.data + 4U);
 
+    // A one-past-end pointer to the complete data+BSS image is valid.
+    put32(bssFile, 56U, 0x0000200CU);
+    assert(loadThreeDsxSegments(bssFile.data(), bssFile.size(), bssBuffers) == ThreeDsxLoadStatus::kLoaded);
+    assert(applyThreeDsxRelocations(bssFile.data(), bssFile.size(), bssBuffers, bases) ==
+           ThreeDsxRelocationStatus::kApplied);
+    assert(readLe32(code.data()) == bases.data + 12U);
+
     auto badPatch = makeFile();
     put16(badPatch, 72U, 2U); // skip two words, patch one: outside 8-byte code segment
     std::array<std::uint8_t, 8> untouched{};
