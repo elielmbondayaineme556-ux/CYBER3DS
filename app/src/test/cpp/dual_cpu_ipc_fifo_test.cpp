@@ -1,4 +1,5 @@
 #include "dual_cpu_ipc_fifo.h"
+#include "ipc_notification.h"
 #include "dual_cpu_ipc_registers.h"
 
 #include <cassert>
@@ -117,5 +118,18 @@ int main() {
     assert(fifo.emptyFor(CpuId::Arm11));
     assert(!fifo.receive(CpuId::Arm9, value));
     assert(!fifo.receive(CpuId::Arm11, value));
+    // Level-sensitive receive notification prototype.
+    IpcNotification irq(fifo);
+    assert(!irq.receivePending(CpuId::Arm11));
+    assert(fifo.send(CpuId::Arm9, 11U));
+    assert(!irq.receivePending(CpuId::Arm11));
+    irq.setReceiveEnabled(CpuId::Arm11, true);
+    assert(irq.receivePending(CpuId::Arm11));
+    assert(!irq.receivePending(CpuId::Arm9));
+    assert(fifo.receive(CpuId::Arm11, value));
+    assert(!irq.receivePending(CpuId::Arm11));
+    assert(fifo.send(CpuId::Arm9, 12U));
+    irq.reset();
+    assert(!irq.receivePending(CpuId::Arm11));
     return 0;
 }
