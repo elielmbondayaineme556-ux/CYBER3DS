@@ -1,4 +1,5 @@
 #include "dual_cpu_ipc_fifo.h"
+#include "dual_cpu_ipc_registers.h"
 
 #include <cassert>
 #include <cstdint>
@@ -93,6 +94,20 @@ int main() {
     }
     assert(fifo.emptyFor(CpuId::Arm9));
     assert(fifo.emptyFor(CpuId::Arm11));
+
+    // Prototype register adapter: status, direction, and invalid access.
+    DualCpuIpcRegisters regs(fifo);
+    assert(regs.read32(CpuId::Arm9, regs.kStatus, value));
+    assert(value == regs.kReceiveEmpty);
+    assert(regs.write32(CpuId::Arm9, regs.kSend, 0xCAFEBABEU));
+    assert(regs.read32(CpuId::Arm11, regs.kStatus, value));
+    assert(value == 0U);
+    assert(!regs.write32(CpuId::Arm11, regs.kReceive, 0U));
+    assert(!regs.read32(CpuId::Arm11, regs.kSend, value));
+    assert(regs.read32(CpuId::Arm11, regs.kReceive, value));
+    assert(value == 0xCAFEBABEU);
+    assert(!regs.read32(CpuId::Arm11, regs.kReceive, value));
+    assert(value == 0xCAFEBABEU);
 
     // Reset clears both directions and permits fresh traffic.
     assert(fifo.send(CpuId::Arm9, 7U));
