@@ -107,5 +107,20 @@ int main() {
     assert(inspectThreeDsx(overlappingMetadata.data(), overlappingMetadata.size(), info) ==
            ThreeDsxStatus::kInvalidExtendedHeader);
 
+    // Synthetic container with the same segment sizes as a real-world 3DSX.
+    // No guest code or external assets are included.
+    std::vector<std::uint8_t> large(4528596U + 14016U, 0U);
+    large[0] = '3'; large[1] = 'D'; large[2] = 'S'; large[3] = 'X';
+    put16(large, 4U, 44U); put16(large, 6U, 8U);
+    put32(large, 16U, 2795468U); put32(large, 20U, 1659628U);
+    put32(large, 24U, 2876528U); put32(large, 28U, 2864628U);
+    put32(large, 32U, 4528596U); put32(large, 36U, 14016U);
+    put32(large, 40U, 4542612U); // end of file, no RomFS payload required by inspector
+    const std::uint32_t counts[] = {8446U, 45U, 5896U, 961U, 35U, 0U};
+    for (unsigned i = 0U; i < 6U; ++i) put32(large, 44U + i * 4U, counts[i]);
+    assert(inspectThreeDsx(large.data(), large.size(), info) == ThreeDsxStatus::kValid);
+    assert(info.dataSize == 11900U && info.bssSize == 2864628U);
+    assert(info.minimumFileSize == 4528596U);
+
     return 0;
 }
