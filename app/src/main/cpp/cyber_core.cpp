@@ -535,11 +535,17 @@ Java_com_nexora_cyber3ds_MainActivity_nativeTestDualCpu(JNIEnv* env, jobject) {
     const std::array<ArmInterruptLines, 1> quiet{};
     const DualCpuInterruptInputs inputs{quiet.data(), 1U, quiet.data(), 1U, 0U, 0U};
     DualCpuExecution runner(1U);
+    // A missing sample must not advance either CPU or lose the first slice.
+    const DualCpuInterruptInputs missing{nullptr, 0U, quiet.data(), 1U, 0U, 0U};
+    const auto rejected = runner.run(state, m9, m11, bus9, bus11, missing, 1U);
+    const bool retrySafe = rejected.stopped && rejected.slicesCompleted == 0U &&
+        rejected.arm9Cycles == 0U && rejected.arm11Cycles == 0U &&
+        state.arm9.registers[0] == 0U && state.arm11.registers[0] == 0U;
     const auto result = runner.run(state, m9, m11, bus9, bus11, inputs, 2U);
-    const bool ok = !result.stopped && result.slicesCompleted == 2U &&
+    const bool ok = retrySafe && !result.stopped && result.slicesCompleted == 2U &&
         result.arm9Cycles == 1U && result.arm11Cycles == 1U &&
         state.arm9.registers[0] == 12U && state.arm11.registers[0] == 23U;
     return env->NewStringUTF(ok
-        ? "Double CPU : test synthetique reussi (ARM9 et ARM11)."
+        ? "Double CPU : test synthetique reussi (ARM9, ARM11 et reprise)."
         : "Double CPU : test synthetique echoue.");
 }
