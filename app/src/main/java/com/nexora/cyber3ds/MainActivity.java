@@ -222,6 +222,10 @@ public class MainActivity extends Activity {
         content.removeView(homebrewButton);
         content.addView(homebrewButton, 2);
         homebrewButton.setText("Ouvrir un fichier 3DSX");
+        Button displayTestButton = new Button(this);
+        displayTestButton.setText("Tester l’affichage 3DSX intégré");
+        displayTestButton.setOnClickListener(view -> runBuiltInDisplayTest(displayTestButton));
+        content.addView(displayTestButton, content.indexOfChild(homebrewButton) + 1);
         TextView gameSupportNote = new TextView(this);
         gameSupportNote.setText("Pour le moment : homebrews 3DSX uniquement. Les jeux commerciaux CCI/CIA/CXI, dont Monster Hunter Generations, ne sont pas encore pris en charge.");
         gameSupportNote.setTextColor(0xffb8c8df);
@@ -335,6 +339,30 @@ public class MainActivity extends Activity {
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_TITLE, "Sélectionner une partition CXI lisible");
         startActivityForResult(intent, REQUEST_READABLE_CXI);
+    }
+
+    private void runBuiltInDisplayTest(Button button) {
+        if (!NATIVE_LIBRARY_LOADED) {
+            statusInfo.setText("Test indisponible : noyau natif non chargé.");
+            return;
+        }
+        button.setEnabled(false);
+        statusInfo.setText("Exécution du test synthétique intégré…");
+        diagnosticsExecutor.execute(() -> {
+            String report;
+            try {
+                report = nativeRunThreeDsx(DisplayTestFixture.build());
+            } catch (UnsatisfiedLinkError | RuntimeException error) {
+                report = "Test intégré impossible : " + error.getMessage();
+            }
+            final String result = report;
+            mainHandler.post(() -> {
+                if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                button.setEnabled(true);
+                statusInfo.setText(result);
+                showPrototypeFrame();
+            });
+        });
     }
 
     private void selectHomebrewFile() {
