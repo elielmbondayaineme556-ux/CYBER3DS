@@ -573,6 +573,21 @@ Java_com_nexora_cyber3ds_MainActivity_nativeTestDualCpu(JNIEnv* env, jobject) {
         exchangeOk = !exchangeRun.stopped && exchangeRun.slicesCompleted == 2U &&
             exchangeRun.arm9Cycles == 1U && exchangeRun.arm11Cycles == 1U &&
             exchange.arm11.registers[0] == 0x31415926U;
+        // Reverse direction on the next two scheduled slices. The ARM11
+        // stores at sharedBase+4; ARM9 reads it on its following slice.
+        exchange.arm11.registers[1] = 0x27182818U;
+        const bool reverseReady = bus11.write32(4U, 0xE5831004U) &&
+                                  bus9.write32(4U, 0xE1A00000U) &&
+                                  bus9.write32(8U, 0xE5930004U);
+        if (exchangeOk && reverseReady) {
+            const auto store = runner.run(exchange, m9, m11, bus9, bus11, inputs, 2U);
+            const auto load = runner.run(exchange, m9, m11, bus9, bus11, inputs, 1U);
+            exchangeOk = !store.stopped && !load.stopped &&
+                store.slicesCompleted == 2U && load.slicesCompleted == 1U &&
+                exchange.arm9.registers[0] == 0x27182818U;
+        } else {
+            exchangeOk = false;
+        }
     }
     return env->NewStringUTF(ok && exchangeOk
         ? "Double CPU : test synthetique reussi (ARM9, ARM11, reprise et echange memoire)."
