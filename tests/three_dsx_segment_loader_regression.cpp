@@ -15,7 +15,7 @@ int main() {
     using S = cyber3ds::ThreeDsxLoadStatus;
     assert(cyber3ds::loadThreeDsxSegments(file, sizeof(file)-1, b) == S::kInvalidFile);
     assert(code[0] == 9 && ro[0] == 9 && data[0] == 9);
-    b.dataCapacity = 7;
+    b.dataCapacity = 4;
     assert(cyber3ds::loadThreeDsxSegments(file, sizeof(file), b) == S::kInsufficientCapacity);
     assert(code[0] == 9 && ro[0] == 9 && data[0] == 9);
     b.dataCapacity = 8; b.readOnly = code + 1;
