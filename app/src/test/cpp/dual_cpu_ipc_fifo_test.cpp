@@ -1,5 +1,6 @@
 #include "dual_cpu_ipc_fifo.h"
 #include "ipc_notification.h"
+#include "ipc_interrupt_lines.h"
 #include "dual_cpu_ipc_registers.h"
 
 #include <cassert>
@@ -131,5 +132,19 @@ int main() {
     assert(fifo.send(CpuId::Arm9, 12U));
     irq.reset();
     assert(!irq.receivePending(CpuId::Arm11));
+    // Interrupt lines reflect notification level independently for each CPU.
+    IpcInterruptLines lines(irq);
+    assert(!lines.asserted(CpuId::Arm11));
+    irq.setReceiveEnabled(CpuId::Arm11, true);
+    assert(lines.asserted(CpuId::Arm11)); // queued message survives IRQ reset
+    assert(!lines.asserted(CpuId::Arm9));
+    assert(fifo.receive(CpuId::Arm11, value));
+    assert(!lines.asserted(CpuId::Arm11));
+    assert(fifo.send(CpuId::Arm11, 42U));
+    irq.setReceiveEnabled(CpuId::Arm9, true);
+    assert(lines.asserted(CpuId::Arm9));
+    irq.setReceiveEnabled(CpuId::Arm9, false);
+    assert(!lines.asserted(CpuId::Arm9));
+    assert(!fifo.emptyFor(CpuId::Arm9)); // masking does not discard data
     return 0;
 }
