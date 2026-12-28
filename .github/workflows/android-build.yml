@@ -1935,6 +1935,16 @@ jobs:
             -o /tmp/cyber3ds-dual-cpu-ipc-fifo-test
           /tmp/cyber3ds-dual-cpu-ipc-fifo-test
 
+      - name: Test experimental IPC bus routing
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Iapp/src/main/cpp \
+            app/src/main/cpp/arm_memory_bus.cpp \
+            app/src/main/cpp/input_port.cpp \
+            app/src/test/cpp/ipc_bus_view_test.cpp \
+            -o /tmp/cyber3ds-ipc-bus-test
+          /tmp/cyber3ds-ipc-bus-test
+
       - name: Build debug APK
         run: gradle assembleDebug
 
