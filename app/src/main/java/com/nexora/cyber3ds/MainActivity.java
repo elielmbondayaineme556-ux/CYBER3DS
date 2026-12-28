@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
 
     private native int[] nativePreview(int screen);
     private native int[] nativeDualScreenPreview();
+    private native int[] nativePrototypeFrame();
     private native void nativeUpdateTouch(int x, int y, boolean pressed);
     private native String nativeGetTouchStatus();
     private native void nativeUpdateButtons(int mask);
@@ -378,10 +379,32 @@ public class MainActivity extends Activity {
             }
             final String result = report;
             mainHandler.post(() -> {
-                if (!isFinishing() && (Build.VERSION.SDK_INT < 17 || !isDestroyed()))
+                if (!isFinishing() && (Build.VERSION.SDK_INT < 17 || !isDestroyed())) {
                     statusInfo.setText(result);
+                    if (!isCxi) showPrototypeFrame();
+                }
             });
         });
+    }
+
+    // Display the last synthetic service frame, not a 3DS GPU render.
+    private void showPrototypeFrame() {
+        try {
+            int[] pixels = nativePrototypeFrame();
+            if (pixels == null || pixels.length != 400 * 480) return;
+            android.widget.ImageView image = new android.widget.ImageView(this);
+            image.setAdjustViewBounds(true);
+            image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            image.setImageBitmap(android.graphics.Bitmap.createBitmap(
+                    pixels, 400, 480, android.graphics.Bitmap.Config.ARGB_8888));
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Affichage synthétique 3DSX")
+                    .setView(image)
+                    .setPositiveButton("Fermer", null)
+                    .show();
+        } catch (UnsatisfiedLinkError | OutOfMemoryError error) {
+            statusInfo.setText(statusInfo.getText() + "\\nAperçu synthétique indisponible.");
+        }
     }
 
     @Override
