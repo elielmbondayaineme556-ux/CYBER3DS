@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private native String nativePrepareReadableCxi(byte[] fileBytes);
     private native String nativeGetEngineVersion();
     private native String nativeGetCoreStatus();
+    private native String nativeTestDualCpu();
     private native String nativeGetMemoryStatus();
     private native boolean nativeStartAudioTestTone();
     private native int nativeReadAudio(short[] output);
@@ -226,6 +227,25 @@ public class MainActivity extends Activity {
         displayTestButton.setText("Tester l’affichage 3DSX intégré");
         displayTestButton.setOnClickListener(view -> runBuiltInDisplayTest(displayTestButton));
         content.addView(displayTestButton, content.indexOfChild(homebrewButton) + 1);
+        Button dualCpuTestButton = new Button(this);
+        dualCpuTestButton.setText("Tester ARM9 / ARM11");
+        dualCpuTestButton.setOnClickListener(view -> {
+            if (!NATIVE_LIBRARY_LOADED) {
+                statusInfo.setText("Bibliothèque native indisponible.");
+                return;
+            }
+            dualCpuTestButton.setEnabled(false);
+            diagnosticsExecutor.execute(() -> {
+                String result = nativeTestDualCpu();
+                mainHandler.post(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        statusInfo.setText(result);
+                        dualCpuTestButton.setEnabled(true);
+                    }
+                });
+            });
+        });
+        content.addView(dualCpuTestButton, content.indexOfChild(displayTestButton) + 1);
         TextView gameSupportNote = new TextView(this);
         gameSupportNote.setText("Pour le moment : homebrews 3DSX uniquement. Les jeux commerciaux CCI/CIA/CXI, dont Monster Hunter Generations, ne sont pas encore pris en charge.");
         gameSupportNote.setTextColor(0xffb8c8df);
