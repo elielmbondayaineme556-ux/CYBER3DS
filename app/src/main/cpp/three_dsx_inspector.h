@@ -75,6 +75,10 @@ inline ThreeDsxStatus inspectThreeDsx(
     info.readOnlySize = readLe32(bytes + 20U);
     info.dataSize = readLe32(bytes + 24U);
     info.bssSize = readLe32(bytes + 28U);
+    // The 3DSX data segment size includes its zero-initialized BSS tail.
+    // Internally dataSize denotes only the bytes stored in the file.
+    if (info.bssSize > info.dataSize) return ThreeDsxStatus::kInvalidSegmentSizes;
+    info.dataSize -= info.bssSize;
 
     if (info.headerSize < 32U || info.headerSize > length ||
         (info.headerSize > 32U && info.headerSize < 44U))
