@@ -11,6 +11,10 @@ CYBER3DS est un prototype expérimental d'émulateur Nintendo 3DS pour Android.
 - [Historique des commits](https://github.com/elielmbondayaineme556-ux/CYBER3DS/commits/cyber3ds-1.04.0-tcm-boundaries)
 - [Actions CI](https://github.com/elielmbondayaineme556-ux/CYBER3DS/actions)
 
+## Test synthétique des deux écrans
+
+Le bouton « Tester l’affichage 3DSX intégré » lance un programme synthétique intégré au prototype. Il sert à vérifier le chemin d’exécution et l’affichage de formes sur les deux écrans virtuels. Ce test ne valide pas le GPU PICA200 ni la compatibilité des jeux commerciaux. La disponibilité du nouvel APK dépend de la réussite de la compilation Android.
+
 ## Test rapide disponible dans l'application
 
 L'écran d'accueil propose déjà **« Ouvrir un fichier 3DSX »**. Cette voie sert à faire un premier essai technique avec un homebrew 3DSX légal et compatible :
