@@ -156,8 +156,9 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         const cyber3ds::ThreeDsxSegmentBuffers buffers{
             code.data(), code.size(), readOnly.data(), readOnly.size(),
             data.data(), data.size()};
+        cyber3ds::ThreeDsxRelocationDiagnostic relocationDiagnostic{};
         const auto prepared = cyber3ds::prepareThreeDsxImage(
-                bytes, static_cast<std::size_t>(length), buffers, bases, info);
+                bytes, static_cast<std::size_t>(length), buffers, bases, info, &relocationDiagnostic);
         env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
         bytesReleased = true;
         if (prepared.status != cyber3ds::ThreeDsxPrepareStatus::kReady) {
@@ -165,6 +166,13 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                     + std::to_string(static_cast<unsigned int>(prepared.loadStatus))
                     + ", relocalisation="
                     + std::to_string(static_cast<unsigned int>(prepared.relocationStatus))
+                    + ", segment=" + std::to_string(relocationDiagnostic.segment)
+                    + ", mot=" + std::to_string(relocationDiagnostic.word)
+                    + ", valeur=" + std::to_string(relocationDiagnostic.raw)
+                    + ", cible=" + std::to_string(relocationDiagnostic.imageOffset)
+                    + ", tailles=" + std::to_string(info.codeSize) + "/"
+                    + std::to_string(info.readOnlySize) + "/"
+                    + std::to_string(info.dataSize) + "/" + std::to_string(info.bssSize)
                     + ". Aucun code invité exécuté.";
             return env->NewStringUTF(message.c_str());
         }
