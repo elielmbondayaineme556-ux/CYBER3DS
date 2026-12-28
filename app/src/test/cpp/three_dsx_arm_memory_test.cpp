@@ -28,7 +28,7 @@ static std::vector<std::uint8_t> makeExecutableImage() {
     put16(file, 6U, 8U);
     put32(file, 16U, 8U);
     put32(file, 20U, 4U);
-    put32(file, 24U, 4U);
+    put32(file, 24U, 8U);
     put32(file, 28U, 4U);
     put32(file, 56U, 0xE3A0002AU); // MOV r0, #42
     put32(file, 60U, 0xE2801001U); // ADD r1, r0, #1
