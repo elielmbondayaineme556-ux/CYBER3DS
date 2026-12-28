@@ -619,4 +619,42 @@ int main() {
     std::uint32_t levelWord = 0U;
     assert(levelFifo.receive(CpuId::Arm11, levelWord) && levelWord == 42U);
     assert(!levelLines.asserted(CpuId::Arm11));
+
+    // Both inboxes can assert IRQ independently; draining one must not
+    // deassert the other CPU's interrupt line.
+    std::array<std::uint8_t, 128> both9Bytes{};
+    std::array<std::uint8_t, 128> both11Bytes{};
+    ArmMemoryBus both9(both9Bytes.data(), both9Bytes.size());
+    ArmMemoryBus both11(both11Bytes.data(), both11Bytes.size());
+    assert(both9.write32(24U, 0xE1A00000U));
+    assert(both11.write32(24U, 0xE1A00000U));
+    assert(both9.write32(64U, 0xE1A00000U));
+    assert(both11.write32(64U, 0xE1A00000U));
+    DualCpuState bothState{};
+    bothState.arm9.cpsr = 0x1FU;
+    bothState.arm11.cpsr = 0x1FU;
+    bothState.arm9.registers[15] = 64U;
+    bothState.arm11.registers[15] = 64U;
+    DualCpuIpcFifo bothFifo{};
+    IpcNotification bothNotification(bothFifo);
+    IpcInterruptLines bothLines(bothNotification);
+    bothNotification.setReceiveEnabled(CpuId::Arm9, true);
+    bothNotification.setReceiveEnabled(CpuId::Arm11, true);
+    assert(bothFifo.send(CpuId::Arm9, 11U));
+    assert(bothFifo.send(CpuId::Arm11, 9U));
+    DualCpuInterruptInputs bothInputs{mailboxQuietLines.data(), 2U,
+            mailboxQuietLines.data(), 2U, 0U, 0U};
+    bothInputs.ipc = &bothLines;
+    DualCpuExecution bothRunner(1U);
+    const auto bothRun = bothRunner.run(bothState, arm9Module, arm11Module,
+            both9, both11, bothInputs, 2U);
+    assert(!bothRun.stopped && bothRun.slicesCompleted == 2U);
+    assert(bothState.arm9.registers[15] == 24U);
+    assert(bothState.arm11.registers[15] == 24U);
+    std::uint32_t bothWord = 0U;
+    assert(bothFifo.receive(CpuId::Arm9, bothWord) && bothWord == 9U);
+    assert(!bothLines.asserted(CpuId::Arm9));
+    assert(bothLines.asserted(CpuId::Arm11));
+    assert(bothFifo.receive(CpuId::Arm11, bothWord) && bothWord == 11U);
+    assert(!bothLines.asserted(CpuId::Arm11));
 }
