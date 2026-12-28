@@ -657,4 +657,24 @@ int main() {
     assert(bidirectionalIpcLines.asserted(CpuId::Arm11));
     assert(bothFifo.receive(CpuId::Arm11, bothWord) && bothWord == 11U);
     assert(!bidirectionalIpcLines.asserted(CpuId::Arm11));
+
+    // Saturating one direction must not block or clear the opposite inbox.
+    DualCpuState independentFifoState{};
+    for (std::uint32_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(sendInterCpuMessage(independentFifoState, CpuId::Arm9, i));
+    }
+    assert(!sendInterCpuMessage(independentFifoState, CpuId::Arm9, 99U));
+    assert(sendInterCpuMessage(independentFifoState, CpuId::Arm11, 123U));
+    assert(independentFifoState.pending(CpuId::Arm9).interCpuIrq);
+    assert(independentFifoState.pending(CpuId::Arm11).interCpuIrq);
+    std::uint32_t independentWord = 0U;
+    assert(receiveInterCpuMessage(independentFifoState, CpuId::Arm9, independentWord));
+    assert(independentWord == 123U);
+    assert(!independentFifoState.pending(CpuId::Arm9).interCpuIrq);
+    assert(independentFifoState.pending(CpuId::Arm11).interCpuIrq);
+    for (std::uint32_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(receiveInterCpuMessage(independentFifoState, CpuId::Arm11, independentWord));
+        assert(independentWord == i);
+    }
+    assert(!independentFifoState.pending(CpuId::Arm11).interCpuIrq);
 }
