@@ -521,6 +521,18 @@ Java_com_nexora_cyber3ds_MainActivity_nativeTestDualCpu(JNIEnv* env, jobject) {
     using namespace cyber3ds;
     std::array<std::uint8_t, 128> a{}, b{};
     ArmMemoryBus bus9(a.data(), a.size()), bus11(b.data(), b.size());
+    // Prototype shared RAM: both bus views refer to the same backing storage.
+    // This is not a retail 3DS address map.
+    std::array<std::uint8_t, 64> shared{};
+    constexpr std::uint32_t sharedBase = 0x1000U;
+    std::uint32_t observed = 0U;
+    if (!bus9.mapBank(shared.data(), shared.size(), sharedBase, true, false) ||
+        !bus11.mapBank(shared.data(), shared.size(), sharedBase, true, false) ||
+        !bus9.write32(sharedBase, 0x12345678U) ||
+        !bus11.read32(sharedBase, observed) || observed != 0x12345678U ||
+        !bus11.write32(sharedBase + 4U, 0xABCDEF01U) ||
+        !bus9.read32(sharedBase + 4U, observed) || observed != 0xABCDEF01U)
+        return env->NewStringUTF("Double CPU : test de memoire partagee echoue.");
     CpuModule m9, m11;
     DualCpuState state{};
     state.arm9.cpsr = 0x1FU;
@@ -546,6 +558,6 @@ Java_com_nexora_cyber3ds_MainActivity_nativeTestDualCpu(JNIEnv* env, jobject) {
         result.arm9Cycles == 1U && result.arm11Cycles == 1U &&
         state.arm9.registers[0] == 12U && state.arm11.registers[0] == 23U;
     return env->NewStringUTF(ok
-        ? "Double CPU : test synthetique reussi (ARM9, ARM11 et reprise)."
+        ? "Double CPU : test synthetique reussi (ARM9, ARM11, reprise et memoire partagee)."
         : "Double CPU : test synthetique echoue.");
 }
