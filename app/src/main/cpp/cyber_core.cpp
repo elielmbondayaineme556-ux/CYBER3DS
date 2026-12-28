@@ -331,12 +331,12 @@ Java_com_nexora_cyber3ds_MainActivity_nativePrepareReadableCxi(JNIEnv* env, jobj
                     + std::to_string(static_cast<unsigned int>(run.run.status)) + ").";
         }
         const std::string message =
-                "Partition CXI lisible préparée avec succès.\\n"
+                "Partition CXI lisible préparée avec succès.\n"
                 "Code décompressé : " + std::to_string(prepared.image.codeBytes)
-                + " octets\\nBSS initialisé : "
+                + " octets\nBSS initialisé : "
                 + std::to_string(prepared.image.bssBytes)
-                + " octets\\nSegments validés : 3\\n"
-                + executionReport + "\\n"
+                + " octets\nSegments validés : 3\n"
+                + executionReport + "\n"
                   "Prototype limité : pas de noyau, services 3DS complets, "
                   "déchiffrement ni rendu de jeu.";
         return env->NewStringUTF(message.c_str());
