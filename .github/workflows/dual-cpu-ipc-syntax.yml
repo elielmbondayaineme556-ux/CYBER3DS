@@ -1,9 +1,11 @@
 name: Dual CPU IPC test syntax
 on: [push, pull_request]
 jobs:
-  syntax:
+  regression:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check dual CPU test compilation
-        run: g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -I app/src/main/cpp app/src/test/cpp/dual_cpu_execution_test.cpp
+      - name: Compile and link dual CPU regression
+        run: g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/dual_cpu_execution_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp -o /tmp/dual_cpu_execution_test
+      - name: Run dual CPU regression
+        run: /tmp/dual_cpu_execution_test
