@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cpu_module.h"
+#include "ipc_interrupt_lines.h"
 #include "dual_cpu_state.h"
 #include "arm_interrupt_program_run.h"
 #include "arm_memory_bus.h"
@@ -16,6 +17,8 @@ struct DualCpuInterruptInputs {
     std::uint32_t arm11Count;
     std::uint32_t arm9VectorBase;
     std::uint32_t arm11VectorBase;
+    // Optional level-sensitive IPC source; caller owns its lifetime.
+    const IpcInterruptLines* ipc{nullptr};
 };
 
 struct DualCpuExecutionResult {
@@ -87,7 +90,8 @@ public:
             for (std::uint32_t cycle = 0U; cycle < slice.ticks; ++cycle) {
                 ArmInterruptLines merged = samples[sampleOffset + cycle];
                 const auto& pending = state.pending(slice.cpu);
-                merged.irq = merged.irq || pending.irq || pending.interCpuIrq;
+                merged.irq = merged.irq || pending.irq || pending.interCpuIrq ||
+                        (inputs.ipc && inputs.ipc->asserted(slice.cpu));
                 merged.fiq = merged.fiq || pending.fiq;
                 const auto& cpu = state.cpu(slice.cpu);
                 const bool takeFiq = merged.fiq && !(cpu.cpsr & 0x40U);
