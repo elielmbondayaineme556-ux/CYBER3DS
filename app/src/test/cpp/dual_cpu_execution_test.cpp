@@ -677,4 +677,32 @@ int main() {
         assert(independentWord == i);
     }
     assert(!independentFifoState.pending(CpuId::Arm11).interCpuIrq);
+    // Both directions can be full simultaneously. Freeing one slot must
+    // permit a new message only in that direction, preserving FIFO order.
+    DualCpuState fullBoth{};
+    for (std::uint32_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(sendInterCpuMessage(fullBoth, CpuId::Arm9, 100U + i));
+        assert(sendInterCpuMessage(fullBoth, CpuId::Arm11, 200U + i));
+    }
+    assert(!sendInterCpuMessage(fullBoth, CpuId::Arm9, 999U));
+    assert(!sendInterCpuMessage(fullBoth, CpuId::Arm11, 999U));
+    std::uint32_t fullWord = 0U;
+    assert(receiveInterCpuMessage(fullBoth, CpuId::Arm11, fullWord));
+    assert(fullWord == 100U);
+    assert(sendInterCpuMessage(fullBoth, CpuId::Arm9, 999U));
+    assert(!sendInterCpuMessage(fullBoth, CpuId::Arm11, 999U));
+    for (std::uint32_t i = 1U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(receiveInterCpuMessage(fullBoth, CpuId::Arm11, fullWord));
+        assert(fullWord == 100U + i);
+    }
+    assert(receiveInterCpuMessage(fullBoth, CpuId::Arm11, fullWord));
+    assert(fullWord == 999U);
+    assert(!fullBoth.pending(CpuId::Arm11).interCpuIrq);
+    assert(fullBoth.pending(CpuId::Arm9).interCpuIrq);
+    for (std::uint32_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(receiveInterCpuMessage(fullBoth, CpuId::Arm9, fullWord));
+        assert(fullWord == 200U + i);
+    }
+    assert(!fullBoth.pending(CpuId::Arm9).interCpuIrq);
+
 }
