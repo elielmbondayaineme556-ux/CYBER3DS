@@ -14,6 +14,7 @@
 #include "three_dsx_process_session.h"
 #include "three_dsx_service_session.h"
 #include "prototype_display_service.h"
+#include "dual_screen_display.h"
 #include "cxi_image_preparation.h"
 #include "cxi_process_step.h"
 #include "arm_interrupt_program_run.h"
