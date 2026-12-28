@@ -1,4 +1,5 @@
 #include "dual_cpu_execution.h"
+#include "ipc_interrupt_lines.h"
 #include "arm_memory_transfer.h"
 #include <array>
 #include <cassert>
@@ -593,4 +594,29 @@ int main() {
     }
     assert(saturatedFifoState.ipcFifo.emptyFor(CpuId::Arm11));
 
+    // Optional external IPC level: masked IRQ remains pending until unmasked.
+    DualCpuState levelState{};
+    levelState.arm9.cpsr = 0x1FU;
+    levelState.arm11.cpsr = 0x1FU | 0x80U;
+    levelState.arm9.registers[15] = 0U;
+    levelState.arm11.registers[15] = 0U;
+    DualCpuIpcFifo levelFifo{};
+    IpcNotification levelNotification(levelFifo);
+    IpcInterruptLines levelLines(levelNotification);
+    levelNotification.setReceiveEnabled(CpuId::Arm11, true);
+    assert(levelFifo.send(CpuId::Arm9, 42U));
+    DualCpuInterruptInputs levelInputs{lines.data(), 2U, lines.data(), 2U, 0U, 0U};
+    levelInputs.ipc = &levelLines;
+    DualCpuExecution levelRunner(1U);
+    auto masked = levelRunner.run(levelState, arm9Module, arm11Module,
+            arm9Memory, arm11Memory, levelInputs, 2U);
+    assert(!masked.stopped && levelState.arm11.registers[15] == 4U);
+    assert(levelLines.asserted(CpuId::Arm11));
+    levelState.arm11.cpsr &= ~0x80U;
+    auto unmasked = levelRunner.run(levelState, arm9Module, arm11Module,
+            arm9Memory, arm11Memory, levelInputs, 2U);
+    assert(!unmasked.stopped && levelState.arm11.registers[15] == 24U);
+    std::uint32_t levelWord = 0U;
+    assert(levelFifo.receive(CpuId::Arm11, levelWord) && levelWord == 42U);
+    assert(!levelLines.asserted(CpuId::Arm11));
 }
