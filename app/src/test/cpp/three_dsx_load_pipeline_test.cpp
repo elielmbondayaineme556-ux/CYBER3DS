@@ -34,7 +34,7 @@ static std::vector<std::uint8_t> makeHomebrewImage() {
     put16(file, 6U, 8U);
     put32(file, 16U, 8U);
     put32(file, 20U, 4U);
-    put32(file, 24U, 4U);
+    put32(file, 24U, 8U);
     put32(file, 28U, 4U);
 
     // Segment payload starts at 56. These two code words reference
