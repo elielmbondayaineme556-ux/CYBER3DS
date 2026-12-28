@@ -637,14 +637,14 @@ int main() {
     bothState.arm11.registers[15] = 64U;
     DualCpuIpcFifo bothFifo{};
     IpcNotification bothNotification(bothFifo);
-    IpcInterruptLines bothLines(bothNotification);
+    IpcInterruptLines bidirectionalIpcLines(bothNotification);
     bothNotification.setReceiveEnabled(CpuId::Arm9, true);
     bothNotification.setReceiveEnabled(CpuId::Arm11, true);
     assert(bothFifo.send(CpuId::Arm9, 11U));
     assert(bothFifo.send(CpuId::Arm11, 9U));
     DualCpuInterruptInputs bothInputs{mailboxQuietLines.data(), 2U,
             mailboxQuietLines.data(), 2U, 0U, 0U};
-    bothInputs.ipc = &bothLines;
+    bothInputs.ipc = &bidirectionalIpcLines;
     DualCpuExecution bothRunner(1U);
     const auto bothRun = bothRunner.run(bothState, arm9Module, arm11Module,
             both9, both11, bothInputs, 2U);
@@ -653,8 +653,8 @@ int main() {
     assert(bothState.arm11.registers[15] == 24U);
     std::uint32_t bothWord = 0U;
     assert(bothFifo.receive(CpuId::Arm9, bothWord) && bothWord == 9U);
-    assert(!bothLines.asserted(CpuId::Arm9));
-    assert(bothLines.asserted(CpuId::Arm11));
+    assert(!bidirectionalIpcLines.asserted(CpuId::Arm9));
+    assert(bidirectionalIpcLines.asserted(CpuId::Arm11));
     assert(bothFifo.receive(CpuId::Arm11, bothWord) && bothWord == 11U);
-    assert(!bothLines.asserted(CpuId::Arm11));
+    assert(!bidirectionalIpcLines.asserted(CpuId::Arm11));
 }
