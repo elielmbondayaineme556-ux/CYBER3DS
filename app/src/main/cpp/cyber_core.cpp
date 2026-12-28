@@ -12,6 +12,8 @@
 #include <jni.h>
 #include "three_dsx_inspector.h"
 #include "three_dsx_process_session.h"
+#include "three_dsx_service_session.h"
+#include "prototype_display_service.h"
 #include "cxi_image_preparation.h"
 #include "cxi_process_step.h"
 #include "arm_interrupt_program_run.h"
@@ -165,26 +167,39 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                 cyber3ds::kArmMaximumInterruptRunCycles> quietSamples{};
         cyber3ds::ArmCpuState cpu{};
         cyber3ds::ArmExceptionContext exceptions{};
-        const auto process = cyber3ds::runThreeDsxProcessUntilSvc(
-                info, buffers, bases, 0U, cyber3ds::ArmInstructionSetState::kA32,
+        // Per-run synthetic display surfaces. These are not a 3DS GPU.
+        std::vector<std::uint8_t> topPixels(400U * 240U * 4U, 0U);
+        std::vector<std::uint8_t> bottomPixels(320U * 240U * 4U, 0U);
+        cyber3ds::Framebuffer top, bottom;
+        if (!top.bind(topPixels.data(), topPixels.size(), 400U, 240U, 1600U) ||
+            !bottom.bind(bottomPixels.data(), bottomPixels.size(), 320U, 240U, 1280U))
+            return env->NewStringUTF("Surfaces prototype indisponibles.");
+        cyber3ds::PrototypeDisplayService display{&top, &bottom};
+        cyber3ds::PrototypeServiceBridge<4U, 64U> bridge;
+        if (bridge.registry().registerService("disp:sim",
+                &cyber3ds::PrototypeDisplayService::fill, &display) !=
+                cyber3ds::ServiceDispatchStatus::kDispatched)
+            return env->NewStringUTF("Enregistrement du service prototype impossible.");
+        cyber3ds::GuestServiceAdapter<4U, 64U> adapter(bridge);
+        const auto run = cyber3ds::runPrototypeThreeDsxWithServices(
+                info, buffers, bases, &stack, 0U, cyber3ds::ArmInstructionSetState::kA32,
                 cpu, exceptions, quietSamples.data(), quietSamples.size(),
-                cyber3ds::kArmMaximumInterruptRunCycles, 0U, &stack);
-        const auto& execution = process.session.execution;
-        const char* outcome = process.status == cyber3ds::ThreeDsProcessStatus::kExited
+                cyber3ds::kArmMaximumInterruptRunCycles, 0U, adapter);
+        const char* outcome = run.status == cyber3ds::PrototypeServiceRunStatus::kProcessExited
                 ? "SVC ExitProcess reçu"
-                : process.status == cyber3ds::ThreeDsProcessStatus::kUnhandledSvc
+                : run.status == cyber3ds::PrototypeServiceRunStatus::kUnhandledSvc
                 ? "SVC non pris en charge : arrêt protégé"
-                : process.session.status == cyber3ds::ThreeDsxSessionStatus::kBudgetReached
-                ? "Budget d’instructions atteint"
-                : "Arrêt sur instruction ou accès mémoire non pris en charge";
-        const std::string message = std::string("Préparation et exécution ARM prototype terminées.\n")
-                + outcome + "\nInstructions exécutées : "
-                + std::to_string(execution.executedInstructions)
-                + "\nCycles : " + std::to_string(execution.completedCycles)
-                + "\nPC : " + cyber3ds::formatGuestAddress(cpu.registers[cyber3ds::kArmProgramCounter])
-                + "\nR0 : " + std::to_string(cpu.registers[0])
-                + "\nLimite : 4096 cycles. Entrée A32 à l’offset 0. "
-                  "Services 3DS complets et affichage du jeu non implémentés.";
+                : run.status == cyber3ds::PrototypeServiceRunStatus::kBudgetReached
+                ? "Budget de cycles atteint"
+                : run.status == cyber3ds::PrototypeServiceRunStatus::kServiceRejected
+                ? "Service prototype refusé"
+                : "Arrêt protégé du prototype";
+        const std::string message = std::string("Exécution ARM prototype terminée.\\n")
+                + outcome + "\\nInstructions : " + std::to_string(run.executedInstructions)
+                + "\\nCycles : " + std::to_string(run.completedCycles)
+                + "\\nServices synthétiques : " + std::to_string(run.dispatchedServices)
+                + "\\nPC : " + cyber3ds::formatGuestAddress(cpu.registers[cyber3ds::kArmProgramCounter])
+                + "\\nSurfaces de test internes ; affichage du jeu non intégré.";
         return env->NewStringUTF(message.c_str());
     } catch (const std::bad_alloc&) {
         if (!bytesReleased) env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
