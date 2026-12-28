@@ -14,6 +14,18 @@ int main() {
     assert(!fifo.receive(CpuId::Arm9, value));
     assert(value == 0xFFFFFFFFU);
 
+    // Peek must not consume data or change the output on an empty queue.
+    assert(!fifo.peek(CpuId::Arm11, value));
+    assert(value == 0xFFFFFFFFU);
+    assert(fifo.send(CpuId::Arm9, 0x12345678U));
+    assert(fifo.peek(CpuId::Arm11, value));
+    assert(value == 0x12345678U);
+    assert(fifo.peek(CpuId::Arm11, value));
+    assert(fifo.sizeFor(CpuId::Arm11) == 1U);
+    assert(fifo.receive(CpuId::Arm11, value));
+    assert(value == 0x12345678U);
+    assert(fifo.emptyFor(CpuId::Arm11));
+
     // ARM9 -> ARM11 preserves FIFO order.
     assert(fifo.send(CpuId::Arm9, 0x11223344U));
     assert(fifo.send(CpuId::Arm9, 0xAABBCCDDU));
