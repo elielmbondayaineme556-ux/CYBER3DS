@@ -61,6 +61,21 @@ int main() {
     // Relative target data address - address of the second code word.
     assert(readLe32(code.data() + 4U) == 0x00001FFCU);
 
+    // A pointer into the zero-initialized BSS is a valid relocation target.
+    auto bssFile = makeFile();
+    put32(bssFile, 24U, 12U); // four initialized bytes plus eight BSS bytes
+    put32(bssFile, 28U, 8U);
+    put32(bssFile, 56U, 0x00002004U);
+    std::array<std::uint8_t, 12> bssData{};
+    ThreeDsxSegmentBuffers bssBuffers{
+        code.data(), code.size(), rodata.data(), rodata.size(),
+        bssData.data(), bssData.size()
+    };
+    assert(loadThreeDsxSegments(bssFile.data(), bssFile.size(), bssBuffers) == ThreeDsxLoadStatus::kLoaded);
+    assert(applyThreeDsxRelocations(bssFile.data(), bssFile.size(), bssBuffers, bases) ==
+           ThreeDsxRelocationStatus::kApplied);
+    assert(readLe32(code.data()) == bases.data + 4U);
+
     auto badPatch = makeFile();
     put16(badPatch, 72U, 2U); // skip two words, patch one: outside 8-byte code segment
     std::array<std::uint8_t, 8> untouched{};
