@@ -6,6 +6,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile and link dual CPU regression
-        run: g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/dual_cpu_execution_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp -o /tmp/dual_cpu_execution_test
+        run: g++ -std=c++17 -Wall -Wextra -Werror -I app/src/main/cpp app/src/test/cpp/dual_cpu_execution_test.cpp app/src/main/cpp/arm_*.cpp app/src/main/cpp/cpu_module*.cpp app/src/main/cpp/input_port.cpp -o /tmp/dual_cpu_execution_test
       - name: Run dual CPU regression
         run: /tmp/dual_cpu_execution_test
