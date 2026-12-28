@@ -5,6 +5,7 @@
 #include "input_snapshot.h"
 #include "audio_pcm_queue.h"
 #include <string>
+#include <cstdio>
 #include <cmath>
 #include <algorithm>
 #include <mutex>
@@ -19,6 +20,11 @@
 #include <new>
 namespace cyber3ds {
 namespace {
+std::string formatGuestAddress(std::uint32_t address) {
+    char buffer[11];
+    std::snprintf(buffer, sizeof(buffer), "0x%08X", static_cast<unsigned int>(address));
+    return buffer;
+}
 constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 PcmQueue gAudioQueue{44100U, 1U};
@@ -175,7 +181,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                 + outcome + "\nInstructions exécutées : "
                 + std::to_string(execution.executedInstructions)
                 + "\nCycles : " + std::to_string(execution.completedCycles)
-                + "\nPC : 0x" + std::to_string(cpu.registers[cyber3ds::kArmProgramCounter])
+                + "\nPC : " + cyber3ds::formatGuestAddress(cpu.registers[cyber3ds::kArmProgramCounter])
                 + "\nR0 : " + std::to_string(cpu.registers[0])
                 + "\nLimite : 4096 cycles. Entrée A32 à l’offset 0. "
                   "Services 3DS complets et affichage du jeu non implémentés.";
