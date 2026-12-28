@@ -512,3 +512,34 @@ Java_com_nexora_cyber3ds_MainActivity_nativePrototypeFrame(JNIEnv* env, jobject)
             static_cast<jsize>(cyber3ds::gPrototypeFrame.size()), cyber3ds::gPrototypeFrame.data());
     return result;
 }
+
+#include "dual_cpu_execution.h"
+
+// Bounded synthetic diagnostic only; no guest files or hardware emulation.
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativeTestDualCpu(JNIEnv* env, jobject) {
+    using namespace cyber3ds;
+    std::array<std::uint8_t, 128> a{}, b{};
+    ArmMemoryBus bus9(a.data(), a.size()), bus11(b.data(), b.size());
+    CpuModule m9, m11;
+    DualCpuState state{};
+    state.arm9.cpsr = 0x1FU;
+    state.arm11.cpsr = 0x1FU;
+    state.arm9.registers[1] = 10U;
+    state.arm9.registers[2] = 2U;
+    state.arm11.registers[1] = 20U;
+    state.arm11.registers[2] = 3U;
+    if (!m9.initialize({CpuTarget::kArm9}) || !m11.initialize({CpuTarget::kArm11}) ||
+        !bus9.write32(0U, 0xE0810002U) || !bus11.write32(0U, 0xE0810002U))
+        return env->NewStringUTF("Diagnostic double CPU : initialisation impossible.");
+    const std::array<ArmInterruptLines, 1> quiet{};
+    const DualCpuInterruptInputs inputs{quiet.data(), 1U, quiet.data(), 1U, 0U, 0U};
+    DualCpuExecution runner(1U);
+    const auto result = runner.run(state, m9, m11, bus9, bus11, inputs, 2U);
+    const bool ok = !result.stopped && result.slicesCompleted == 2U &&
+        result.arm9Cycles == 1U && result.arm11Cycles == 1U &&
+        state.arm9.registers[0] == 12U && state.arm11.registers[0] == 23U;
+    return env->NewStringUTF(ok
+        ? "Double CPU : test synthetique reussi (ARM9 et ARM11)."
+        : "Double CPU : test synthetique echoue.");
+}
