@@ -86,7 +86,9 @@ inline bool threeDsxTranslateOffset(const ThreeDsxRelocationContext& c,
     } else {
         return false;
     }
-    if (local >= c.logicalSizes[segment]) return false;
+    // A relocation may legally refer to the one-past-end address of a segment
+    // (for example, an end pointer). Keep it within the page-aligned mapping.
+    if (local > c.logicalSizes[segment]) return false;
     const std::uint64_t translated =
             static_cast<std::uint64_t>(c.segmentBases[segment]) + local;
     if (translated > std::numeric_limits<std::uint32_t>::max()) return false;
