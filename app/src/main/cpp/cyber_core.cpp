@@ -557,7 +557,24 @@ Java_com_nexora_cyber3ds_MainActivity_nativeTestDualCpu(JNIEnv* env, jobject) {
     const bool ok = retrySafe && !result.stopped && result.slicesCompleted == 2U &&
         result.arm9Cycles == 1U && result.arm11Cycles == 1U &&
         state.arm9.registers[0] == 12U && state.arm11.registers[0] == 23U;
-    return env->NewStringUTF(ok
-        ? "Double CPU : test synthetique reussi (ARM9, ARM11, reprise et memoire partagee)."
+    // Execute a guest STR on ARM9, then a guest LDR on ARM11.
+    // Both instructions address the same shared, non-executable RAM bank.
+    runner.reset();
+    DualCpuState exchange{};
+    exchange.arm9.cpsr = exchange.arm11.cpsr = 0x1FU;
+    exchange.arm9.registers[1] = 0x31415926U;
+    exchange.arm9.registers[3] = sharedBase;
+    exchange.arm11.registers[3] = sharedBase;
+    const bool programsReady = bus9.write32(0U, 0xE5831000U) &&
+                               bus11.write32(0U, 0xE5930000U);
+    bool exchangeOk = false;
+    if (programsReady) {
+        const auto exchangeRun = runner.run(exchange, m9, m11, bus9, bus11, inputs, 2U);
+        exchangeOk = !exchangeRun.stopped && exchangeRun.slicesCompleted == 2U &&
+            exchangeRun.arm9Cycles == 1U && exchangeRun.arm11Cycles == 1U &&
+            exchange.arm11.registers[0] == 0x31415926U;
+    }
+    return env->NewStringUTF(ok && exchangeOk
+        ? "Double CPU : test synthetique reussi (ARM9, ARM11, reprise et echange memoire)."
         : "Double CPU : test synthetique echoue.");
 }
