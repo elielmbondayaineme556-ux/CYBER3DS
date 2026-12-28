@@ -195,7 +195,7 @@ inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
 
     ThreeDsxRelocationContext c{
         bytes, &info, buffers, bases, {0U, 0U, 0U},
-        {info.codeSize, info.readOnlySize, info.dataSize},
+        {info.codeSize, info.readOnlySize, info.dataSize + info.bssSize},
         {bases.code, bases.readOnly, bases.data}
     };
 
