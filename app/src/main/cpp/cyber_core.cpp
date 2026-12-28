@@ -31,6 +31,9 @@ constexpr std::size_t kPrototypeMemoryBudgetBytes = 16U * 1024U * 1024U;
 MemoryBudget gMemoryBudget{kPrototypeMemoryBudgetBytes};
 PcmQueue gAudioQueue{44100U, 1U};
 std::mutex gAudioMutex;
+// Last completed synthetic 3DSX frame; guarded across worker and UI threads.
+std::mutex gPrototypeFrameMutex;
+std::vector<jint> gPrototypeFrame;
 TouchInput gTouchInput;
 InputState gInputState;
 }
@@ -86,6 +89,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeInspectThreeDsx(JNIEnv* env, jobject
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         jbyteArray fileBytes) {
+    { std::lock_guard<std::mutex> lock(cyber3ds::gPrototypeFrameMutex); cyber3ds::gPrototypeFrame.clear(); }
     if (fileBytes == nullptr) return env->NewStringUTF("Fichier 3DSX absent.");
     const jsize length = env->GetArrayLength(fileBytes);
     if (length <= 0 || length > 32 * 1024 * 1024)
@@ -185,6 +189,22 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                 info, buffers, bases, &stack, 0U, cyber3ds::ArmInstructionSetState::kA32,
                 cpu, exceptions, quietSamples.data(), quietSamples.size(),
                 cyber3ds::kArmMaximumInterruptRunCycles, 0U, adapter);
+        // Publish only a frame produced by a dispatched synthetic service.
+        if (run.dispatchedServices != 0U) {
+            std::vector<std::uint8_t> composed(400U * 480U * 4U);
+            if (cyber3ds::composeDualScreens(topPixels.data(), topPixels.size(), 1600U,
+                    bottomPixels.data(), bottomPixels.size(), 1280U,
+                    composed.data(), composed.size(), 1600U)) {
+                std::vector<jint> pixels(400U * 480U);
+                for (std::size_t i = 0; i < pixels.size(); ++i) {
+                    const auto* p = composed.data() + i * 4U;
+                    pixels[i] = static_cast<jint>((std::uint32_t(p[3]) << 24U) |
+                        (std::uint32_t(p[0]) << 16U) | (std::uint32_t(p[1]) << 8U) | p[2]);
+                }
+                std::lock_guard<std::mutex> lock(cyber3ds::gPrototypeFrameMutex);
+                cyber3ds::gPrototypeFrame.swap(pixels);
+            }
+        }
         const char* outcome = run.status == cyber3ds::PrototypeServiceRunStatus::kProcessExited
                 ? "SVC ExitProcess reçu"
                 : run.status == cyber3ds::PrototypeServiceRunStatus::kUnhandledSvc
@@ -199,7 +219,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                 + "\\nCycles : " + std::to_string(run.completedCycles)
                 + "\\nServices synthétiques : " + std::to_string(run.dispatchedServices)
                 + "\\nPC : " + cyber3ds::formatGuestAddress(cpu.registers[cyber3ds::kArmProgramCounter])
-                + "\\nSurfaces de test internes ; affichage du jeu non intégré.";
+                + "\\nAffichage synthétique disponible si le service a été appelé ; pas de GPU 3DS.";
         return env->NewStringUTF(message.c_str());
     } catch (const std::bad_alloc&) {
         if (!bytesReleased) env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
@@ -480,4 +500,14 @@ Java_com_nexora_cyber3ds_MainActivity_nativeReadAudio(JNIEnv* env, jobject,
     }
     env->ReleaseShortArrayElements(output, samples, 0);
     return static_cast<jint>(copied);
+}
+
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_nexora_cyber3ds_MainActivity_nativePrototypeFrame(JNIEnv* env, jobject) {
+    std::lock_guard<std::mutex> lock(cyber3ds::gPrototypeFrameMutex);
+    if (cyber3ds::gPrototypeFrame.size() != 400U * 480U) return nullptr;
+    jintArray result = env->NewIntArray(static_cast<jsize>(cyber3ds::gPrototypeFrame.size()));
+    if (result) env->SetIntArrayRegion(result, 0,
+            static_cast<jsize>(cyber3ds::gPrototypeFrame.size()), cyber3ds::gPrototypeFrame.data());
+    return result;
 }
