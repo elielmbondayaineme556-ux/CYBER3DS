@@ -1,4 +1,5 @@
 #include "dual_cpu_step.h"
+#include "ipc_interrupt_boundary.h"
 #include <array>
 #include <cassert>
 using namespace cyber3ds;
@@ -23,4 +24,20 @@ int main() {
     assert(irq.status == ArmInterruptStepStatus::kInterruptTaken);
     assert(state.arm9.registers[15] == 24U && state.arm11.registers[15] == 68U);
     assert((state.arm11.cpsr & 31U) == 31U);
+    DualCpuIpcFifo fifo{};
+    IpcNotification notification(fifo);
+    IpcInterruptLines lines(notification);
+    notification.setReceiveEnabled(CpuId::Arm11, true);
+    assert(fifo.send(CpuId::Arm9, 123U));
+    auto boundary = withIpcInterrupt({{}, 0U, 72U}, CpuId::Arm11, lines);
+    assert(boundary.lines.irq);
+    assert(!withIpcInterrupt({}, CpuId::Arm9, lines).lines.irq);
+    auto ipcStep = stepDualCpu(CpuId::Arm11, state, memory, boundary);
+    assert(ipcStep.status == ArmInterruptStepStatus::kInterruptTaken);
+    assert(state.arm11.registers[15] == 24U);
+    assert(lines.asserted(CpuId::Arm11));
+    std::uint32_t message = 0U;
+    assert(fifo.receive(CpuId::Arm11, message) && message == 123U);
+    assert(!withIpcInterrupt({}, CpuId::Arm11, lines).lines.irq);
+    assert(withIpcInterrupt({{true, false}, 0U, 0U}, CpuId::Arm9, lines).lines.irq);
 }
