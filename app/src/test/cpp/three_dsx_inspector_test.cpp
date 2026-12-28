@@ -58,10 +58,12 @@ int main() {
     assert(inspectThreeDsx(badReloc.data(), badReloc.size(), info) == ThreeDsxStatus::kInvalidRelocationHeaderSize);
 
     // BSS is allocated in memory and is not part of the file payload.
-    auto largerBss = file; put32(largerBss, 28U, 5U);
+    auto largerBss = file; put32(largerBss, 24U, 9U); put32(largerBss, 28U, 5U);
     assert(inspectThreeDsx(largerBss.data(), largerBss.size(), info) ==
            ThreeDsxStatus::kValid);
     assert(info.dataSize == 4U && info.bssSize == 5U);
+    auto invalidBss = file; put32(invalidBss, 28U, 5U);
+    assert(inspectThreeDsx(invalidBss.data(), invalidBss.size(), info) == ThreeDsxStatus::kInvalidSegmentSizes);
 
     auto withReloc = file;
     put32(withReloc, 32U, 1U); // one relocation in code segment
