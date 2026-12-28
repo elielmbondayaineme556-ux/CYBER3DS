@@ -1,0 +1,9 @@
+name: Dual CPU IPC test syntax
+on: [push, pull_request]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check dual CPU test compilation
+        run: g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -I app/src/main/cpp app/src/test/cpp/dual_cpu_execution_test.cpp
