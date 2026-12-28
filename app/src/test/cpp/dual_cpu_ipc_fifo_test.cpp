@@ -63,6 +63,25 @@ int main() {
     }
     assert(fifo.emptyFor(CpuId::Arm11));
 
+    // Saturating one direction must not block or corrupt the other.
+    for (std::size_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i)
+        assert(fifo.send(CpuId::Arm9, static_cast<std::uint32_t>(300U + i)));
+    assert(fifo.fullFor(CpuId::Arm11));
+    assert(fifo.emptyFor(CpuId::Arm9));
+    for (std::size_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i)
+        assert(fifo.send(CpuId::Arm11, static_cast<std::uint32_t>(400U + i)));
+    assert(fifo.fullFor(CpuId::Arm9));
+    assert(!fifo.send(CpuId::Arm11, 0U));
+    assert(!fifo.send(CpuId::Arm9, 0U));
+    for (std::size_t i = 0U; i < DualCpuIpcFifo::kCapacity; ++i) {
+        assert(fifo.receive(CpuId::Arm9, value));
+        assert(value == 400U + i);
+        assert(fifo.receive(CpuId::Arm11, value));
+        assert(value == 300U + i);
+    }
+    assert(fifo.emptyFor(CpuId::Arm9));
+    assert(fifo.emptyFor(CpuId::Arm11));
+
     // Reset clears both directions and permits fresh traffic.
     assert(fifo.send(CpuId::Arm9, 7U));
     assert(fifo.send(CpuId::Arm11, 9U));
