@@ -705,4 +705,18 @@ int main() {
     }
     assert(!fullBoth.pending(CpuId::Arm9).interCpuIrq);
 
+    // A zero-slice call must not consume the next scheduled CPU.
+    DualCpuState zeroState{};
+    zeroState.arm9.cpsr = 0x1FU;
+    zeroState.arm11.cpsr = 0x1FU;
+    DualCpuExecution zeroRunner(1U);
+    const auto zeroResult = zeroRunner.run(zeroState, arm9Module, arm11Module,
+            arm9Memory, arm11Memory, inputs, 0U);
+    assert(!zeroResult.stopped && zeroResult.slicesCompleted == 0U);
+    assert(zeroResult.arm9Cycles == 0U && zeroResult.arm11Cycles == 0U);
+    const auto afterZero = zeroRunner.run(zeroState, arm9Module, arm11Module,
+            arm9Memory, arm11Memory, inputs, 1U);
+    assert(!afterZero.stopped && afterZero.lastCpu == CpuId::Arm9);
+    assert(afterZero.arm9Cycles == 1U && afterZero.arm11Cycles == 0U);
+
 }
