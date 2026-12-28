@@ -5,6 +5,7 @@ project(cyber3ds_core LANGUAGES CXX)
 
 add_library(cyber3ds_core SHARED
     cyber_core.cpp
+    dual_cpu_execution.cpp
     cpu_module.cpp
     cpu_module_execution.cpp
     cpu_module_mixed.cpp
