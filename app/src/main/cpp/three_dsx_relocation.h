@@ -51,6 +51,10 @@ inline void writeThreeDsxLe32(std::uint8_t* p, std::uint32_t value) noexcept {
     p[3] = static_cast<std::uint8_t>(value >> 24U);
 }
 
+struct ThreeDsxRelocationDiagnostic {
+    std::uint32_t segment{0U}, word{0U}, raw{0U}, imageOffset{0U};
+};
+
 struct ThreeDsxRelocationContext {
     const std::uint8_t* file;
     const ThreeDsxInfo* info;
@@ -59,6 +63,7 @@ struct ThreeDsxRelocationContext {
     std::uint64_t alignedSizes[3];
     std::uint32_t logicalSizes[3];
     std::uint32_t segmentBases[3];
+    ThreeDsxRelocationDiagnostic* diagnostic;
 };
 
 inline bool threeDsxTranslateOffset(const ThreeDsxRelocationContext& c,
@@ -116,8 +121,13 @@ inline ThreeDsxRelocationStatus threeDsxWalkRelocationTable(
             const std::uint32_t subtype = oldValue >> 28U;
             const std::uint32_t imageOffset = oldValue & 0x0FFFFFFFU;
             std::uint32_t targetAddress = 0U;
-            if (!threeDsxTranslateOffset(c, imageOffset, targetAddress))
+            if (!threeDsxTranslateOffset(c, imageOffset, targetAddress)) {
+                if (c.diagnostic != nullptr) {
+                    *c.diagnostic = {static_cast<std::uint32_t>(segment),
+                        static_cast<std::uint32_t>(wordCursor + p), oldValue, imageOffset};
+                }
                 return ThreeDsxRelocationStatus::kTargetOutsideSegments;
+            }
 
             std::uint32_t patchedValue = targetAddress;
             if (relocationKind == 0U) {
@@ -185,7 +195,8 @@ inline bool threeDsxRelocationsOverlap(const std::uint8_t* bytes,
 inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
         const std::uint8_t* bytes, std::size_t length,
         const ThreeDsxSegmentBuffers& buffers,
-        const ThreeDsxSegmentBases& bases) noexcept {
+        const ThreeDsxSegmentBases& bases,
+        ThreeDsxRelocationDiagnostic* diagnostic = nullptr) noexcept {
     ThreeDsxInfo info{};
     if (inspectThreeDsx(bytes, length, info) != ThreeDsxStatus::kValid)
         return ThreeDsxRelocationStatus::kInvalidFile;
@@ -196,7 +207,7 @@ inline ThreeDsxRelocationStatus applyThreeDsxRelocations(
     ThreeDsxRelocationContext c{
         bytes, &info, buffers, bases, {0U, 0U, 0U},
         {info.codeSize, info.readOnlySize, info.dataSize + info.bssSize},
-        {bases.code, bases.readOnly, bases.data}
+        {bases.code, bases.readOnly, bases.data}, diagnostic
     };
 
     const std::uint8_t* segmentPointers[3] = {
@@ -296,12 +307,13 @@ struct ThreeDsxPrepareResult {
 inline ThreeDsxPrepareResult prepareThreeDsxImage(
         const std::uint8_t* bytes, std::size_t length,
         const ThreeDsxSegmentBuffers& buffers, const ThreeDsxSegmentBases& bases,
-        ThreeDsxInfo& loadedInfo) noexcept {
+        ThreeDsxInfo& loadedInfo,
+        ThreeDsxRelocationDiagnostic* diagnostic = nullptr) noexcept {
     ThreeDsxInfo info{};
     const auto load = loadThreeDsxSegments(bytes, length, buffers, &info);
     if (load != ThreeDsxLoadStatus::kLoaded)
         return {ThreeDsxPrepareStatus::kLoadFailed, load, ThreeDsxRelocationStatus::kInvalidFile};
-    const auto relocation = applyThreeDsxRelocations(bytes, length, buffers, bases);
+    const auto relocation = applyThreeDsxRelocations(bytes, length, buffers, bases, diagnostic);
     if (relocation != ThreeDsxRelocationStatus::kApplied)
         return {ThreeDsxPrepareStatus::kRelocationFailed, load, relocation};
     loadedInfo = info;
