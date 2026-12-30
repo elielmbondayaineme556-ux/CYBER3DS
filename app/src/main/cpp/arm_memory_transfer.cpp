@@ -179,15 +179,27 @@ ArmMemoryTransferResult executeTransfer(
 
     const std::uint8_t rn = static_cast<std::uint8_t>((word >> 16U) & 0x0FU);
     const std::uint8_t rd = static_cast<std::uint8_t>((word >> 12U) & 0x0FU);
-    if (rn == kArmProgramCounter || rd == kArmProgramCounter)
+    // R15 as base is supported only for immediate, pre-indexed loads
+    // without writeback. R15 stores and loads into PC remain unsupported.
+    const bool literalLoad = rn == kArmProgramCounter && load &&
+            !registerOffset && preIndexed && !writeBack;
+    if ((rn == kArmProgramCounter && !literalLoad) || rd == kArmProgramCounter)
         return rejected(ArmMemoryTransferStatus::kInvalidRegister);
     if (!evaluateArmConditionForState(condition, state))
         return rejected(ArmMemoryTransferStatus::kConditionFailed);
 
     std::uint32_t base = 0U;
     std::uint32_t transferValue = 0U;
-    if (!readArmRegister(state, rn, base))
+    if (literalLoad) {
+        // R15 stores the current A32 instruction address; the architectural
+        // value used as a base is that address plus eight.
+        const std::uint32_t pc = state.registers[kArmProgramCounter];
+        if (pc > std::numeric_limits<std::uint32_t>::max() - 8U)
+            return rejected(ArmMemoryTransferStatus::kAddressOverflow);
+        base = pc + 8U;
+    } else if (!readArmRegister(state, rn, base)) {
         return rejected(ArmMemoryTransferStatus::kInvalidRegister);
+    }
 
     std::uint32_t offset = word & 0x0FFFU;
     if (registerOffset) {
