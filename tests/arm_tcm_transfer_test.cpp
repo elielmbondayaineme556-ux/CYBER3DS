@@ -22,4 +22,18 @@ int main() {
     ArmTcmBusWriteView offWrites(bus, &data, false);
     r = executeArmA32TcmMemoryTransfer(0xE5810000U, CpuTarget::kArm9, cpu, offReads, offWrites);
     assert(r.status == ArmMemoryTransferStatus::kMemoryOutOfRange);
+
+    // Literal LDR uses current instruction address + 8, not stored R15 alone.
+    cpu.registers[15] = 0x100U;
+    assert(bus.write32(0x158U, 0xAABBCCDDU));
+    r = executeArmA32TcmMemoryTransfer(0xE59F0050U, CpuTarget::kArm9, cpu, offReads, offWrites);
+    assert(r.status == ArmMemoryTransferStatus::kExecuted);
+    assert(r.address == 0x158U && cpu.registers[0] == 0xAABBCCDDU && cpu.registers[15] == 0x100U);
+    r = executeArmA32TcmMemoryTransfer(0xE51F0008U, CpuTarget::kArm9, cpu, offReads, offWrites);
+    assert(r.status == ArmMemoryTransferStatus::kExecuted && r.address == 0x100U);
+    r = executeArmA32TcmMemoryTransfer(0xE5BF0050U, CpuTarget::kArm9, cpu, offReads, offWrites);
+    assert(r.status == ArmMemoryTransferStatus::kInvalidRegister);
+    cpu.registers[15] = 0xFFFFFFFCU;
+    r = executeArmA32TcmMemoryTransfer(0xE59F0050U, CpuTarget::kArm9, cpu, offReads, offWrites);
+    assert(r.status == ArmMemoryTransferStatus::kAddressOverflow);
 }
