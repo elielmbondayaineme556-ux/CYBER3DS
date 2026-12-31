@@ -87,6 +87,25 @@ Java_com_nexora_cyber3ds_MainActivity_nativeInspectThreeDsx(JNIEnv* env, jobject
     return env->NewStringUTF(message.c_str());
 }
 
+// Human-readable relocation status for Android diagnostics.
+static const char* relocationStatusName(cyber3ds::ThreeDsxRelocationStatus status) noexcept {
+    using S = cyber3ds::ThreeDsxRelocationStatus;
+    switch (status) {
+        case S::kApplied: return "appliquee";
+        case S::kInvalidFile: return "fichier invalide";
+        case S::kInvalidBuffers: return "tampons invalides";
+        case S::kInsufficientCapacity: return "capacite insuffisante";
+        case S::kInvalidSegmentBases: return "bases de segments invalides";
+        case S::kUnsupportedRelocationHeader: return "type de table non pris en charge";
+        case S::kInvalidRelocationTable: return "table invalide";
+        case S::kInvalidRelocationType: return "type de relocation invalide";
+        case S::kTargetOutsideSegments: return "cible hors des segments";
+        case S::kRelativeOffsetOutOfRange: return "deplacement relatif hors limites";
+        case S::kOverlappingRelocations: return "relocations superposees";
+    }
+    return "statut inconnu";
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
         jbyteArray fileBytes) {
@@ -166,6 +185,7 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                     + std::to_string(static_cast<unsigned int>(prepared.loadStatus))
                     + ", relocalisation="
                     + std::to_string(static_cast<unsigned int>(prepared.relocationStatus))
+                    + " (" + relocationStatusName(prepared.relocationStatus) + ")"
                     + ", segment=" + std::to_string(relocationDiagnostic.segment)
                     + ", mot=" + std::to_string(relocationDiagnostic.word)
                     + ", valeur=" + std::to_string(relocationDiagnostic.raw)
