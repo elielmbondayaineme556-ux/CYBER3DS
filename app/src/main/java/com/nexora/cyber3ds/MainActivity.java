@@ -387,7 +387,18 @@ public class MainActivity extends Activity {
         });
     }
 
-    private String getDocumentDisplayName(Uri uri) {\n        try (Cursor cursor = getContentResolver().query(uri,\n                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {\n            if (cursor != null && cursor.moveToFirst()) {\n                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);\n                if (index >= 0) return cursor.getString(index);\n            }\n        } catch (RuntimeException ignored) { }\n        return null;\n    }\n\n    private void selectHomebrewFile() {
+    private String getDocumentDisplayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) return cursor.getString(index);
+            }
+        } catch (RuntimeException ignored) { }
+        return null;
+    }
+
+    private void selectHomebrewFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
