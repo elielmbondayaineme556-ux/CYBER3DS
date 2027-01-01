@@ -190,7 +190,10 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                     + ", mot=" + std::to_string(relocationDiagnostic.word)
                     + ", valeur=" + std::to_string(relocationDiagnostic.raw)
                     + ", cible=" + std::to_string(relocationDiagnostic.imageOffset)
-                    + ", fin image alignee=" + std::to_string(alignGuestPage(info.codeSize)\n                            + alignGuestPage(info.readOnlySize)\n                            + alignGuestPage(static_cast<std::uint64_t>(info.dataSize) + info.bssSize))\n                    + ", tailles=" + std::to_string(info.codeSize) + "/"
+                    + ", fin image alignee=" + std::to_string(alignGuestPage(info.codeSize)
+                            + alignGuestPage(info.readOnlySize)
+                            + alignGuestPage(static_cast<std::uint64_t>(info.dataSize) + info.bssSize))
+                    + ", tailles=" + std::to_string(info.codeSize) + "/"
                     + std::to_string(info.readOnlySize) + "/"
                     + std::to_string(info.dataSize) + "/" + std::to_string(info.bssSize)
                     + ". Aucun code invité exécuté.";
