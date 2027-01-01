@@ -243,12 +243,12 @@ Java_com_nexora_cyber3ds_MainActivity_nativeRunThreeDsx(JNIEnv* env, jobject,
                 : run.status == cyber3ds::PrototypeServiceRunStatus::kServiceRejected
                 ? "Service prototype refusé"
                 : "Arrêt protégé du prototype";
-        const std::string message = std::string("Exécution ARM prototype terminée.\\n")
-                + outcome + "\\nInstructions : " + std::to_string(run.executedInstructions)
-                + "\\nCycles : " + std::to_string(run.completedCycles)
-                + "\\nServices synthétiques : " + std::to_string(run.dispatchedServices)
-                + "\\nPC : " + cyber3ds::formatGuestAddress(cpu.registers[cyber3ds::kArmProgramCounter])
-                + "\\nAffichage synthétique disponible si le service a été appelé ; pas de GPU 3DS.";
+        const std::string message = std::string("Exécution ARM prototype terminée.\n")
+                + outcome + "\nInstructions : " + std::to_string(run.executedInstructions)
+                + "\nCycles : " + std::to_string(run.completedCycles)
+                + "\nServices synthétiques : " + std::to_string(run.dispatchedServices)
+                + "\nPC : " + cyber3ds::formatGuestAddress(cpu.registers[cyber3ds::kArmProgramCounter])
+                + "\nAffichage synthétique disponible si le service a été appelé ; pas de GPU 3DS.";
         return env->NewStringUTF(message.c_str());
     } catch (const std::bad_alloc&) {
         if (!bytesReleased) env->ReleaseByteArrayElements(fileBytes, raw, JNI_ABORT);
