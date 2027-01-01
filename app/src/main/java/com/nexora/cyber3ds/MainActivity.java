@@ -22,6 +22,8 @@ import java.io.InputStream;
 import java.io.IOException;
 import android.content.Intent;
 import android.net.Uri;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -222,7 +224,7 @@ public class MainActivity extends Activity {
         // Keep the main action visible before the technical diagnostics.
         content.removeView(homebrewButton);
         content.addView(homebrewButton, 2);
-        homebrewButton.setText("Ouvrir un fichier 3DSX");
+        homebrewButton.setText("Ouvrir un homebrew .3dsx (32 Mo max)");
         Button displayTestButton = new Button(this);
         displayTestButton.setText("Tester l’affichage 3DSX intégré");
         displayTestButton.setOnClickListener(view -> runBuiltInDisplayTest(displayTestButton));
@@ -247,7 +249,7 @@ public class MainActivity extends Activity {
         });
         content.addView(dualCpuTestButton, content.indexOfChild(displayTestButton) + 1);
         TextView gameSupportNote = new TextView(this);
-        gameSupportNote.setText("Pour le moment : homebrews 3DSX uniquement. Les jeux commerciaux CCI/CIA/CXI, dont Monster Hunter Generations, ne sont pas encore pris en charge.");
+        gameSupportNote.setText("Chargement actuel : homebrews .3dsx uniquement (32 Mo maximum). Les fichiers de jeux .3ds/.cci/.cia ne sont pas pris en charge par ce chargeur.");
         gameSupportNote.setTextColor(0xffb8c8df);
         gameSupportNote.setTextSize(13);
         gameSupportNote.setPadding(dp(4), dp(4), dp(4), dp(10));
@@ -385,7 +387,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void selectHomebrewFile() {
+    private String getDocumentDisplayName(Uri uri) {\n        try (Cursor cursor = getContentResolver().query(uri,\n                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {\n            if (cursor != null && cursor.moveToFirst()) {\n                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);\n                if (index >= 0) return cursor.getString(index);\n            }\n        } catch (RuntimeException ignored) { }\n        return null;\n    }\n\n    private void selectHomebrewFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
